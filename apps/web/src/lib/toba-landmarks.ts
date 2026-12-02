@@ -502,39 +502,147 @@ export function createTobaLandmarkMesh(placeSlug: string): THREE.Group {
     }
 
     case 'pangururan': {
-      // Jembatan Aek Tano Ponggol melintasi perairan Terusan Tano Ponggol yang nyata
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.14, 0.62), P.stone);
-      deck.position.y = 0.58;
+      // Jembatan Aek Tano Ponggol (Menara Dalihan Na Tolu + Kabel Pancang + Lampu) & Tepi Kota Pangururan
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.14, 0.64), P.stone);
+      deck.position.y = 0.52;
 
-      // Dua pelengkung baja merah-emas kanan-kiri dek jembatan
-      for (const bz of [-0.26, 0.26]) {
-        const arch = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.055, 14, 36, Math.PI), P.crimson);
-        arch.position.set(0, 0.58, bz);
-        root.add(arch);
+      const asphalt = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.02, 0.42), P.ijukRoof);
+      asphalt.position.y = 0.595;
+      for (const mx of [-0.78, -0.26, 0.26, 0.78]) {
+        const dash = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.008, 0.028), P.whitewash);
+        dash.position.set(mx, 0.608, 0);
+        root.add(dash);
       }
 
-      // Empat menara gerbang & pilar penopang tertancap kuat ke dasar terusan
-      for (const px of [-1.14, 1.14]) {
-        const pier = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.94, 0.74), P.stone);
-        pier.position.set(px, 0.18, 0);
-        root.add(pier);
+      // Pagar tepi Gorga + rel atas merah ulos + pelengkung jembatan
+      for (const rz of [-0.29, 0.29]) {
+        const railPanel = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.08, 0.04), P.gorgaWall);
+        railPanel.position.set(0, 0.63, rz);
+        const topRail = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.024, 0.05), P.crimson);
+        topRail.position.set(0, 0.68, rz);
+        const arch = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.044, 14, 36, Math.PI), P.crimson);
+        arch.position.set(0, 0.58, rz * 0.85);
+        root.add(railPanel, topRail, arch);
+      }
+
+      // Menara Pylon Utama Dalihan Na Tolu di tengah bentang jembatan (bermahkota Tanduk Horbo emas)
+      for (const pz of [-0.3, 0.3]) {
+        const mainPylon = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.078, 1.28, 12), P.whitewash);
+        mainPylon.position.set(0, 1.22, pz);
+        const trimBand = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.064, 0.09, 12), P.crimson);
+        trimBand.position.set(0, 1.6, pz);
+        const hornLeft = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.2, 8), P.gold);
+        hornLeft.position.set(-0.065, 1.9, pz);
+        hornLeft.rotation.z = 0.55;
+        const hornRight = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.2, 8), P.gold);
+        hornRight.position.set(0.065, 1.9, pz);
+        hornRight.rotation.z = -0.55;
+        root.add(mainPylon, trimBand, hornLeft, hornRight);
+      }
+      const pylonCrossbeam = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.1, 0.68), P.crimson);
+      pylonCrossbeam.position.set(0, 1.58, 0);
+      const pylonApexGold = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.22, 4), P.gold);
+      pylonApexGold.rotation.y = Math.PI / 4;
+      pylonApexGold.position.set(0, 1.75, 0);
+      root.add(pylonCrossbeam, pylonApexGold);
+
+      // Kabel pancang diagonal menautkan puncak menara Dalihan Na Tolu ke kedua sisi jembatan
+      for (const sideX of [-1, 1] as const) {
+        for (const anchorDist of [0.44, 0.78]) {
+          for (const cz of [-0.26, 0.26]) {
+            const topPt = new THREE.Vector3(0, 1.74, cz);
+            const botPt = new THREE.Vector3(sideX * anchorDist, 0.6, cz);
+            const dir = botPt.clone().sub(topPt);
+            const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, dir.length(), 6), P.bronze);
+            cable.position.copy(topPt.clone().add(botPt).multiplyScalar(0.5));
+            cable.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+            root.add(cable);
+          }
+        }
+      }
+
+      // Empat lampu jalan jembatan berpendar hangat
+      const lampGlowMat = new THREE.MeshStandardMaterial({
+        color: '#FFE599',
+        emissive: '#E5B84B',
+        emissiveIntensity: 0.75,
+        roughness: 0.25,
+      });
+      for (const lx of [-0.52, 0.52]) {
+        for (const lz of [-0.29, 0.29]) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.017, 0.3, 8), P.woodDark);
+          post.position.set(lx, 0.82, lz);
+          const globe = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 8), lampGlowMat);
+          globe.position.set(lx, 0.99, lz);
+          root.add(post, globe);
+        }
+      }
+
+      // Tanggul batu kokoh pangkal jembatan + 4 tugu gerbang di kedua sisi daratan (Sumatera & Samosir)
+      for (const px of [-1.08, 1.08]) {
+        const abutment = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.88, 1.16), P.stone);
+        abutment.position.set(px, 0.1, 0);
+        root.add(abutment);
         for (const pz of [-0.28, 0.28]) {
-          const pylon = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, 0.78, 12), P.whitewash);
-          pylon.position.set(px, 0.96, pz);
-          const cap = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.22, 4), P.gold);
+          const pylon = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.68, 12), P.whitewash);
+          pylon.position.set(px * 0.94, 0.84, pz);
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.2, 4), P.gold);
           cap.rotation.y = Math.PI / 4;
-          cap.position.set(px, 1.42, pz);
+          cap.position.set(px * 0.94, 1.26, pz);
           root.add(pylon, cap);
         }
       }
 
-      const canalBoat = buildSculptedSolu(0.45);
-      canalBoat.rotation.y = Math.PI / 2;
-      canalBoat.position.set(0, 0.02, 0.75);
-      canalBoat.name = 'animated-boat';
-      canalBoat.userData.baseY = 0.02;
-      canalBoat.userData.phase = 0.7;
-      root.add(deck, canalBoat);
+      // Kawasan Waterfront Kota Pangururan di teras rata tepi timur (Samosir): Pelataran batu + Bale Sopo + Hariara + Panji Ulos
+      const plazaBase = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.68, 0.36, 24), P.stone);
+      plazaBase.position.set(1.86, 0.36, 0.52);
+      const townSopo = buildSculptedRuma({ scale: 0.4, openSopo: true });
+      townSopo.position.set(1.86, 0.54, 0.52);
+      townSopo.rotation.y = -Math.PI * 0.32;
+
+      const northBankBase = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.34, 20), P.stone);
+      northBankBase.position.set(1.78, 0.35, -0.58);
+      const canalTree = buildHariaraTree(0.62);
+      canalTree.position.set(1.84, 0.52, -0.66);
+
+      const bannerPole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.9, 8), P.gold);
+      bannerPole.position.set(1.62, 0.95, -0.4);
+      const bannerCloth = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.46), P.ulosRed);
+      bannerCloth.position.set(1.76, 1.14, -0.4);
+      bannerCloth.name = 'animated-banner';
+      bannerCloth.userData.baseRotY = 0;
+      bannerCloth.userData.phase = 1.1;
+
+      // Dermaga kayu di sisi barat tepi kota + 2 Perahu berlayar sejajar alur utara-selatan kanal
+      const canalPier = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.08, 0.22), P.woodWall);
+      canalPier.position.set(0.84, 0.06, 0.72);
+      const southBoat = buildSculptedSolu(0.42);
+      southBoat.rotation.y = Math.PI - 0.25;
+      southBoat.position.set(0.24, 0.0, 1.48);
+      southBoat.name = 'animated-boat';
+      southBoat.userData.baseY = 0.0;
+      southBoat.userData.phase = 0.7;
+
+      const northBoat = buildSculptedSolu(0.35);
+      northBoat.rotation.y = 0.14;
+      northBoat.position.set(-0.18, 0.0, -0.98);
+      northBoat.name = 'animated-boat';
+      northBoat.userData.baseY = 0.0;
+      northBoat.userData.phase = 2.4;
+
+      root.add(
+        deck,
+        asphalt,
+        plazaBase,
+        townSopo,
+        northBankBase,
+        canalTree,
+        bannerPole,
+        bannerCloth,
+        canalPier,
+        southBoat,
+        northBoat,
+      );
       break;
     }
 
@@ -633,35 +741,35 @@ export function createTobaLandmarkMesh(placeSlug: string): THREE.Group {
     }
 
     case 'ambarita': {
-      // Huta Siallagan: Meja & 8 Kursi Batu Parsidangan + Pohon Hariara Tua + Gerbang Parik Batu
+      // Huta Siallagan: Meja & 8 Kursi Batu Parsidangan + Pohon Hariara Tua + Gerbang Parik Batu (bebas tabrakan)
       const courtyard = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.58, 0.32, 32), P.stone);
       courtyard.position.y = -0.06;
 
-      const centerTable = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.24, 0.26, 20), P.stone);
-      centerTable.position.set(-0.25, 0.22, 0.15);
+      const centerTable = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.22, 0.26, 20), P.stone);
+      centerTable.position.set(-0.34, 0.22, 0.16);
 
       for (let i = 0; i < 8; i++) {
         const ang = (i / 8) * Math.PI * 2;
-        const radius = 0.72;
+        const radius = 0.62;
         const chair = new THREE.Group();
-        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.2), P.stone);
-        seat.position.y = 0.08;
-        const back = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.26, 0.06), P.stone);
-        back.position.set(0, 0.24, -0.07);
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.15, 0.18), P.stone);
+        seat.position.y = 0.075;
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.24, 0.055), P.stone);
+        back.position.set(0, 0.22, -0.065);
         chair.add(seat, back);
-        chair.position.set(-0.25 + Math.cos(ang) * radius, 0.1, 0.15 + Math.sin(ang) * radius);
-        chair.lookAt(-0.25, 0.1, 0.15);
+        chair.position.set(-0.34 + Math.cos(ang) * radius, 0.1, 0.16 + Math.sin(ang) * radius);
+        chair.lookAt(-0.34, 0.1, 0.16);
         root.add(chair);
       }
 
-      const ancientTree = buildHariaraTree(1.08);
-      ancientTree.position.set(-1.12, 0.08, -0.58);
+      const ancientTree = buildHariaraTree(1.02);
+      ancientTree.position.set(-1.05, 0.09, -0.68);
 
-      const parikWall = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.34, 0.22), P.stone);
-      parikWall.position.set(0.76, 0.24, -0.82);
-      const jabu = buildSculptedRuma({ scale: 0.58, openSopo: true });
-      jabu.position.set(0.86, 0.08, -0.35);
-      jabu.rotation.y = -Math.PI * 0.25;
+      const parikWall = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.34, 0.2), P.stone);
+      parikWall.position.set(0.68, 0.24, -1.02);
+      const jabu = buildSculptedRuma({ scale: 0.52, openSopo: true });
+      jabu.position.set(0.76, 0.1, -0.22);
+      jabu.rotation.y = -Math.PI * 0.28;
 
       root.add(courtyard, centerTable, ancientTree, parikWall, jabu);
       break;
@@ -833,31 +941,151 @@ export function createTobaLandmarkMesh(placeSlug: string): THREE.Group {
     }
 
     case 'tarutung': {
-      // Lembah Silindung: Bukit Monumen Salib Kasih + Gedung Zending/Pendidikan RMG + Kolam Air Soda/Belerang
-      const terrace = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 1.62, 0.3, 28), P.stone);
-      terrace.position.y = -0.08;
+      // Lembah Silindung: Bukit Dolok Siatas Barita & Salib Kasih bertangga, Gereja Zending RMG bermenara lonceng, & Kolam Air Soda/Sipoholon
+      const terrace = new THREE.Mesh(new THREE.CylinderGeometry(1.52, 1.66, 0.34, 32), P.stone);
+      terrace.position.y = -0.06;
 
-      const hill = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 1.04, 0.54, 24), P.stone);
-      hill.position.set(-0.55, 0.26, -0.32);
+      // Plaza batu Lembah Silindung + tugu penunjuk arah & panji kota berkibar
+      const plaza = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.06, 20), P.whitewash);
+      plaza.position.set(0.06, 0.12, 0.16);
+      const bannerPole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.9, 8), P.gold);
+      bannerPole.position.set(0.14, 0.54, -0.58);
+      const bannerCloth = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.44), P.ulosRed);
+      bannerCloth.position.set(0.27, 0.72, -0.58);
+      bannerCloth.name = 'animated-banner';
+      bannerCloth.userData.baseRotY = 0;
+      bannerCloth.userData.phase = 0.9;
 
-      const stem = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.38, 0.2), P.whitewash);
-      stem.position.set(-0.55, 1.16, -0.32);
-      const cross = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.16, 0.16), P.gold);
-      cross.position.set(-0.55, 1.55, -0.32);
+      // 1. Bukit Hijau Bertingkat Siatas Barita + Tangga Batu + Monumen Salib Kasih
+      const hillBase = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.96, 0.34, 24), P.leafHighland);
+      hillBase.position.set(-0.56, 0.24, -0.38);
+      const hillCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.62, 0.22, 20), P.stone);
+      hillCrown.position.set(-0.56, 0.49, -0.38);
 
-      const hall = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.44, 0.68), P.whitewash);
-      hall.position.set(0.65, 0.26, 0.28);
-      const gableRoof = new THREE.Mesh(new THREE.ConeGeometry(0.72, 0.42, 4), P.terracotta);
+      // Anak tangga batu menanjak dari alun-alun ke pelataran Salib Kasih
+      for (let s = 0; s < 4; s++) {
+        const step = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.14), P.whitewash);
+        step.position.set(-0.32 - s * 0.06, 0.16 + s * 0.085, -0.02 - s * 0.1);
+        step.rotation.y = Math.PI * 0.18;
+        root.add(step);
+      }
+
+      const monumentPlinth = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.16, 8), P.whitewash);
+      monumentPlinth.position.set(-0.56, 0.66, -0.38);
+      const stem = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.32, 0.16), P.whitewash);
+      stem.position.set(-0.56, 1.36, -0.38);
+      const cross = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.14, 0.15), P.whitewash);
+      cross.position.set(-0.56, 1.72, -0.38);
+      const crossInlay = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.06, 0.17), P.gold);
+      crossInlay.position.set(-0.56, 1.72, -0.38);
+      const crossCore = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), P.gold);
+      crossCore.position.set(-0.56, 1.72, -0.38);
+
+      // Pohon pinus kecil pengapit bukit Siatas Barita
+      for (const [px, pz, sc] of [
+        [-1.08, -0.22, 0.85],
+        [-0.88, -0.82, 0.72],
+      ] as const) {
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.032, 0.18 * sc, 8), P.woodDark);
+        trunk.position.set(px, 0.16 + 0.09 * sc, pz);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.15 * sc, 0.38 * sc, 10), P.leafRich);
+        cone.position.set(px, 0.16 + 0.3 * sc, pz);
+        root.add(trunk, cone);
+      }
+
+      // 2. Kompleks Gereja Zending & Pendidikan RMG bermenara lonceng di tepi timur
+      const churchDeck = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.12, 0.82), P.stone);
+      churchDeck.position.set(0.68, 0.14, 0.18);
+      const hall = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.44, 0.64), P.whitewash);
+      hall.position.set(0.68, 0.4, 0.22);
+      const gableRoof = new THREE.Mesh(new THREE.ConeGeometry(0.7, 0.4, 4), P.terracotta);
       gableRoof.rotation.y = Math.PI / 4;
-      gableRoof.scale.set(1.25, 1, 0.9);
-      gableRoof.position.set(0.65, 0.68, 0.28);
+      gableRoof.scale.set(1.22, 1, 0.92);
+      gableRoof.position.set(0.68, 0.8, 0.22);
 
-      const poolRim = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.14, 24), P.whitewash);
-      poolRim.position.set(-0.35, 0.09, 0.78);
-      const mineralWater = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.04, 24), P.poolWater);
-      mineralWater.position.set(-0.35, 0.15, 0.78);
+      // Pintu kayu gerbang gereja + jendela gelap
+      const churchDoor = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.28, 0.04), P.woodDark);
+      churchDoor.position.set(0.68, 0.32, 0.55);
+      for (const wx of [0.42, 0.94]) {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.03), P.ijukRoof);
+        win.position.set(wx, 0.44, 0.55);
+        root.add(win);
+      }
+      for (const wz of [0.06, 0.34]) {
+        const sideWin = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 0.12), P.ijukRoof);
+        sideWin.position.set(1.15, 0.44, wz);
+        root.add(sideWin);
+      }
 
-      root.add(terrace, hill, stem, cross, hall, gableRoof, poolRim, mineralWater);
+      // Menara lonceng putih + kubah merah/emas di fasad utara gereja
+      const belfry = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.72, 0.28), P.whitewash);
+      belfry.position.set(0.68, 0.82, -0.06);
+      const belfryBand = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.3), P.crimson);
+      belfryBand.position.set(0.68, 1.05, -0.06);
+      const belfrySpire = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.36, 4), P.terracotta);
+      belfrySpire.rotation.y = Math.PI / 4;
+      belfrySpire.position.set(0.68, 1.34, -0.06);
+      const belfryFinial = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), P.gold);
+      belfryFinial.position.set(0.68, 1.54, -0.06);
+
+      // 3. Pemandian Air Soda Parbubu & Batu Kapur Panas Sipoholon + Gazebo Kayu
+      const poolRimOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.56, 0.14, 24), P.whitewash);
+      poolRimOuter.position.set(-0.36, 0.14, 0.78);
+      const poolRimInner = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.12, 24), P.stone);
+      poolRimInner.position.set(-0.36, 0.17, 0.78);
+      const mineralWater = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.04, 24), P.poolWater);
+      mineralWater.position.set(-0.36, 0.215, 0.78);
+
+      // Formasi batu kapur belerang Sipoholon di tepi barat kolam
+      const sulfurRock1 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), P.whitewash);
+      sulfurRock1.scale.set(1.2, 0.85, 0.9);
+      sulfurRock1.position.set(-0.84, 0.22, 0.72);
+      const sulfurRock2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.14, 1), P.gold);
+      sulfurRock2.scale.set(1.0, 0.75, 1.0);
+      sulfurRock2.position.set(-0.74, 0.2, 0.92);
+
+      // Gazebo kecil tepi pemandian air soda
+      for (const [gx, gz] of [
+        [-0.02, 0.98],
+        [0.24, 0.98],
+        [-0.02, 1.2],
+        [0.24, 1.2],
+      ] as const) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.34, 8), P.woodDark);
+        post.position.set(gx, 0.28, gz);
+        root.add(post);
+      }
+      const gazeboRoof = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.18, 4), P.ijukRoof);
+      gazeboRoof.rotation.y = Math.PI / 4;
+      gazeboRoof.position.set(0.11, 0.52, 1.09);
+
+      root.add(
+        terrace,
+        plaza,
+        bannerPole,
+        bannerCloth,
+        hillBase,
+        hillCrown,
+        monumentPlinth,
+        stem,
+        cross,
+        crossInlay,
+        crossCore,
+        churchDeck,
+        hall,
+        gableRoof,
+        churchDoor,
+        belfry,
+        belfryBand,
+        belfrySpire,
+        belfryFinial,
+        poolRimOuter,
+        poolRimInner,
+        mineralWater,
+        sulfurRock1,
+        sulfurRock2,
+        gazeboRoof,
+      );
       break;
     }
 

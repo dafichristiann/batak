@@ -553,8 +553,8 @@ export function BatakMapExplorer({
                 aria-label={locale === 'en' ? 'Select Guided Map Tour' : 'Pilih Tur Terpandu Peta'}
                 className="map-popover map-popover--tour"
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', padding: '0 2px' }}>
-                  <strong style={{ fontSize: '0.9rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', padding: '0 2px' }}>
+                  <strong style={{ fontSize: '0.82rem' }}>
                     {locale === 'en' ? 'Guided Map Tours' : 'Tur Terpandu di Peta'}
                   </strong>
                   <button
@@ -562,18 +562,18 @@ export function BatakMapExplorer({
                     aria-label={locale === 'en' ? 'Close tour picker' : 'Tutup pilihan tur'}
                     onClick={() => setOpenPopover('none')}
                     className="btn-topbar"
-                    style={{ minHeight: '34px', minWidth: '34px', padding: '0 6px' }}
+                    style={{ minHeight: '30px', minWidth: '30px', padding: '0 4px' }}
                   >
-                    <X size={15} aria-hidden="true" />
+                    <X size={14} aria-hidden="true" />
                   </button>
                 </div>
-                <div style={{ display: 'grid', gap: '6px' }}>
+                <div style={{ display: 'grid', gap: '5px' }}>
                   {bundle.guidedTours.map((t) => (
                     <button
                       key={t.slug}
                       type="button"
                       className={`map-menu-row ${activeTourSlug === t.slug ? 'map-menu-row--active' : ''}`}
-                      style={{ border: '1px solid var(--color-border-subtle)', padding: '8px 10px' }}
+                      style={{ border: '1px solid var(--color-border-subtle)', padding: '7px 9px' }}
                       onClick={() => {
                         startTour(t.slug);
                         setOpenPopover('none');
@@ -583,8 +583,8 @@ export function BatakMapExplorer({
                       }}
                     >
                       <span>
-                        <strong style={{ display: 'block', fontSize: '0.86rem' }}>{t.title}</strong>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--color-text-secondary)' }}>
+                        <strong style={{ display: 'block', fontSize: '0.78rem', lineHeight: 1.3 }}>{t.title}</strong>
+                        <span style={{ fontSize: '0.7rem', fontWeight: 500, color: 'var(--color-text-secondary)' }}>
                           {t.stops.length} {locale === 'en' ? 'stops' : 'titik'} · ~{t.durationMinutes} min
                         </span>
                       </span>
@@ -594,16 +594,6 @@ export function BatakMapExplorer({
               </div>
             )}
           </header>
-          <div
-            className="ulos-accent-bar"
-            aria-hidden="true"
-            style={{
-              height: '2px',
-              margin: mode === 'list' ? 0 : '0 10px',
-              width: mode === 'list' ? '100%' : 'calc(100% - 20px)',
-              opacity: 0.72,
-            }}
-          />
         </div>
 
         {/* Bottom-Left Collapsible Layer Filter Dock (9 Kategori Budaya) */}
@@ -709,23 +699,23 @@ export function BatakMapExplorer({
               aria-label="Panduan Eksplorasi Tanah Batak"
               className="card-surface"
               onClick={(e) => e.stopPropagation()}
-              style={{ width: 'min(420px, 100%)', padding: '20px' }}
+              style={{ width: 'min(420px, 100%)', padding: '16px', borderRadius: '12px' }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <strong style={{ fontSize: '1.05rem' }}>
+                <strong style={{ fontSize: '0.94rem' }}>
                   {locale === 'en' ? 'How to Explore' : 'Cara Menjelajah'}
                 </strong>
                 <button
                   type="button"
                   aria-label="Tutup panduan"
                   onClick={() => setHelpOpen(false)}
-                  className="btn-topbar"
-                  style={{ minHeight: '38px', minWidth: '38px', padding: 0 }}
+                  className="btn-topbar btn-topbar--bordered"
+                  style={{ minHeight: '34px', minWidth: '34px', padding: 0 }}
                 >
-                  <X size={16} aria-hidden="true" />
+                  <X size={15} aria-hidden="true" />
                 </button>
               </div>
-              <ul style={{ margin: '12px 0 0', paddingLeft: '18px', fontSize: '0.88rem', display: 'grid', gap: '6px' }}>
+              <ul style={{ margin: '10px 0 0', paddingLeft: '18px', fontSize: '0.78rem', lineHeight: 1.48, color: 'var(--color-text-secondary)', display: 'grid', gap: '5px' }}>
                 <li>Pilih puak lewat pemilih wilayah di header kiri atas untuk melihat ringkasan adatnya.</li>
                 <li>Klik bangunan 3D atau pin lokasi, atau tekan Tab lalu tombol Panah untuk navigasi keyboard.</li>
                 <li>Gunakan tombol kontrol kamera kanan-bawah (+, -, reset, putar, dan geser) tanpa drag.</li>
@@ -758,29 +748,29 @@ export function BatakMapExplorer({
               className={mode === 'list' ? 'card-surface' : 'card-surface map-tour-banner'}
               style={{
                 margin: mode === 'list' ? '12px 16px' : 0,
+                borderRadius: '11px',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-accent-secondary)' }}>
+                <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--color-accent-secondary)' }}>
                   {tour.title} ({tourStopIndex + 1}/{tour.stops.length})
                 </span>
                 <button
                   type="button"
                   onClick={stopTour}
                   className="btn-topbar"
-                  style={{ minHeight: '30px', padding: '0 8px', fontSize: '0.75rem' }}
+                  style={{ minHeight: '26px', padding: '0 7px', fontSize: '0.71rem' }}
                 >
                   {locale === 'en' ? 'Exit' : 'Tutup'}
                 </button>
               </div>
-              <strong style={{ display: 'block', margin: '4px 0', fontSize: '0.96rem' }}>{stop.placeName}</strong>
-              <p style={{ margin: '0 0 10px', fontSize: '0.83rem', color: 'var(--color-text-secondary)' }}>{stop.caption}</p>
-              <div style={{ display: 'flex', gap: '8px' }}>
+              <strong style={{ display: 'block', margin: '3px 0', fontSize: '0.88rem', lineHeight: 1.3 }}>{stop.placeName}</strong>
+              <p style={{ margin: '0 0 9px', fontSize: '0.76rem', lineHeight: 1.44, color: 'var(--color-text-secondary)' }}>{stop.caption}</p>
+              <div style={{ display: 'flex', gap: '6px' }}>
                 <button
                   type="button"
                   disabled={tourStopIndex <= 0}
-                  className="btn-secondary"
-                  style={{ minHeight: '36px', padding: '4px 12px', fontSize: '0.8rem' }}
+                  className="archive-btn"
                   onClick={() => {
                     const prev = tourStopIndex - 1;
                     setTourStopIndex(prev);
@@ -792,8 +782,7 @@ export function BatakMapExplorer({
                 <button
                   type="button"
                   disabled={tourStopIndex >= tour.stops.length - 1}
-                  className="btn-primary"
-                  style={{ minHeight: '36px', padding: '4px 14px', fontSize: '0.8rem' }}
+                  className="archive-btn archive-btn--primary"
                   onClick={() => {
                     const nxt = tourStopIndex + 1;
                     setTourStopIndex(nxt);

@@ -3,6 +3,7 @@ import { getServerSeedBundle, getPuakGeoJson } from '../lib/data';
 import { useMapStore } from '../lib/store';
 import { lngLatToWorld, sampleTobaElevationMeters } from '../lib/toba-geology';
 import { createTobaLandmarkMesh } from '../lib/toba-landmarks';
+import { buildTobaFaunaGroup } from '../lib/toba-fauna';
 
 describe('Web App Data & GeoJSON Contracts', () => {
   it('loads full MVP seed bundle for SSR pages and accessible list fallback', () => {
@@ -109,5 +110,12 @@ describe('Web App Data & GeoJSON Contracts', () => {
       expect(meshGroup.children.length).toBeGreaterThanOrEqual(2);
       expect(meshGroup.userData.placeSlug).toBe(slug);
     }
+
+    // Wildlife fauna (birds + roaming Horbo, Hoda Batak, Rusa) stay strictly on dry pastures clear of landmarks
+    const fauna = buildTobaFaunaGroup();
+    expect(fauna.animalCount).toBe(12);
+    expect(fauna.birdCount).toBe(10);
+    expect(fauna.landPathMinY).toBeGreaterThan(0.08);
+    fauna.update(3.5);
   });
 });

@@ -138,18 +138,7 @@ html {
   line-height: 1.85;
 }
 
-/* Ornamen Gorga/Ulos Non-Teks */
-.ulos-accent-bar {
-  height: 4px;
-  width: 100%;
-  background: linear-gradient(
-    90deg,
-    var(--color-accent-primary) 0%,
-    var(--color-ornament-decor) 50%,
-    var(--color-text-primary) 100%
-  );
-  border-radius: 2px;
-}
+/* Aksara Batak spacing clean */
 
 .btn-primary,
 .btn-secondary,
@@ -535,15 +524,15 @@ html {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  min-height: 42px;
-  padding: 6px 10px;
-  border-radius: 8px;
+  min-height: 36px;
+  padding: 5px 9px;
+  border-radius: 7px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--color-text-primary);
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
   text-align: left;
@@ -1054,19 +1043,20 @@ html {
 .site-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px;
+  gap: 2px;
 }
 
 .site-nav-link {
-  padding: 3px 8px;
+  padding: 3px 6.5px;
   border-radius: 6px;
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   font-weight: 600;
   text-decoration: none;
   color: var(--color-text-primary);
   min-height: 28px;
   display: inline-flex;
   align-items: center;
+  white-space: nowrap;
   transition: background-color 160ms ease, color 160ms ease;
 }
 

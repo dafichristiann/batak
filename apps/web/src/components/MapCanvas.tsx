@@ -26,6 +26,7 @@ import {
   worldToHeightY,
 } from '@/lib/toba-geology';
 import { createTobaLandmarkMesh } from '@/lib/toba-landmarks';
+import { buildTobaFaunaGroup } from '@/lib/toba-fauna';
 
 interface MapCanvasProps {
   puakList: PuakDTO[];
@@ -51,14 +52,14 @@ const SITE_CAMERA_OFFSETS: Record<string, THREE.Vector3> = {
   'danau-toba': new THREE.Vector3(9.5, 13.5, 14.5),
   'pulau-samosir': new THREE.Vector3(6.8, 8.2, 10.6),
   'pusuk-buhit': new THREE.Vector3(8.2, 8.4, 9.4),
-  pangururan: new THREE.Vector3(5.6, 8.2, 10.2),
+  pangururan: new THREE.Vector3(4.6, 8.6, -7.8),
   tomok: new THREE.Vector3(6.2, 7.8, 9.8),
   ambarita: new THREE.Vector3(6.2, 8.0, 9.8),
   bakara: new THREE.Vector3(6.8, 9.4, 9.6),
   balige: new THREE.Vector3(-4.8, 9.2, -10.8),
   laguboti: new THREE.Vector3(5.4, 8.4, 9.8),
   muara: new THREE.Vector3(6.8, 8.8, 9.4),
-  tarutung: new THREE.Vector3(6.5, 8.5, 10.2),
+  tarutung: new THREE.Vector3(5.4, 7.2, 8.6),
   barus: new THREE.Vector3(5.6, 8.2, 8.0),
 };
 
@@ -207,6 +208,10 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
     // Geologi Tanah Toba + Air Danau Toba
     const { group: dioramaGroup, waterMesh } = buildTobaDioramaGroup();
     scene.add(dioramaGroup);
+
+    // Satwa Khas Toba: Burung Elang/Kuntul terbang & Horbo/Hoda/Rusa berkeliaran
+    const faunaRig = buildTobaFaunaGroup();
+    scene.add(faunaRig.group);
 
     const tourGroup = new THREE.Group();
     tourGroup.name = 'tour-route-group';
@@ -510,6 +515,11 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
             wmat.emissiveIntensity = 0.22 + 0.16 * Math.sin(t * 3.8);
           }
         });
+      }
+
+      // Animasi burung terbang & hewan darat khas Toba berkeliaran di padang rumput
+      if (!reducedMotion) {
+        faunaRig.update(t);
       }
 
       // Animasi lembut titik henti Tur Terpandu aktif

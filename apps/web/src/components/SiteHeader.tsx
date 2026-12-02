@@ -24,7 +24,6 @@ export function SiteHeader({ active, lang = 'id' }: { active?: string; lang?: 'i
 
   return (
     <header className="site-header">
-      <div className="ulos-accent-bar" aria-hidden="true" />
       <div className="site-header-inner">
         <Link href="/" className="site-header-brand">
           Tanah Batak

@@ -22,8 +22,8 @@ export const TOBA_BOUNDS = {
 export const WATER_LEVEL_M = 905;
 const ELEV_SCALE = 0.0058;
 
-// Lokasi landmark utama agar hutan & batu alam tidak menabrak bangunan
-const LANDMARK_COORDS: ReadonlyArray<[number, number]> = [
+// Lokasi landmark utama agar hutan, batu alam, & satwa tidak menabrak bangunan
+export const LANDMARK_COORDS: ReadonlyArray<[number, number]> = [
   [98.92, 2.545], // danau-toba (perairan terbuka timur Danau Toba)
   [98.79, 2.6074], // pulau-samosir
   [98.65, 2.6], // pusuk-buhit
@@ -97,16 +97,17 @@ const LANDMARK_TERRACES: ReadonlyArray<{
   innerR: number;
   outerR: number;
 }> = [
-  { lng: 98.79, lat: 2.6074, targetElev: 1145, innerR: 0.017, outerR: 0.036 }, // pulau-samosir
+  { lng: 98.79, lat: 2.6074, targetElev: 1145, innerR: 0.024, outerR: 0.042 }, // pulau-samosir
   { lng: 98.65, lat: 2.6, targetElev: 1935, innerR: 0.017, outerR: 0.038 }, // pusuk-buhit (puncak rata altar)
-  { lng: 98.6959, lat: 2.6074, targetElev: 882, innerR: 0.01, outerR: 0.024 }, // pangururan (saluran air kanal Tano Ponggol)
+  { lng: 98.6959, lat: 2.6074, targetElev: 878, innerR: 0.012, outerR: 0.022 }, // pangururan (saluran air kanal Tano Ponggol)
+  { lng: 98.732, lat: 2.6074, targetElev: 985, innerR: 0.014, outerR: 0.023 }, // tepian kota Pangururan (teras rata balai & alun-alun)
   { lng: 98.862, lat: 2.62, targetElev: 924, innerR: 0.026, outerR: 0.045 }, // tomok (teras penuh agar enclosure tidak terpotong lereng)
-  { lng: 98.831, lat: 2.6795, targetElev: 932, innerR: 0.016, outerR: 0.032 }, // ambarita
-  { lng: 98.8192, lat: 2.3211, targetElev: 965, innerR: 0.017, outerR: 0.034 }, // bakara
+  { lng: 98.831, lat: 2.6795, targetElev: 932, innerR: 0.025, outerR: 0.043 }, // ambarita
+  { lng: 98.8192, lat: 2.3211, targetElev: 965, innerR: 0.025, outerR: 0.043 }, // bakara
   { lng: 99.0653, lat: 2.3356, targetElev: 934, innerR: 0.017, outerR: 0.036 }, // balige
   { lng: 99.1267, lat: 2.3543, targetElev: 1005, innerR: 0.016, outerR: 0.032 }, // laguboti
-  { lng: 98.9239, lat: 2.3553, targetElev: 922, innerR: 0.016, outerR: 0.032 }, // muara
-  { lng: 98.9688, lat: 2.0167, targetElev: 995, innerR: 0.017, outerR: 0.034 }, // tarutung
+  { lng: 98.9239, lat: 2.3553, targetElev: 922, innerR: 0.022, outerR: 0.038 }, // muara
+  { lng: 98.9688, lat: 2.0167, targetElev: 995, innerR: 0.025, outerR: 0.042 }, // tarutung (teras rata Salib Kasih, gereja & kolam air soda)
   { lng: 98.3994, lat: 2.0124, targetElev: 668, innerR: 0.015, outerR: 0.03 }, // barus
 ];
 
@@ -156,9 +157,9 @@ export function sampleTobaElevationMeters(lng: number, lat: number): number {
     elev -= 115 * sidihoni;
   }
 
-  // Terusan Tano Ponggol di Pangururan memisahkan Samosir dengan lereng Pusuk Buhit
-  const tanoPonggol = gaussian2D(lng, lat, 98.698, 2.608, 0.014, 0.036, 0.15);
-  elev -= 320 * tanoPonggol;
+  // Terusan Tano Ponggol di Pangururan memisahkan Samosir dengan lereng Pusuk Buhit hingga menyambung ke teluk selatan
+  const tanoPonggol = gaussian2D(lng, lat, 98.698, 2.585, 0.025, 0.098, 0.1);
+  elev -= 600 * Math.pow(tanoPonggol, 0.72);
 
   // Gunung Pusuk Buhit (1.972 m mdpl) tepat di sebelah barat Pangururan
   const pusukBuhit = gaussian2D(lng, lat, 98.65, 2.6, 0.048, 0.048);
@@ -432,15 +433,15 @@ export function buildTobaDioramaGroup(): {
   terrainMesh.castShadow = true;
   group.add(terrainMesh);
 
-  // Permukaan Air Kaldera Danau Toba dengan Pewarnaan Kedalaman Batimetri + Riak Normal
-  const waterGeo = new THREE.PlaneGeometry(36, 38, 96, 96);
+  // Permukaan Air Kaldera Danau Toba dengan Pewarnaan Kedalaman Batimetri + Riak Normal (resolusi tinggi agar tepi kanal halus)
+  const waterGeo = new THREE.PlaneGeometry(36, 38, 160, 160);
   waterGeo.rotateX(-Math.PI / 2);
   waterGeo.translate(0.5, 0, -6.2);
   const wPos = waterGeo.attributes.position;
   const wColors = new Float32Array(wPos.count * 3);
 
-  const shallowCol = new THREE.Color('#77CFD3');
-  const midCol = new THREE.Color('#2B8A9C');
+  const shallowCol = new THREE.Color('#42A3B3');
+  const midCol = new THREE.Color('#257A8C');
   const deepCol = new THREE.Color('#14495E');
 
   for (let i = 0; i < wPos.count; i++) {
@@ -450,13 +451,10 @@ export function buildTobaDioramaGroup(): {
     const nz = 0.5 - wz / d;
     const lng = TOBA_BOUNDS.minLng + nx * (TOBA_BOUNDS.maxLng - TOBA_BOUNDS.minLng);
     const lat = TOBA_BOUNDS.minLat + nz * (TOBA_BOUNDS.maxLat - TOBA_BOUNDS.minLat);
-    const calderaDist = calderaDistanceFactor(lng, lat);
-
-    if (calderaDist > 1.55) {
+    // Seluruh permukaan Danau Toba & Terusan Tano Ponggol rata sempurna pada y=0 (hanya sudut barat daya ke Barus yang diturunkan di bawah tanah)
+    const inBarusWestCorner = lng < 98.56 && lat < 2.42;
+    if (inBarusWestCorner) {
       wPos.setY(i, -2.25);
-    } else if (calderaDist > 1.25) {
-      const k = (calderaDist - 1.25) / 0.3;
-      wPos.setY(i, -2.25 * k);
     } else {
       wPos.setY(i, 0);
     }
@@ -478,13 +476,13 @@ export function buildTobaDioramaGroup(): {
   const waterMat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color('#FFFFFF'),
     vertexColors: true,
-    roughness: 0.12,
+    roughness: 0.14,
     metalness: 0.06,
     clearcoat: 0.72,
     clearcoatRoughness: 0.14,
     ...(waterNormal ? { normalMap: waterNormal, normalScale: new THREE.Vector2(0.32, 0.32) } : {}),
     transparent: true,
-    opacity: 0.92,
+    opacity: 0.97,
   });
   const waterMesh = new THREE.Mesh(waterGeo, waterMat);
   waterMesh.position.y = 0;
