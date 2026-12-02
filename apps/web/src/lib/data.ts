@@ -1,0 +1,443 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import type { ContentEntityType, DishDietaryStatus, SupportedLocale } from '@tanah-batak/shared';
+
+export interface PuakDTO {
+  id: string;
+  slug: string;
+  name: string;
+  summary: string;
+  clanTerm: string;
+  kinshipSystem: string;
+  scriptVariant: 'toba' | 'karo' | 'simalungun' | 'pakpak' | 'mandailing';
+  scriptLabel: string;
+  colorLightHex: string;
+  colorDarkHex: string;
+  center: [number, number];
+  mvpReady: boolean;
+}
+
+export interface PlaceDTO {
+  id: string;
+  slug: string;
+  name: string;
+  kind: string;
+  isCrossPuak: boolean;
+  puakSlugs: string[];
+  lat: number;
+  lng: number;
+  elevationM?: number;
+  description?: string;
+  contentTypes: ContentEntityType[];
+  contentCount: number;
+}
+
+export interface ClanDTO {
+  slug: string;
+  name: string;
+  aliases: string[];
+  puakSlugs: string[];
+  originPlace: string;
+  parentSlug: string | null;
+  story: string;
+}
+
+export interface CustomDTO {
+  slug: string;
+  puakSlug: string;
+  category: string;
+  sensitivity: 'public' | 'culturally_sensitive' | 'sacred_restricted';
+  placeSlugs: string[];
+  title: string;
+  body: string;
+}
+
+export interface SongDTO {
+  slug: string;
+  title: string;
+  puakSlug: string;
+  composer?: string;
+  composerDeathYear?: number;
+  year?: number;
+  copyrightStatus: 'public_domain' | 'traditional_ebt' | 'licensed' | 'metadata_link_only';
+  officialUrl?: string;
+  placeSlugs: string[];
+  desc: string;
+}
+
+export interface HistoryEventDTO {
+  slug: string;
+  puakSlug: string;
+  placeSlugs: string[];
+  eventDate?: string;
+  yearStart?: number;
+  yearEnd?: number;
+  eraLabel?: string;
+  title: string;
+  body: string;
+}
+
+export interface UlosDTO {
+  slug: string;
+  puakSlug: string;
+  localTerm: string;
+  placeSlugs: string[];
+  title: string;
+  motif: string;
+  meaning: string;
+  ceremonialUse: string;
+}
+
+export interface DishDTO {
+  slug: string;
+  puakSlug: string;
+  dietaryStatus: DishDietaryStatus;
+  placeSlugs: string[];
+  title: string;
+  ingredients: string;
+  body: string;
+}
+
+export interface TourismRouteDTO {
+  slug: string;
+  puakSlug: string;
+  placeSlugs: string[];
+  title: string;
+  durationLabel: string;
+  bestSeason?: string;
+  tips: string;
+  body: string;
+  stops: string[];
+}
+
+export interface FigureDTO {
+  slug: string;
+  puakSlug: string;
+  placeSlugs: string[];
+  name: string;
+  lifespan?: string;
+  roleLabel: string;
+  biography: string;
+}
+
+export interface HouseDTO {
+  slug: string;
+  puakSlug: string;
+  placeSlugs: string[];
+  name: string;
+  architectureStyle: string;
+  description: string;
+  parts: string[];
+}
+
+export interface GlossaryTermDTO {
+  slug: string;
+  puakSlug: string;
+  term: string;
+  phonetic?: string;
+  variants: string[];
+  definition: string;
+}
+
+export interface GuidedTourStopDTO {
+  placeSlug: string;
+  placeName: string;
+  lat: number;
+  lng: number;
+  zoom: number;
+  pitch: number;
+  bearing: number;
+  caption: string;
+}
+
+export interface GuidedTourDTO {
+  slug: string;
+  puakSlug: string;
+  durationMinutes: number;
+  title: string;
+  description: string;
+  stops: GuidedTourStopDTO[];
+}
+
+export interface QuizQuestionDTO {
+  slug: string;
+  puakSlug: string;
+  topic: string;
+  prompt: string;
+  explanation: string;
+  sourceCitation: string;
+  options: Array<{ label: string; isCorrect: boolean }>;
+}
+
+export interface MediaGalleryDTO {
+  id: string;
+  slug: string;
+  title: string;
+  mediaType: 'image' | 'audio';
+  puakSlug: string;
+  placeSlug: string;
+  licenseType: string;
+  licenseUrl: string;
+  attribution: string;
+  altText: string;
+  caption: string;
+  accentPalette: string[];
+}
+
+export interface SourceDTO {
+  id: string;
+  citation: string;
+  url?: string;
+  author?: string;
+  year?: number;
+}
+
+export interface SeedBundle {
+  locale: SupportedLocale;
+  sources: SourceDTO[];
+  puak: PuakDTO[];
+  places: PlaceDTO[];
+  clans: ClanDTO[];
+  customs: CustomDTO[];
+  songs: SongDTO[];
+  historyEvents: HistoryEventDTO[];
+  ulos: UlosDTO[];
+  dishes: DishDTO[];
+  tourismRoutes: TourismRouteDTO[];
+  figures: FigureDTO[];
+  houses: HouseDTO[];
+  glossaryTerms: GlossaryTermDTO[];
+  guidedTours: GuidedTourDTO[];
+  quizQuestions: QuizQuestionDTO[];
+  mediaGallery: MediaGalleryDTO[];
+}
+
+function pickLoc(val: { id: string; en?: string } | string | undefined, lang: SupportedLocale): string {
+  if (!val) return '';
+  if (typeof val === 'string') return val;
+  if (lang === 'en' && val.en && val.en.trim().length > 0) return val.en;
+  return val.id;
+}
+
+export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
+  const candidates = [
+    path.resolve(process.cwd(), 'infra/seed/mvp-seed.json'),
+    path.resolve(process.cwd(), '../../infra/seed/mvp-seed.json'),
+  ];
+  const file = candidates.find((c) => fs.existsSync(c));
+  if (!file) {
+    throw new Error('mvp-seed.json not found for SSR data loading');
+  }
+  const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const fase2Path = path.join(path.dirname(file), 'fase2-seed.json');
+  const fase3Path = path.join(path.dirname(file), 'fase3-seed.json');
+  const fase2 = fs.existsSync(fase2Path) ? JSON.parse(fs.readFileSync(fase2Path, 'utf8')) : {};
+  const fase3 = fs.existsSync(fase3Path) ? JSON.parse(fs.readFileSync(fase3Path, 'utf8')) : {};
+
+  const puak: PuakDTO[] = raw.puak.map((p: any) => ({
+    id: p.id,
+    slug: p.slug,
+    name: pickLoc(p.name, lang),
+    summary: pickLoc(p.summary, lang),
+    clanTerm: pickLoc(p.clanTerm, lang),
+    kinshipSystem: pickLoc(p.kinshipSystem, lang),
+    scriptVariant: p.scriptVariant,
+    scriptLabel: pickLoc(p.scriptLabel, lang),
+    colorLightHex: p.colorLightHex,
+    colorDarkHex: p.colorDarkHex,
+    center: p.center,
+    mvpReady: Boolean(p.mvpReady),
+  }));
+
+  const rawUlos: any[] = fase2.ulos ?? [];
+  const rawDishes: any[] = fase2.dishes ?? [];
+  const rawTourism: any[] = fase2.tourismRoutes ?? [];
+  const rawFigures: any[] = fase2.figures ?? [];
+  const rawHouses: any[] = fase2.houses ?? [];
+  const rawGlossary: any[] = fase2.glossaryTerms ?? [];
+
+  const places: PlaceDTO[] = raw.places.map((pl: any) => {
+    const types = new Set<ContentEntityType>();
+    for (const c of raw.clans) if (c.originPlace === pl.slug) types.add('clan');
+    for (const cu of raw.customs) if (cu.placeSlugs.includes(pl.slug)) types.add('custom');
+    for (const s of raw.songs) if (s.placeSlugs.includes(pl.slug)) types.add('song');
+    for (const h of raw.historyEvents) if (h.placeSlugs.includes(pl.slug)) types.add('history_event');
+    for (const u of rawUlos) if (u.placeSlugs.includes(pl.slug)) types.add('ulos');
+    for (const d of rawDishes) if (d.placeSlugs.includes(pl.slug)) types.add('dish');
+    for (const tr of rawTourism) if (tr.placeSlugs.includes(pl.slug)) types.add('tourism');
+    for (const fg of rawFigures) if (fg.placeSlugs.includes(pl.slug)) types.add('figure');
+    for (const hs of rawHouses) if (hs.placeSlugs.includes(pl.slug)) types.add('house');
+    return {
+      id: pl.id,
+      slug: pl.slug,
+      name: pickLoc(pl.name, lang),
+      kind: pl.kind,
+      isCrossPuak: Boolean(pl.isCrossPuak),
+      puakSlugs: pl.puakSlugs,
+      lat: pl.lat,
+      lng: pl.lng,
+      elevationM: pl.elevationM,
+      description: pickLoc(pl.description, lang),
+      contentTypes: [...types],
+      contentCount: types.size,
+    };
+  });
+
+  const customs: CustomDTO[] = raw.customs.map((cu: any) => ({
+    slug: cu.slug,
+    puakSlug: cu.puakSlug,
+    category: cu.category,
+    sensitivity: cu.sensitivity,
+    placeSlugs: cu.placeSlugs,
+    title: pickLoc(cu.title, lang),
+    body: pickLoc(cu.body, lang),
+  }));
+
+  const historyEvents: HistoryEventDTO[] = raw.historyEvents.map((h: any) => ({
+    slug: h.slug,
+    puakSlug: h.puakSlug,
+    placeSlugs: h.placeSlugs,
+    eventDate: h.eventDate,
+    yearStart: h.yearStart,
+    yearEnd: h.yearEnd,
+    eraLabel: h.eraLabel ? pickLoc(h.eraLabel, lang) : undefined,
+    title: pickLoc(h.title, lang),
+    body: pickLoc(h.body, lang),
+  }));
+
+  const ulos: UlosDTO[] = rawUlos.map((u) => ({
+    slug: u.slug,
+    puakSlug: u.puakSlug,
+    localTerm: u.localTerm,
+    placeSlugs: u.placeSlugs,
+    title: pickLoc(u.title, lang),
+    motif: pickLoc(u.motif, lang),
+    meaning: pickLoc(u.meaning, lang),
+    ceremonialUse: pickLoc(u.ceremonialUse, lang),
+  }));
+
+  const dishes: DishDTO[] = rawDishes.map((d) => ({
+    slug: d.slug,
+    puakSlug: d.puakSlug,
+    dietaryStatus: d.dietaryStatus,
+    placeSlugs: d.placeSlugs,
+    title: pickLoc(d.title, lang),
+    ingredients: pickLoc(d.ingredients, lang),
+    body: pickLoc(d.body, lang),
+  }));
+
+  const tourismRoutes: TourismRouteDTO[] = rawTourism.map((t) => ({
+    slug: t.slug,
+    puakSlug: t.puakSlug,
+    placeSlugs: t.placeSlugs,
+    title: pickLoc(t.title, lang),
+    durationLabel: pickLoc(t.durationLabel, lang),
+    bestSeason: t.bestSeason ? pickLoc(t.bestSeason, lang) : undefined,
+    tips: pickLoc(t.tips, lang),
+    body: pickLoc(t.body, lang),
+    stops: t.stops ?? [],
+  }));
+
+  const figures: FigureDTO[] = rawFigures.map((f) => ({
+    slug: f.slug,
+    puakSlug: f.puakSlug,
+    placeSlugs: f.placeSlugs,
+    name: f.name,
+    lifespan: f.lifespan,
+    roleLabel: pickLoc(f.roleLabel, lang),
+    biography: pickLoc(f.biography, lang),
+  }));
+
+  const houses: HouseDTO[] = rawHouses.map((h) => ({
+    slug: h.slug,
+    puakSlug: h.puakSlug,
+    placeSlugs: h.placeSlugs,
+    name: pickLoc(h.name, lang),
+    architectureStyle: h.architectureStyle,
+    description: pickLoc(h.description, lang),
+    parts: h.parts ?? [],
+  }));
+
+  const glossaryTerms: GlossaryTermDTO[] = rawGlossary.map((g) => ({
+    slug: g.slug,
+    puakSlug: g.puakSlug,
+    term: g.term,
+    phonetic: g.phonetic,
+    variants: g.variants ?? [],
+    definition: pickLoc(g.definition, lang),
+  }));
+
+  return {
+    locale: lang,
+    sources: raw.sources,
+    puak,
+    places,
+    clans: raw.clans,
+    customs,
+    songs: raw.songs,
+    historyEvents,
+    ulos,
+    dishes,
+    tourismRoutes,
+    figures,
+    houses,
+    glossaryTerms,
+    guidedTours: (fase3.guidedTours ?? []).map((t: any) => ({
+      slug: t.slug,
+      puakSlug: t.puakSlug,
+      durationMinutes: t.durationMinutes ?? 10,
+      title: pickLoc(t.title, lang),
+      description: pickLoc(t.description, lang),
+      stops: (t.stops ?? []).map((s: any) => {
+        const pl = places.find((p) => p.slug === s.placeSlug);
+        return {
+          placeSlug: s.placeSlug,
+          placeName: pl?.name ?? s.placeSlug,
+          lat: pl?.lat ?? 2.6,
+          lng: pl?.lng ?? 98.8,
+          zoom: s.zoom ?? 11,
+          pitch: s.pitch ?? 50,
+          bearing: s.bearing ?? 0,
+          caption: pickLoc(s.caption, lang),
+        };
+      }),
+    })),
+    quizQuestions: (fase3.quizQuestions ?? []).map((q: any) => ({
+      slug: q.slug,
+      puakSlug: q.puakSlug,
+      topic: q.topic,
+      prompt: pickLoc(q.prompt, lang),
+      explanation: pickLoc(q.explanation, lang),
+      sourceCitation:
+        (raw.sources as SourceDTO[]).find((s) => s.id === q.sourceId)?.citation ?? 'Referensi Terkurasi Tanah Batak',
+      options: (q.options ?? []).map((opt: any) => ({
+        label: pickLoc(opt, lang),
+        isCorrect: Boolean(opt.isCorrect),
+      })),
+    })),
+    mediaGallery: (fase3.mediaGallery ?? []).map((m: any) => ({
+      id: m.id,
+      slug: m.slug,
+      title: pickLoc(m.title, lang),
+      mediaType: m.mediaType,
+      puakSlug: m.puakSlug,
+      placeSlug: m.placeSlug,
+      licenseType: m.licenseType,
+      licenseUrl: m.licenseUrl,
+      attribution: m.attribution,
+      altText: pickLoc(m.altText, lang),
+      caption: pickLoc(m.caption, lang),
+      accentPalette: m.accentPalette ?? ['#9E2A22', '#C98D32', '#1B1615'],
+    })),
+  };
+}
+
+export function getPuakGeoJson() {
+  const candidates = [
+    path.resolve(process.cwd(), 'services/geodata-cli/raw/puak-boundaries.geojson'),
+    path.resolve(process.cwd(), '../../services/geodata-cli/raw/puak-boundaries.geojson'),
+  ];
+  const file = candidates.find((c) => fs.existsSync(c));
+  if (!file) return null;
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
+}

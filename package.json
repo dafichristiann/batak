@@ -1,0 +1,19 @@
+{
+  "name": "tanah-batak",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm --workspace=@tanah-batak/web run dev",
+    "dev:api": "npm --workspace=@tanah-batak/api run start:dev",
+    "build": "npm --workspace=@tanah-batak/shared run build && npm --workspace=@tanah-batak/api run build && npm --workspace=@tanah-batak/web run build",
+    "test": "npm --workspace=@tanah-batak/shared test && npm --workspace=@tanah-batak/api test && npm --workspace=@tanah-batak/web test",
+    "lint": "npm --workspace=@tanah-batak/web run lint"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

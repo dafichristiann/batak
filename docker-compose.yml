@@ -1,0 +1,72 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4-alpine
+    container_name: tanahbatak-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tanahbatak_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_local_dev_only}
+      POSTGRES_DB: ${POSTGRES_DB:-tanahbatak}
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./.docker-data/postgres:/var/lib/postgresql/data
+      - ./infra/migrations:/migrations:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tanahbatak_admin} -d ${POSTGRES_DB:-tanahbatak}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.26.1-p0
+    container_name: tanahbatak-pgbouncer
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-tanahbatak_admin}:${POSTGRES_PASSWORD:-changeme_local_dev_only}@postgres:5432/${POSTGRES_DB:-tanahbatak}
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 200
+      DEFAULT_POOL_SIZE: 25
+      MAX_PREPARED_STATEMENTS: 100
+      AUTH_TYPE: scram-sha-256
+      AUTH_QUERY: "SELECT usename, passwd FROM pg_shadow WHERE usename=$$1"
+    ports:
+      - "6432:5432"
+
+  redis:
+    image: redis:7-alpine
+    container_name: tanahbatak-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./.docker-data/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rustfs:
+    image: rustfs/rustfs:latest
+    container_name: tanahbatak-s3
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin_secret}
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: "true"
+    volumes:
+      - ./.docker-data/rustfs:/data
+
+  clamav:
+    image: clamav/clamav:1.4_base
+    container_name: tanahbatak-clamav
+    profiles: ["security"]
+    mem_limit: 2g
+    ports:
+      - "3310:3310"

@@ -1,0 +1,412 @@
+{
+  "guidedTours": [
+    {
+      "slug": "tur-jantung-danau-toba",
+      "puakSlug": "toba",
+      "durationMinutes": 10,
+      "title": {
+        "id": "Tur Terpandu: Jantung Kaldera & Asal-Usul Toba",
+        "en": "Guided Tour: Heart of Lake Toba & Ancestral Origins"
+      },
+      "description": {
+        "id": "Menyusuri 5 titik bersejarah dari kaldera Toba, Pulau Samosir, Batu Parsidangan Ambarita, puncak keramat Pusuk Buhit, hingga Lembah Bakara.",
+        "en": "Journey across five foundational sites from Lake Toba and Samosir Island to Ambarita, Mount Pusuk Buhit, and Bakara Valley."
+      },
+      "stops": [
+        {
+          "placeSlug": "danau-toba",
+          "zoom": 9.2,
+          "pitch": 50,
+          "bearing": -12,
+          "caption": {
+            "id": "Titik awal di Kaldera Toba (~905 m mdpl), ruang geografis bersama lintas puak Toba, Simalungun, Karo, dan Pakpak-Dairi.",
+            "en": "Starting over Lake Toba Caldera (~905m asl), a shared cultural landscape connecting four Batak groups."
+          }
+        },
+        {
+          "placeSlug": "tomok",
+          "zoom": 11.4,
+          "pitch": 55,
+          "bearing": 18,
+          "caption": {
+            "id": "Tomok: kompleks sarkofagus batu Raja Sidabutar dan tradisi boneka kayu adat Sigale-gale.",
+            "en": "Tomok: home to King Sidabutar's carved stone sarcophagus and the Sigale-gale ritual tradition."
+          }
+        },
+        {
+          "placeSlug": "ambarita",
+          "zoom": 11.8,
+          "pitch": 52,
+          "bearing": -25,
+          "caption": {
+            "id": "Ambarita (Huta Siallagan): situs musyawarah hukum adat Batu Parsidangan di bawah pohon hariara.",
+            "en": "Ambarita (Huta Siallagan): historic stone council circle where customary rulings were deliberated."
+          }
+        },
+        {
+          "placeSlug": "pusuk-buhit",
+          "zoom": 11.2,
+          "pitch": 60,
+          "bearing": -40,
+          "caption": {
+            "id": "Pusuk Buhit (1.972 m mdpl): puncak keramat yang dalam tradisi lisan Toba dipandang sebagai titik awal peradaban leluhur.",
+            "en": "Mount Pusuk Buhit (1,972m): sacred western rim peak revered in Toba oral lineage."
+          }
+        },
+        {
+          "placeSlug": "bakara",
+          "zoom": 11.4,
+          "pitch": 54,
+          "bearing": 15,
+          "caption": {
+            "id": "Lembah Bakara: pusat kedudukan Dinasti Sisingamangaraja I–XII dan benteng pertahanan sejarah Perang Toba.",
+            "en": "Bakara Valley: ancestral seat of the Sisingamangaraja dynasty."
+          }
+        }
+      ]
+    },
+    {
+      "slug": "tur-dataran-tinggi-utara",
+      "puakSlug": "karo",
+      "durationMinutes": 8,
+      "title": {
+        "id": "Tur Terpandu: Dataran Tinggi Karo, Simalungun & Pakpak",
+        "en": "Guided Tour: Northern Highlands (Karo, Simalungun & Pakpak)"
+      },
+      "description": {
+        "id": "Mengenal keragaman arsitektur Siwaluh Jabu di Karo, Istana Purba di Simalungun, dan tradisi Sulang Silima di Pakpak.",
+        "en": "Explore Siwaluh Jabu communal houses in Karo, Purba Palace in Simalungun, and Pakpak Sulang Silima towns."
+      },
+      "stops": [
+        {
+          "placeSlug": "berastagi",
+          "zoom": 10.8,
+          "pitch": 48,
+          "bearing": -10,
+          "caption": {
+            "id": "Berastagi: kota sejuk Dataran Tinggi Karo di antara Gunung Sibayak dan Sinabung.",
+            "en": "Berastagi: cool Karo highland gateway between Mount Sibayak and Mount Sinabung."
+          }
+        },
+        {
+          "placeSlug": "desa-lingga",
+          "zoom": 12.0,
+          "pitch": 55,
+          "bearing": 12,
+          "caption": {
+            "id": "Desa Budaya Lingga: kampung adat berusia ratusan tahun penjaga rumah komunal Siwaluh Jabu dan Jambur.",
+            "en": "Lingga Cultural Village preserving multi-family Siwaluh Jabu houses and Jambur pavilions."
+          }
+        },
+        {
+          "placeSlug": "pematang-purba",
+          "zoom": 11.5,
+          "pitch": 52,
+          "bearing": 20,
+          "caption": {
+            "id": "Pematang Purba: kompleks bersejarah Rumah Bolon Raja Purba (1864) dari puak Simalungun.",
+            "en": "Pematang Purba: historic 1864 Simalungun royal palace compound."
+          }
+        },
+        {
+          "placeSlug": "salak-pakpak",
+          "zoom": 11.2,
+          "pitch": 50,
+          "bearing": -18,
+          "caption": {
+            "id": "Salak (Pakpak Bharat): pusat adat Sulang Silima dan rumah adat Sapo Jojong.",
+            "en": "Salak in Pakpak Bharat: heart of Sulang Silima and Sapo Jojong architecture."
+          }
+        }
+      ]
+    },
+    {
+      "slug": "tur-warisan-selatan",
+      "puakSlug": "mandailing",
+      "durationMinutes": 8,
+      "title": {
+        "id": "Tur Terpandu: Lembah Silindung hingga Angkola & Mandailing",
+        "en": "Guided Tour: Silindung Valley South to Angkola & Mandailing"
+      },
+      "description": {
+        "id": "Perjalanan menyusuri Lembah Silindung (Tarutung), Padangsidimpuan di Angkola, hingga Bagas Godang Pidoli & Huta Godang di Mandailing Natal.",
+        "en": "Follow historical corridors from Tarutung south through Angkola to Panyabungan and Huta Godang."
+      },
+      "stops": [
+        {
+          "placeSlug": "tarutung",
+          "zoom": 11.0,
+          "pitch": 48,
+          "bearing": 0,
+          "caption": {
+            "id": "Tarutung (Silindung): wilayah asal marga Siopat Pusoran dan pusat awal sejarah pendidikan modern di pedalaman Tapanuli.",
+            "en": "Tarutung in Silindung Valley, homeland of the Siopat Pusoran clans."
+          }
+        },
+        {
+          "placeSlug": "padangsidimpuan",
+          "zoom": 11.0,
+          "pitch": 50,
+          "bearing": 12,
+          "caption": {
+            "id": "Padangsidimpuan: sentra budaya Angkola, tenun Ulos Sadum, dan sistem kekerabatan Mora–Kahanggi–Anak Boru.",
+            "en": "Padangsidimpuan: cultural center of Angkola traditions and Ulos Sadum weaving."
+          }
+        },
+        {
+          "placeSlug": "panyabungan",
+          "zoom": 11.2,
+          "pitch": 52,
+          "bearing": 15,
+          "caption": {
+            "id": "Panyabungan: kompleks Bagas Godang & Sopo Godang Pidoli serta tradisi musik agung Gordang Sambilan.",
+            "en": "Panyabungan: historic Pidoli Bagas Godang halls and nine-drum Gordang Sambilan ensembles."
+          }
+        },
+        {
+          "placeSlug": "huta-godang",
+          "zoom": 11.8,
+          "pitch": 55,
+          "bearing": -15,
+          "caption": {
+            "id": "Huta Godang (Ulu Pungkut): kampung adat Mandailing yang merawat rumah bangsawan bersejarah dan literatur aksara Mandailing.",
+            "en": "Huta Godang preserving ancestral Mandailing dwellings and literary history."
+          }
+        }
+      ]
+    }
+  ],
+  "quizQuestions": [
+    {
+      "slug": "kuis-rakut-sitelu-karo",
+      "puakSlug": "karo",
+      "topic": "kekerabatan",
+      "sourceId": "10000000-0000-4000-8000-000000000005",
+      "prompt": {
+        "id": "Dalam masyarakat Karo, apakah nama sistem kekerabatan tiga unsur (Senina, Kalimbubu, Anak Beru) beserta istilah untuk marga pihak laki-laki dan perempuan?",
+        "en": "In Karo society, what is the threefold kinship system (Senina, Kalimbubu, Anak Beru) and what are the male/female clan terms?"
+      },
+      "explanation": {
+        "id": "Masyarakat Karo menyebut tatanan tiga tiang kekerabatannya sebagai Rakut Sitelu, sedangkan klen disebut Merga (untuk laki-laki) dan Beru (untuk perempuan).",
+        "en": "Karo society calls its threefold kinship structure Rakut Sitelu, and uses Merga (male) and Beru (female) for clan identity (Singarimbun, 1975)."
+      },
+      "options": [
+        { "id": "Rakut Sitelu · Merga / Beru", "en": "Rakut Sitelu · Merga / Beru", "isCorrect": true },
+        { "id": "Sulang Silima · Marga / Bere", "en": "Sulang Silima · Marga / Bere", "isCorrect": false },
+        { "id": "Tolu Sahundulan · Sabutuha", "en": "Tolu Sahundulan · Sabutuha", "isCorrect": false }
+      ]
+    },
+    {
+      "slug": "kuis-pembunuh-vokal-surat-batak",
+      "puakSlug": "simalungun",
+      "topic": "aksara",
+      "sourceId": "10000000-0000-4000-8000-000000000002",
+      "prompt": {
+        "id": "Di Unicode blok Surat Batak (U+1BC0–U+1BFF), varian mana saja yang memakai Panongonan (U+1BF3) alih-alih Pangolat (U+1BF2)?",
+        "en": "In the Batak Unicode block (U+1BC0–U+1BFF), which variants use Panongonan (U+1BF3) instead of Pangolat (U+1BF2)?"
+      },
+      "explanation": {
+        "id": "Sesuai dokumentasi Uli Kozok (2009) & Unicode Surat Batak, Karo dan Simalungun memakai Panongonan (U+1BF3), sementara Toba, Pakpak, dan Mandailing–Angkola memakai Pangolat (U+1BF2).",
+        "en": "Karo and Simalungun use Panongonan (U+1BF3), whereas Toba, Pakpak, and Mandailing–Angkola use Pangolat (U+1BF2)."
+      },
+      "options": [
+        { "id": "Karo dan Simalungun", "en": "Karo and Simalungun", "isCorrect": true },
+        { "id": "Toba dan Pakpak", "en": "Toba and Pakpak", "isCorrect": false },
+        { "id": "Angkola dan Mandailing", "en": "Angkola and Mandailing", "isCorrect": false }
+      ]
+    },
+    {
+      "slug": "kuis-rumah-adat-pakpak",
+      "puakSlug": "pakpak",
+      "topic": "arsitektur",
+      "sourceId": "10000000-0000-4000-8000-000000000007",
+      "prompt": {
+        "id": "Apa nama rumah adat tradisional khas masyarakat Pakpak yang atapnya melengkung runcing ke atas?",
+        "en": "What is the traditional ceremonial architecture of the Pakpak people known for its sharp upward-sweeping gable tips?"
+      },
+      "explanation": {
+        "id": "Rumah adat Pakpak dikenal sebagai Sapo Jojong (atau Rumah Jojong), pusat musyawarah unsur Sulang Silima.",
+        "en": "Pakpak traditional architecture is called Sapo Jojong, serving as a Sulang Silima community meeting hall."
+      },
+      "options": [
+        { "id": "Sapo Jojong", "en": "Sapo Jojong", "isCorrect": true },
+        { "id": "Siwaluh Jabu", "en": "Siwaluh Jabu", "isCorrect": false },
+        { "id": "Bagas Godang", "en": "Bagas Godang", "isCorrect": false }
+      ]
+    },
+    {
+      "slug": "kuis-barus-kemenyan",
+      "puakSlug": "toba",
+      "topic": "sejarah",
+      "sourceId": "10000000-0000-4000-8000-000000000009",
+      "prompt": {
+        "id": "Komoditas bernilai tinggi apakah yang membuat pelabuhan kuno Barus (Fansur) terkenal di jaringan dagang India, Timur Tengah, dan Tiongkok?",
+        "en": "Which prized forest commodities placed ancient Barus (Fansur) at the crossroads of Indian Ocean and Chinese trade?"
+      },
+      "explanation": {
+        "id": "Penelitian arkeologi Lobu Tua (Guillot, 2002) menunjukkan Barus masyhur karena kapur barus (kamfer) dan kemenyan Sumatera dari pedalaman Batak.",
+        "en": "Archaeological findings at Lobu Tua show Barus rose to prominence exporting Sumatran camphor and benzoin resin."
+      },
+      "options": [
+        { "id": "Kapur barus (kamfer) dan kemenyan", "en": "Camphor and benzoin resin", "isCorrect": true },
+        { "id": "Timah dan cengkeh Maluku", "en": "Tin and Moluccan cloves", "isCorrect": false },
+        { "id": "Sutra dan porselen", "en": "Silk and porcelain", "isCorrect": false }
+      ]
+    },
+    {
+      "slug": "kuis-ulos-mandailing-tenun",
+      "puakSlug": "mandailing",
+      "topic": "budaya",
+      "sourceId": "10000000-0000-4000-8000-000000000008",
+      "prompt": {
+        "id": "Apa sebutan orkestra sembilan bedug bernada berat khas Mandailing yang ditabuh dalam upacara Horja Godang?",
+        "en": "What is the name of Mandailing's traditional ensemble of nine large graduated drums played at Horja Godang ceremonies?"
+      },
+      "explanation": {
+        "id": "Gordang Sambilan merupakan orkestra sembilan gendang agung Mandailing yang dimainkan di kompleks Sopo Godang / Bagas Godang.",
+        "en": "Gordang Sambilan is the iconic Mandailing ensemble of nine large bass drums performed in Sopo Godang courtyards."
+      },
+      "options": [
+        { "id": "Gordang Sambilan", "en": "Gordang Sambilan", "isCorrect": true },
+        { "id": "Gondang Sabangunan", "en": "Gondang Sabangunan", "isCorrect": false },
+        { "id": "Kulcapi Karo", "en": "Karo Kulcapi", "isCorrect": false }
+      ]
+    },
+    {
+      "slug": "kuis-naniura-kuliner",
+      "puakSlug": "toba",
+      "topic": "kuliner",
+      "sourceId": "10000000-0000-4000-8000-000000000001",
+      "prompt": {
+        "id": "Dalam kuliner tradisional Toba, bagaimana proses pematangan hidangan Dekke Naniura dilakukan?",
+        "en": "In traditional Toba cuisine, how is Dekke Naniura prepared without flame cooking?"
+      },
+      "explanation": {
+        "id": "Dekke Naniura dimatangkan tanpa api menggunakan rendaman perasan asam jungga (jeruk asam Batak) dan rempah andaliman serta kunyit.",
+        "en": "Dekke Naniura is cured raw using acidic asam jungga citrus juice together with turmeric, torch ginger, and andaliman."
+      },
+      "options": [
+        { "id": "Direndam sari asam jungga (tanpa api)", "en": "Cured in asam jungga citrus juice (no fire)", "isCorrect": true },
+        { "id": "Diasap di atas bara kayu enau", "en": "Cold-smoked over palm embers", "isCorrect": false },
+        { "id": "Dikukus dalam ruas bambu", "en": "Steamed inside green bamboo tubes", "isCorrect": false }
+      ]
+    }
+  ],
+  "mediaGallery": [
+    {
+      "id": "60000000-0000-4000-8000-000000000001",
+      "slug": "foto-kaldera-danau-toba-geopark",
+      "title": {
+        "id": "Panorama Kaldera Danau Toba & Bukit Holbung",
+        "en": "Lake Toba Caldera Panorama & Holbung Hills"
+      },
+      "mediaType": "image",
+      "puakSlug": "toba",
+      "placeSlug": "danau-toba",
+      "licenseType": "cc_by_sa",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Dokumentasi Geopark Kaldera Toba / Kontributor Proyek Tanah Batak",
+      "altText": {
+        "id": "Hamparan danau vulkanik biru kehijauan dikelilingi perbukitan savana hijau di tepi Danau Toba.",
+        "en": "Volcanic caldera lake surrounded by rolling green savanna hills along Lake Toba."
+      },
+      "caption": {
+        "id": "Lanskap kaldera (~905 m mdpl) yang menjadi titik temu empat puak di sekitar Danau Toba.",
+        "en": "Caldera landscape (~905m asl) bridging four Batak cultural regions around Lake Toba."
+      },
+      "accentPalette": ["#9E2A22", "#C98D32", "#1B1615"]
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000002",
+      "slug": "foto-siwaluh-jabu-desa-lingga",
+      "title": {
+        "id": "Arsitektur Rumah Adat Siwaluh Jabu, Desa Lingga",
+        "en": "Siwaluh Jabu Communal House Architecture, Lingga"
+      },
+      "mediaType": "image",
+      "puakSlug": "karo",
+      "placeSlug": "desa-lingga",
+      "licenseType": "cc_by",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Arsip Arsitektur Vernakular Nusantara / Tanah Batak",
+      "altText": {
+        "id": "Atap ijuk bertingkat rumah adat Siwaluh Jabu dengan tanduk kerbau dan anyaman bambu ret-ret di Karo.",
+        "en": "Tiered sugar-palm thatch roof of Siwaluh Jabu crowned with buffalo horns in Karo."
+      },
+      "caption": {
+        "id": "Rumah komunal Karo tanpa sekat permanen untuk delapan keluarga dan empat tungku bersama.",
+        "en": "Karo communal home sheltering eight families around four shared hearths."
+      },
+      "accentPalette": ["#A34E12", "#F0944D", "#2E2521"]
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000003",
+      "slug": "foto-rumah-bolon-pematang-purba",
+      "title": {
+        "id": "Kompleks Rumah Bolon Pematang Purba, Simalungun",
+        "en": "Pematang Purba Royal House Compound, Simalungun"
+      },
+      "mediaType": "image",
+      "puakSlug": "simalungun",
+      "placeSlug": "pematang-purba",
+      "licenseType": "public_domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "attribution": "Rekaman Sejarah & Cagar Budaya Pematang Purba (1864)",
+      "altText": {
+        "id": "Rumah panggung kerajaan Simalungun dengan 20 tiang kayu hutan dan ukiran pinar.",
+        "en": "Simalungun royal stilt palace resting on twenty forest timber pillars with pinar carvings."
+      },
+      "caption": {
+        "id": "Bangunan cagar budaya Kerajaan Purba dengan pintu rendah sebagai simbol etika tunduk hormat.",
+        "en": "Heritage palace compound featuring a low entrance inviting respectful bowing."
+      },
+      "accentPalette": ["#7A540B", "#E5B84B", "#1F1A17"]
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000004",
+      "slug": "ilustrasi-bagas-godang-huta-godang",
+      "title": {
+        "id": "Kompleks Bagas Godang & Sopo Godang Mandailing",
+        "en": "Mandailing Bagas Godang & Sopo Godang Complex"
+      },
+      "mediaType": "image",
+      "puakSlug": "mandailing",
+      "placeSlug": "panyabungan",
+      "licenseType": "written_permission",
+      "licenseUrl": "https://tanahbatak.id/lisensi",
+      "attribution": "Dokumentasi Kurator Mandailing Natal · Izin Tertulis #TB-2026-MDN",
+      "altText": {
+        "id": "Kediaman adat Bagas Godang beratap tarup silengkung dolok berhadapan dengan balai sidang Sopo Godang.",
+        "en": "Ancestral Bagas Godang residence facing the open Sopo Godang assembly pavilion."
+      },
+      "caption": {
+        "id": "Ruang alaman bolak tempat sidang adat Markobar dan penabuhan Gordang Sambilan.",
+        "en": "Ceremonial courtyard where Markobar deliberations and Gordang Sambilan take place."
+      },
+      "accentPalette": ["#1F5572", "#6FB4DB", "#172026"]
+    },
+    {
+      "id": "60000000-0000-4000-8000-000000000005",
+      "slug": "rekaman-gondang-tradisi-ebt",
+      "title": {
+        "id": "Ilustrasi Pola Ritme Gondang & Taganing Tradisi (EBT)",
+        "en": "Traditional Gondang & Taganing Rhythm Study (EBT)"
+      },
+      "mediaType": "audio",
+      "puakSlug": "toba",
+      "placeSlug": "muara",
+      "licenseType": "own",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Sintesis Edukatif Pelatihan Ritme Tradisional — Tim Tanah Batak (Bebas Hak Rekam Komersial)",
+      "altText": {
+        "id": "Studi ritme lima gendang taganing pengiring tortor dalam upacara Dalihan Na Tolu.",
+        "en": "Rhythmic study of five tuned taganing drums accompanying ceremonial tortor dance."
+      },
+      "caption": {
+        "id": "Rekaman edukatif bebas hak terkait (EBT) untuk mengenal pola dasar Gondang Mula-mula.",
+        "en": "Rights-cleared educational audio demonstrating foundational Gondang Mula-mula patterns."
+      },
+      "accentPalette": ["#9E2A22", "#544482", "#1B1615"]
+    }
+  ]
+}

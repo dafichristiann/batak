@@ -1,0 +1,677 @@
+{
+  "sources": [
+    {
+      "id": "10000000-0000-4000-8000-000000000001",
+      "citation": "Vergouwen, J. C. (1964). The Social Organisation and Customary Law of the Toba-Batak of Northern Sumatra. Martinus Nijhoff.",
+      "url": "https://link.springer.com/book/10.1007/978-94-015-1035-6",
+      "author": "J. C. Vergouwen",
+      "year": 1964
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000002",
+      "citation": "Kozok, Uli (2009). Surat Batak: Sejarah Perkembangan Tulisan Batak. Kepustakaan Populer Gramedia & EFEO.",
+      "url": "https://ulikozok.com/aksara-batak/",
+      "author": "Uli Kozok",
+      "year": 2009
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000003",
+      "citation": "Simanjuntak, Bungaran Antonius (2006). Struktur Sosial dan Sistem Politik Batak Toba hingga 1945. Yayasan Pustaka Obor Indonesia.",
+      "url": "https://obor.or.id",
+      "author": "B. A. Simanjuntak",
+      "year": 2006
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000004",
+      "citation": "Situmorang, Sitor (1993). Toba Na Sae: Sejarah Lembaga Sosial Politik Abad XIII–XX. Pustaka Sinar Harapan.",
+      "url": "https://perpusnas.go.id",
+      "author": "Sitor Situmorang",
+      "year": 1993
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000005",
+      "citation": "Ginting, Nalinta & Singarimbun, Masri (1975). Kinship, Descent and Alliance among the Karo Batak. University of California Press.",
+      "url": "https://ucpress.edu",
+      "author": "Masri Singarimbun",
+      "year": 1975
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000006",
+      "citation": "Purba, Mansen & Saragih, J. (2012). Adat Simalungun: Tolu Sahundulan Lima Saodoran. Pemkab Simalungun.",
+      "url": "https://simalungunkab.go.id",
+      "author": "Mansen Purba",
+      "year": 2012
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000007",
+      "citation": "Berutu, Lister & Padang, Nurbani (2006). Mengenal Adat dan Budaya Pakpak: Sulang Silima. Balai Kajian Sejarah dan Nilai Tradisional.",
+      "url": "https://pakpakbharatkab.go.id",
+      "author": "Lister Berutu",
+      "year": 2006
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000008",
+      "citation": "Lubis, Zulkifli B. (1997). Sejarah dan Adat Mandailing–Angkola: Dalian Na Tolu. USU Press.",
+      "url": "https://usu.ac.id",
+      "author": "Zulkifli B. Lubis",
+      "year": 1997
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000009",
+      "citation": "Guillot, Claude (Ed.) (2002). Lobu Tua: Sejarah Awal Barus. Yayasan Obor Indonesia & EFEO.",
+      "url": "https://obor.or.id",
+      "author": "Claude Guillot",
+      "year": 2002
+    }
+  ],
+  "puak": [
+    {
+      "id": "20000000-0000-4000-8000-000000000001",
+      "slug": "toba",
+      "name": { "id": "Toba", "en": "Toba" },
+      "clanTerm": { "id": "Marga", "en": "Clan (Marga)" },
+      "kinshipSystem": { "id": "Dalihan Na Tolu", "en": "Dalihan Na Tolu" },
+      "scriptVariant": "toba",
+      "scriptLabel": { "id": "Surat Toba", "en": "Toba Script" },
+      "colorLightHex": "#9E2A22",
+      "colorDarkHex": "#EB7368",
+      "summary": {
+        "id": "Wilayah budaya Toba mencakup Pulau Samosir, dataran tinggi sekitar Danau Toba bagian selatan dan barat daya, Lembah Silindung, serta Humbang dengan sistem kekerabatan Dalihan Na Tolu.",
+        "en": "The Toba cultural region spans Samosir Island, southern and southwestern Lake Toba highlands, Silindung Valley, and Humbang, anchored by Dalihan Na Tolu kinship."
+      },
+      "center": [98.90, 2.38],
+      "mvpReady": true
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000002",
+      "slug": "karo",
+      "name": { "id": "Karo", "en": "Karo" },
+      "clanTerm": { "id": "Merga / Beru", "en": "Merga / Beru" },
+      "kinshipSystem": { "id": "Rakut Sitelu", "en": "Rakut Sitelu" },
+      "scriptVariant": "karo",
+      "scriptLabel": { "id": "Surat Karo", "en": "Karo Script" },
+      "colorLightHex": "#A34E12",
+      "colorDarkHex": "#F0944D",
+      "summary": {
+        "id": "Dataran Tinggi Karo (Berastagi, Kabanjahe, Tongging) dan Karo Jahe berlandaskan Merga Silima, sistem kekerabatan Rakut Sitelu, Tutur Siwaluh, dan rumah adat Siwaluh Jabu.",
+        "en": "The Karo highlands and lowlands center on Merga Silima, Rakut Sitelu kinship, Tutur Siwaluh, and Siwaluh Jabu communal houses."
+      },
+      "center": [98.50, 3.12],
+      "mvpReady": true
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000003",
+      "slug": "simalungun",
+      "name": { "id": "Simalungun", "en": "Simalungun" },
+      "clanTerm": { "id": "Marga", "en": "Clan (Marga)" },
+      "kinshipSystem": { "id": "Tolu Sahundulan Lima Saodoran", "en": "Tolu Sahundulan Lima Saodoran" },
+      "scriptVariant": "simalungun",
+      "scriptLabel": { "id": "Surat Timur (Simalungun)", "en": "Simalungun Script" },
+      "colorLightHex": "#7A540B",
+      "colorDarkHex": "#E5B84B",
+      "summary": {
+        "id": "Wilayah Simalungun membentang dari Pematang Raya, Pematang Purba, hingga pesisir timur Danau Toba (Parapat, Tigaras, Haranggaol) dengan tradisi Tolu Sahundulan Lima Saodoran.",
+        "en": "Simalungun stretches from Pematang Raya and Pematang Purba to Lake Toba's eastern shore under the Tolu Sahundulan Lima Saodoran philosophy."
+      },
+      "center": [98.88, 2.86],
+      "mvpReady": true
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000004",
+      "slug": "pakpak",
+      "name": { "id": "Pakpak", "en": "Pakpak" },
+      "clanTerm": { "id": "Marga", "en": "Clan (Marga)" },
+      "kinshipSystem": { "id": "Sulang Silima", "en": "Sulang Silima" },
+      "scriptVariant": "pakpak",
+      "scriptLabel": { "id": "Surat Dairi (Pakpak)", "en": "Pakpak Script" },
+      "colorLightHex": "#256151",
+      "colorDarkHex": "#5AC2A6",
+      "summary": {
+        "id": "Wilayah budaya Pakpak mencakup lima suak di Pakpak Bharat (Salak), Dairi (Sidikalang), hingga perbatasan Aceh dengan tata sosial Sulang Silima dan rumah adat Sapo Jojong.",
+        "en": "Pakpak heritage spans five suak across Pakpak Bharat and Dairi, governed by Sulang Silima social structure and Sapo Jojong architecture."
+      },
+      "center": [98.31, 2.65],
+      "mvpReady": true
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000005",
+      "slug": "angkola",
+      "name": { "id": "Angkola", "en": "Angkola" },
+      "clanTerm": { "id": "Marga", "en": "Clan (Marga)" },
+      "kinshipSystem": { "id": "Dalihan Na Tolu", "en": "Dalihan Na Tolu" },
+      "scriptVariant": "mandailing",
+      "scriptLabel": { "id": "Surat Angkola-Mandailing", "en": "Angkola-Mandailing Script" },
+      "colorLightHex": "#544482",
+      "colorDarkHex": "#B19EE6",
+      "summary": {
+        "id": "Kawasan Padangsidimpuan, Sipirok, dan Padang Bolak/Portibi dikenal dengan sistem Mora-Kahanggi-Anak Boru, arsitektur Bagas Godang, serta jejak arkeologi Candi Bahal.",
+        "en": "Angkola spans Padangsidimpuan, Sipirok, and Padang Bolak, marked by Mora-Kahanggi-Anak Boru kinship and Bagas Godang halls."
+      },
+      "center": [99.32, 1.48],
+      "mvpReady": true
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000006",
+      "slug": "mandailing",
+      "name": { "id": "Mandailing", "en": "Mandailing" },
+      "clanTerm": { "id": "Marga", "en": "Clan (Marga)" },
+      "kinshipSystem": { "id": "Dalian Na Tolu", "en": "Dalian Na Tolu" },
+      "scriptVariant": "mandailing",
+      "scriptLabel": { "id": "Surat Mandailing", "en": "Mandailing Script" },
+      "colorLightHex": "#1F5572",
+      "colorDarkHex": "#6FB4DB",
+      "summary": {
+        "id": "Mandailing Natal (Panyabungan, Huta Godang, Natal) memiliki tradisi Dalian Na Tolu, Markobar, orkestra Gordang Sambilan, serta identitas sejarah dan kultural yang khas.",
+        "en": "Mandailing Natal features Dalian Na Tolu kinship, Markobar oratory, Gordang Sambilan ensembles, and a distinct historical identity."
+      },
+      "center": [99.55, 0.78],
+      "mvpReady": true
+    }
+  ],
+  "places": [
+    {
+      "id": "30000000-0000-4000-8000-000000000001",
+      "slug": "danau-toba",
+      "name": { "id": "Danau Toba", "en": "Lake Toba" },
+      "kind": "natural",
+      "isCrossPuak": true,
+      "puakSlugs": ["toba", "simalungun", "karo", "pakpak"],
+      "lat": 2.5450,
+      "lng": 98.9200,
+      "elevationM": 905,
+      "description": {
+        "id": "Kaldera supervulkanik terbesar di dunia (~905 m mdpl) yang menjadi lanskap bersama lintas wilayah adat Toba, Simalungun, Karo (Tongging), dan Pakpak-Dairi (Silalahi).",
+        "en": "The world's largest supervolcanic caldera lake (~905m asl), shared across Toba, Simalungun, Karo, and Pakpak-Dairi cultural regions."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000002",
+      "slug": "pulau-samosir",
+      "name": { "id": "Pulau Samosir", "en": "Samosir Island" },
+      "kind": "hub",
+      "isCrossPuak": false,
+      "puakSlugs": ["toba"],
+      "lat": 2.6074,
+      "lng": 98.7900,
+      "elevationM": 1050,
+      "description": {
+        "id": "Pulau vulkanik di tengah Danau Toba yang menjadi pusat persebaran awal banyak marga Toba, adat Dalihan Na Tolu, situs Tomok, Ambarita, hingga Danau Sidihoni (~1.300 m mdpl).",
+        "en": "Volcanic island at the heart of Lake Toba, home to foundational Toba clan settlements, Tomok, Ambarita, and Lake Sidihoni."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000003",
+      "slug": "pusuk-buhit",
+      "name": { "id": "Pusuk Buhit", "en": "Mount Pusuk Buhit" },
+      "kind": "natural",
+      "isCrossPuak": false,
+      "puakSlugs": ["toba"],
+      "lat": 2.6000,
+      "lng": 98.6500,
+      "elevationM": 1972,
+      "description": {
+        "id": "Puncak keramat di tepi barat Danau Toba dan kawasan Sianjur Mula-Mula yang dalam tradisi lisan Toba dikenal sebagai titik awal peradaban leluhur Si Raja Batak.",
+        "en": "Sacred volcanic peak on Lake Toba's western rim overlooking Sianjur Mula-Mula, revered in Toba oral history as the ancestral origin site."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000004",
+      "slug": "pangururan",
+      "name": { "id": "Pangururan", "en": "Pangururan" },
+      "kind": "city",
+      "isCrossPuak": false,
+      "puakSlugs": ["toba"],
+      "lat": 2.6074,
+      "lng": 98.6959,
+      "elevationM": 920,
+      "description": {
+        "id": "Ibu kota Kabupaten Samosir di kaki Pusuk Buhit, terhubung ke daratan Sumatera melalui Terusan Tano Ponggol.",
+        "en": "Capital of Samosir Regency at the foot of Pusuk Buhit, connected to mainland Sumatra via the Tano Ponggol Canal."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000005",
+      "slug": "tomok",
+      "name": { "id": "Tomok", "en": "Tomok" },
+      "kind": "village",
+      "isCrossPuak": false,
+      "puakSlugs": ["toba"],
+      "lat": 2.6200,
+      "lng": 98.8620,
+      "elevationM": 910,
+      "description": {
+        "id": "Desa budaya di Kecamatan Simanindo, Samosir, terkenal dengan kompleks Makam Raja Sidabutar dan pertunjukan Sigale-gale.",
+        "en": "Cultural village in Simanindo, Samosir, known for the Sidabutar stone sarcophagus and Sigale-gale puppet tradition."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000006",
+      "slug": "ambarita",
+      "name": { "id": "Ambarita (Huta Siallagan)", "en": "Ambarita (Huta Siallagan)" },
+      "kind": "historic",
+      "isCrossPuak": false,
+      "puakSlugs": ["toba"],
+      "lat": 2.6795,
+      "lng": 98.8310,
+      "elevationM": 915,
+      "description": {
+        "id": "Perkampungan adat marga Siallagan dengan situs Batu Parsidangan (meja dan kursi batu tempat musyawarah hukum adat masa lampau).",
+        "en": "Historic Siallagan clan village preserving the Batu Parsidangan stone council circle."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000007",
+      "slug": "bakara",
+      "name": { "id": "Lembah Bakara (Baktiraja)", "en": "Bakara Valley (Baktiraja)" },
+      "kind": "historic",
+      "isCrossPuak": false,
+      "puakSlugs": ["toba"],
+      "lat": 2.3211,
+      "lng": 98.8192,
+      "elevationM": 925,
+      "description": {
+        "id": "Lembah subur di Humbang Hasundutan yang menjadi pusat kedudukan Dinasti Sisingamangaraja I–XII dan benteng pertahanan dalam Perang Toba.",
+        "en": "Fertile valley in Humbang Hasundutan that served as the seat of the Sisingamangaraja dynasty."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000008",
+      "slug": "balige",
+      "name": { "id": "Balige", "en": "Balige" },
+      "kind": "city",
+      "isCrossPuak": false,
+      "puakSlugs": ["toba"],
+      "lat": 2.3356,
+      "lng": 99.0653,
+      "elevationM": 915,
+      "description": {
+        "id": "Pusat niaga, tenun ulos, dan sejarah Kabupaten Toba di tepi selatan Danau Toba.",
+        "en": "Commercial, ulos-weaving, and historical center of Toba Regency on Lake Toba's southern shore."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000009",
+      "slug": "laguboti",
+      "name": { "id": "Laguboti & Hutatinggi", "en": "Laguboti & Hutatinggi" },
+      "kind": "village",
+      "isCrossPuak": false,
+      "puakSlugs": ["toba"],
+      "lat": 2.3543,
+      "lng": 99.1267,
+      "elevationM": 935,
+      "description": {
+        "id": "Wilayah historis di Kabupaten Toba yang menjadi pusat komunitas Ugamo Malim (Parmalim) di Hutatinggi serta kawasan pendidikan awal di Toba.",
+        "en": "Historic area in Toba Regency home to the Ugamo Malim (Parmalim) spiritual community at Hutatinggi."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000010",
+      "slug": "tarutung",
+      "name": { "id": "Tarutung (Lembah Silindung)", "en": "Tarutung (Silindung Valley)" },
+      "kind": "city",
+      "isCrossPuak": false,
+      "puakSlugs": ["toba"],
+      "lat": 2.0167,
+      "lng": 98.9688,
+      "elevationM": 1000,
+      "description": {
+        "id": "Kota pusat Lembah Silindung di Tapanuli Utara, tempat bermukimnya marga-marga Siopat Pusoran dan pusat sejarah penyebaran Kekristenan di Tanah Batak.",
+        "en": "Hub of the Silindung Valley in North Tapanuli, home to the Siopat Pusoran clans and early Christian missions."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000011",
+      "slug": "muara",
+      "name": { "id": "Muara", "en": "Muara" },
+      "kind": "village",
+      "isCrossPuak": false,
+      "puakSlugs": ["toba"],
+      "lat": 2.3553,
+      "lng": 98.9239,
+      "elevationM": 910,
+      "description": {
+        "id": "Kawasan pesisir selatan Danau Toba di Tapanuli Utara yang kaya tradisi musik gondang, tenun ulos, dan permukiman marga Siregar/Simatupang.",
+        "en": "Southern Lake Toba shoreline in North Tapanuli noted for gondang music, ulos weaving, and historic clan settlements."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000012",
+      "slug": "barus",
+      "name": { "id": "Barus (Kota Tua Fansur)", "en": "Barus (Ancient Fansur)" },
+      "kind": "historic",
+      "isCrossPuak": true,
+      "puakSlugs": ["toba", "pakpak"],
+      "lat": 2.0124,
+      "lng": 98.3994,
+      "elevationM": 12,
+      "description": {
+        "id": "Pelabuhan dagang kuno kapur barus dan kemenyan di pesisir barat Sumatera yang menghubungkan pedalaman Tanah Batak dengan jaringan dagang India, Timur Tengah, dan Tiongkok.",
+        "en": "Ancient camphor and benzoin port on Sumatra's west coast linking the Batak interior with Indian Ocean trade networks."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000013",
+      "slug": "berastagi",
+      "name": { "id": "Berastagi", "en": "Berastagi" },
+      "kind": "city",
+      "isCrossPuak": false,
+      "puakSlugs": ["karo"],
+      "lat": 3.1920,
+      "lng": 98.5080,
+      "elevationM": 1300,
+      "description": {
+        "id": "Kota pegunungan sejuk di Dataran Tinggi Karo di antara Gunung Sibayak dan Sinabung, sentra pasar tradisional, kuliner BPK & Cipera, serta gerbang wisata Karo.",
+        "en": "Cool highland town in Karo nestled between Mount Sibayak and Mount Sinabung, celebrated for markets and Karo culinary culture."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000014",
+      "slug": "desa-lingga",
+      "name": { "id": "Desa Budaya Lingga", "en": "Lingga Cultural Village" },
+      "kind": "village",
+      "isCrossPuak": false,
+      "puakSlugs": ["karo"],
+      "lat": 3.1536,
+      "lng": 98.4810,
+      "elevationM": 1220,
+      "description": {
+        "id": "Perkampungan tradisional Karo berusia ratusan tahun di Kecamatan Simpang Empat yang mempertahankan arsitektur rumah adat Siwaluh Jabu dan Jambur.",
+        "en": "Centuries-old Karo traditional village preserving Siwaluh Jabu communal houses and Jambur meeting halls."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000015",
+      "slug": "desa-dokan",
+      "name": { "id": "Desa Adat Dokan", "en": "Dokan Heritage Village" },
+      "kind": "village",
+      "isCrossPuak": false,
+      "puakSlugs": ["karo"],
+      "lat": 2.9680,
+      "lng": 98.5320,
+      "elevationM": 1150,
+      "description": {
+        "id": "Desa wisata adat Karo di Kecamatan Merek yang masih merawat sejumlah rumah adat Siwaluh Jabu asli di dekat bibir utara Danau Toba.",
+        "en": "Karo heritage village in Merek District preserving original Siwaluh Jabu timber dwellings near Lake Toba's northern rim."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000016",
+      "slug": "pematang-purba",
+      "name": { "id": "Pematang Purba (Rumah Bolon Purba)", "en": "Pematang Purba (Purba Royal House)" },
+      "kind": "heritage_building",
+      "isCrossPuak": false,
+      "puakSlugs": ["simalungun"],
+      "lat": 2.9050,
+      "lng": 98.6850,
+      "elevationM": 1200,
+      "description": {
+        "id": "Kompleks bekas istana Raja Purba (1864) di Kabupaten Simalungun, mempertahankan Rumah Bolon berornamen gorga Simalungun, Pattangan Raja, dan Losung.",
+        "en": "Historic complex of the Kingdom of Purba (1864) in Simalungun featuring the royal Rumah Bolon and traditional granaries."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000017",
+      "slug": "pematang-raya",
+      "name": { "id": "Pematang Raya", "en": "Pematang Raya" },
+      "kind": "city",
+      "isCrossPuak": false,
+      "puakSlugs": ["simalungun"],
+      "lat": 2.9667,
+      "lng": 98.8500,
+      "elevationM": 720,
+      "description": {
+        "id": "Ibu kota Kabupaten Simalungun dan basis historis perlawanan Tuan Rondahaim Saragih, sekaligus pusat pelestarian adat Tolu Sahundulan Lima Saodoran.",
+        "en": "Capital of Simalungun Regency, historical stronghold of Tuan Rondahaim Saragih, and center of Simalungun cultural preservation."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000018",
+      "slug": "sidamanik",
+      "name": { "id": "Sidamanik", "en": "Sidamanik" },
+      "kind": "natural",
+      "isCrossPuak": false,
+      "puakSlugs": ["simalungun"],
+      "lat": 2.8667,
+      "lng": 98.9167,
+      "elevationM": 880,
+      "description": {
+        "id": "Kawasan perbukitan hijau dan perkebunan teh historis di Simalungun di atas pesisir timur Danau Toba, kaya sajian kuliner Dayok Nabinatur.",
+        "en": "Verdant tea-estate highlands in Simalungun above Lake Toba's eastern shore, famous for Dayok Nabinatur cuisine."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000019",
+      "slug": "sidikalang",
+      "name": { "id": "Sidikalang", "en": "Sidikalang" },
+      "kind": "city",
+      "isCrossPuak": false,
+      "puakSlugs": ["pakpak"],
+      "lat": 2.7495,
+      "lng": 98.3160,
+      "elevationM": 1066,
+      "description": {
+        "id": "Pusat Kabupaten Dairi yang dikenal dengan tradisi Kopi Sidikalang, tata sosial Sulang Silima, dan kisah komponis nasional Liberty Manik.",
+        "en": "Capital of Dairi Regency famed for Sidikalang coffee, Sulang Silima traditions, and homeland of composer Liberty Manik."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000020",
+      "slug": "salak-pakpak",
+      "name": { "id": "Salak (Pakpak Bharat)", "en": "Salak (Pakpak Bharat)" },
+      "kind": "city",
+      "isCrossPuak": false,
+      "puakSlugs": ["pakpak"],
+      "lat": 2.5590,
+      "lng": 98.3270,
+      "elevationM": 790,
+      "description": {
+        "id": "Pusat kebudayaan Pakpak Suak Simsim di Pakpak Bharat dengan arsitektur adat Sapo Jojong, Oles, dan hidangan seremonial Pelleng.",
+        "en": "Cultural heart of Pakpak Suak Simsim featuring Sapo Jojong architecture, Oles textiles, and ceremonial Pelleng."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000021",
+      "slug": "padangsidimpuan",
+      "name": { "id": "Padangsidimpuan", "en": "Padangsidimpuan" },
+      "kind": "city",
+      "isCrossPuak": false,
+      "puakSlugs": ["angkola"],
+      "lat": 1.3775,
+      "lng": 99.2725,
+      "elevationM": 300,
+      "description": {
+        "id": "Kota pusat budaya Angkola di Tapanuli Selatan, tempat tradisi Mora-Kahanggi-Anak Boru, tenun Ulos Sadum Angkola, dan kuliner khas Sipirok–Angkola.",
+        "en": "Heart of Angkola culture in South Tapanuli, anchored by Mora-Kahanggi-Anak Boru kinship and Ulos Sadum weaving."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000022",
+      "slug": "panyabungan",
+      "name": { "id": "Panyabungan", "en": "Panyabungan" },
+      "kind": "city",
+      "isCrossPuak": false,
+      "puakSlugs": ["mandailing"],
+      "lat": 0.8550,
+      "lng": 99.5580,
+      "elevationM": 210,
+      "description": {
+        "id": "Ibu kota Kabupaten Mandailing Natal, pusat kompleks bersejarah Bagas Godang & Sopo Godang Pidoli, ansambel Gordang Sambilan, dan tradisi Markobar.",
+        "en": "Capital of Mandailing Natal, center of historic Bagas Godang halls, Gordang Sambilan drum ensembles, and Markobar oratory."
+      }
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000023",
+      "slug": "huta-godang",
+      "name": { "id": "Huta Godang (Ulu Pungkut)", "en": "Huta Godang (Ulu Pungkut)" },
+      "kind": "historic",
+      "isCrossPuak": false,
+      "puakSlugs": ["mandailing"],
+      "lat": 0.6540,
+      "lng": 99.6480,
+      "elevationM": 420,
+      "description": {
+        "id": "Kampung adat tua di Mandailing Natal yang memelihara kompleks Bagas Godang Huta Godang dari keluarga bangsawan Lubis serta situs pelestarian aksara Mandailing.",
+        "en": "Historic Mandailing village preserving the ancestral Bagas Godang Huta Godang residence and Mandailing literary heritage."
+      }
+    }
+  ],
+  "clans": [
+    { "slug": "sinaga", "name": "Sinaga", "aliases": ["Si Naga"], "puakSlugs": ["toba", "simalungun"], "originPlace": "pulau-samosir", "parentSlug": null, "story": "Salah satu marga induk dari garis Lontung di Samosir (Urat/Palipi) dan juga menjadi salah satu dari empat marga induk di Simalungun." },
+    { "slug": "situmorang", "name": "Situmorang", "aliases": ["Si Tumorang"], "puakSlugs": ["toba"], "originPlace": "pulau-samosir", "parentSlug": "sinaga", "story": "Marga keturunan Lontung yang berpusat di wilayah Urat dan Palipi, Samosir." },
+    { "slug": "simanjuntak", "name": "Simanjuntak", "aliases": ["Si Manjuntak", "Manjuntak"], "puakSlugs": ["toba"], "originPlace": "balige", "parentSlug": null, "story": "Marga dari garis Tuan Somanimbil (Sobu) di Balige, Toba, dengan tiga cabang utama: Mardaup, Sitombuk, dan Hutabulu." },
+    { "slug": "hutabarat", "name": "Hutabarat", "aliases": ["Huta Barat"], "puakSlugs": ["toba"], "originPlace": "tarutung", "parentSlug": null, "story": "Salah satu dari empat marga Siopat Pusoran di Lembah Silindung (Tarutung), berinduk pada Guru Mangaloksa." },
+    { "slug": "panggabean", "name": "Panggabean", "aliases": ["Pangabean"], "puakSlugs": ["toba"], "originPlace": "tarutung", "parentSlug": "hutabarat", "story": "Marga serumpun Siopat Pusoran di Lembah Silindung bersama Hutabarat, Hutagalung, dan Hutatoruan." },
+    { "slug": "hutagalung", "name": "Hutagalung", "aliases": ["Huta Galung"], "puakSlugs": ["toba"], "originPlace": "tarutung", "parentSlug": "hutabarat", "story": "Marga Siopat Pusoran di Lembah Silindung, terkenal dalam tradisi sejarah lokal Tarutung." },
+    { "slug": "lumbantobing", "name": "Lumbantobing", "aliases": ["Lumban Tobing", "Tobing"], "puakSlugs": ["toba"], "originPlace": "tarutung", "parentSlug": "hutabarat", "story": "Cabang marga di bawah rumpun Hutatoruan/Siopat Pusoran di Lembah Silindung." },
+    { "slug": "siahaan", "name": "Siahaan", "aliases": ["Si Ahaan"], "puakSlugs": ["toba"], "originPlace": "balige", "parentSlug": "simanjuntak", "story": "Marga dari garis Tuan Somanimbil di Balige yang serumpun dekat dengan Simanjuntak dan Hutagaol." },
+    { "slug": "hutagaol", "name": "Hutagaol", "aliases": ["Huta Gaol"], "puakSlugs": ["toba"], "originPlace": "balige", "parentSlug": "simanjuntak", "story": "Salah satu cabang keturunan Tuan Somanimbil di pesisir Balige." },
+    { "slug": "pardede", "name": "Pardede", "aliases": ["Par Dede"], "puakSlugs": ["toba"], "originPlace": "balige", "parentSlug": null, "story": "Marga keturunan Sonak Malela yang berpusat di Balige dan sekitarnya." },
+    { "slug": "tampubolon", "name": "Tampubolon", "aliases": ["Tampu Bolon"], "puakSlugs": ["toba"], "originPlace": "balige", "parentSlug": null, "story": "Marga Toba yang memiliki persebaran historis di kawasan Balige, Siborongborong, dan Barus." },
+    { "slug": "panjaitan", "name": "Panjaitan", "aliases": ["Pandjaitan"], "puakSlugs": ["toba"], "originPlace": "balige", "parentSlug": null, "story": "Marga induk dari garis Tuan Dibangarna di kawasan Silaen, Balige, dan Habinsaran." },
+    { "slug": "sitorus", "name": "Sitorus", "aliases": ["Si Torus"], "puakSlugs": ["toba"], "originPlace": "laguboti", "parentSlug": "panjaitan", "story": "Marga keturunan Tuan Dibangarna di kawasan Lumban Julu, Porsea, dan Toba." },
+    { "slug": "sirait", "name": "Sirait", "aliases": ["Si Rait"], "puakSlugs": ["toba"], "originPlace": "laguboti", "parentSlug": "panjaitan", "story": "Marga serumpun dengan Panjaitan, Sitorus, dan Manurung di Toba." },
+    { "slug": "manurung", "name": "Manurung", "aliases": ["Si Manurung"], "puakSlugs": ["toba"], "originPlace": "laguboti", "parentSlug": "panjaitan", "story": "Marga keturunan Tuan Dibangarna di kawasan Porsea, Uluan, dan Laguboti." },
+    { "slug": "sibarani", "name": "Sibarani", "aliases": ["Si Barani"], "puakSlugs": ["toba"], "originPlace": "laguboti", "parentSlug": null, "story": "Marga yang berpusat di Laguboti dan kawasan Toba bagian tengah." },
+    { "slug": "sibuea", "name": "Sibuea", "aliases": ["Si Buea"], "puakSlugs": ["toba"], "originPlace": "laguboti", "parentSlug": "sibarani", "story": "Marga serumpun dengan Sibarani di kawasan Laguboti, Toba." },
+    { "slug": "pangaribuan", "name": "Pangaribuan", "aliases": ["Panga Ribuan"], "puakSlugs": ["toba"], "originPlace": "laguboti", "parentSlug": null, "story": "Marga yang berakar di kawasan Laguboti hingga Pahae dan Tapanuli Utara." },
+    { "slug": "nainggolan", "name": "Nainggolan", "aliases": ["Naing Golan"], "puakSlugs": ["toba"], "originPlace": "pulau-samosir", "parentSlug": "sinaga", "story": "Marga besar di sisi selatan Pulau Samosir (Kecamatan Nainggolan) dari garis Lontung." },
+    { "slug": "simbolon", "name": "Simbolon", "aliases": ["Si Mbolon"], "puakSlugs": ["toba"], "originPlace": "pangururan", "parentSlug": null, "story": "Marga dari garis Nai Ambaton (Parna) yang bermukim luas di Pangururan dan Palipi, Samosir." },
+    { "slug": "sihotang", "name": "Sihotang", "aliases": ["Si Hotang"], "puakSlugs": ["toba"], "originPlace": "pusuk-buhit", "parentSlug": "simbolon", "story": "Marga di kawasan Sianjur Mula-Mula dan Harian, kaki Pusuk Buhit." },
+    { "slug": "simarmata", "name": "Simarmata", "aliases": ["Si Marmata"], "puakSlugs": ["toba"], "originPlace": "tomok", "parentSlug": "simbolon", "story": "Marga rumpun Parna yang menetap di Simanindo dan Pangururan, Samosir." },
+    { "slug": "saragi", "name": "Saragi", "aliases": ["Saragih"], "puakSlugs": ["toba", "simalungun"], "originPlace": "pulau-samosir", "parentSlug": "simbolon", "story": "Marga yang memiliki keterkaitan historis antara tradisi Parna di Samosir dan marga induk Saragih di Simalungun." },
+    { "slug": "sihombing", "name": "Sihombing", "aliases": ["Si Hombing"], "puakSlugs": ["toba"], "originPlace": "bakara", "parentSlug": null, "story": "Marga induk dari garis Toga Sihombing (Silaban, Lumbantoruan, Nababan, Hutasoit) di Humbang Hasundutan." },
+    { "slug": "silaban", "name": "Silaban", "aliases": ["Si Laban"], "puakSlugs": ["toba"], "originPlace": "bakara", "parentSlug": "sihombing", "story": "Anak sulung Toga Sihombing yang banyak bermukim di Lintong Nihuta dan Baktiraja." },
+    { "slug": "nababan", "name": "Nababan", "aliases": ["Na Baban"], "puakSlugs": ["toba"], "originPlace": "bakara", "parentSlug": "sihombing", "story": "Salah satu marga dalam rumpun Toga Sihombing di dataran tinggi Humbang Hasundutan." },
+    { "slug": "manullang", "name": "Manullang", "aliases": ["Si Manullang"], "puakSlugs": ["toba"], "originPlace": "bakara", "parentSlug": null, "story": "Marga keturunan Toga Simamora di kawasan Baktiraja, Doloksanggul, dan Barus." },
+    { "slug": "purba", "name": "Purba", "aliases": ["Porba"], "puakSlugs": ["toba", "simalungun", "pakpak"], "originPlace": "bakara", "parentSlug": "manullang", "story": "Marga lintas puak yang hadir dalam rumpun Simamora di Toba sekaligus menjadi marga raja di Kerajaan Purba Simalungun." },
+    { "slug": "siregar", "name": "Siregar", "aliases": ["Si Regar"], "puakSlugs": ["toba", "angkola", "mandailing"], "originPlace": "muara", "parentSlug": null, "story": "Marga besar lintas puak yang berawal dari Muara (Toba) dan tersebar luas ke Sipirok (Angkola) serta Mandailing." },
+    { "slug": "simatupang", "name": "Simatupang", "aliases": ["Si Matupang"], "puakSlugs": ["toba"], "originPlace": "muara", "parentSlug": null, "story": "Marga induk dari Muara (Togatorop, Sianturi, Siburian) di pesisir selatan Danau Toba." },
+    { "slug": "ginting", "name": "Ginting", "aliases": ["Merga Ginting"], "puakSlugs": ["karo"], "originPlace": "desa-lingga", "parentSlug": null, "story": "Salah satu dari lima induk Merga Silima di Tanah Karo dengan cabang antara lain Suka, Munthe, dan Ajartambun." },
+    { "slug": "karokaro", "name": "Karokaro", "aliases": ["Karo-karo", "Karo"], "puakSlugs": ["karo"], "originPlace": "berastagi", "parentSlug": null, "story": "Merga induk dalam Merga Silima Tanah Karo yang melahirkan sub-merga seperti Sitepu, Sinulingga, Surbakti, Barus, dan Purba." },
+    { "slug": "tarigan", "name": "Tarigan", "aliases": ["Merga Tarigan"], "puakSlugs": ["karo"], "originPlace": "desa-dokan", "parentSlug": null, "story": "Merga induk dalam Merga Silima Karo (antara lain Sibero, Gersang, Tua) yang erat dalam tradisi Lingga dan Dokan." },
+    { "slug": "sembiring", "name": "Sembiring", "aliases": ["Sembiring Milala", "Sembiring Pelawi"], "puakSlugs": ["karo"], "originPlace": "berastagi", "parentSlug": null, "story": "Salah satu dari lima Merga Silima Tanah Karo yang dikenal luas dalam tradisi spiritual dan sejarah awal dataran tinggi Karo." },
+    { "slug": "peranginangin", "name": "Peranginangin", "aliases": ["Perangin-angin"], "puakSlugs": ["karo"], "originPlace": "desa-lingga", "parentSlug": null, "story": "Merga induk dalam Merga Silima Karo dengan sub-merga seperti Pinem, Sebayang, Bangun, dan Sukatendel." },
+    { "slug": "damanik", "name": "Damanik", "aliases": ["Si Manik Simalungun"], "puakSlugs": ["simalungun"], "originPlace": "pematang-raya", "parentSlug": null, "story": "Salah satu dari empat marga asli Simalungun (SISADAPUR: Sinaga, Saragih, Damanik, Purba) yang berakar di Siantar dan Sidamanik." },
+    { "slug": "manik", "name": "Manik", "aliases": ["Manik Pakpak"], "puakSlugs": ["pakpak"], "originPlace": "sidikalang", "parentSlug": null, "story": "Marga penting dalam struktur Sulang Silima Pakpak–Dairi, dikenal pula melahirkan komponis nasional Dr. Liberty Manik." },
+    { "slug": "berutu", "name": "Berutu", "aliases": ["Berutu Pakpak"], "puakSlugs": ["pakpak"], "originPlace": "salak-pakpak", "parentSlug": null, "story": "Salah satu marga utama di Pakpak Bharat (Suak Simsim) dalam tata sosial Sulang Silima." },
+    { "slug": "lubis", "name": "Lubis", "aliases": ["Namora Pande Bosi"], "puakSlugs": ["mandailing", "angkola"], "originPlace": "huta-godang", "parentSlug": null, "story": "Marga utama di Mandailing Julu (Huta Godang, Pakantan) dengan tradisi Bagas Godang dan silsilah historis Namora Pande Bosi." },
+    { "slug": "nasution", "name": "Nasution", "aliases": ["Na Sution"], "puakSlugs": ["mandailing", "angkola"], "originPlace": "panyabungan", "parentSlug": null, "story": "Marga besar di Mandailing Godang (Panyabungan, Pidoli) dengan tradisi Sopo Godang, Gordang Sambilan, dan sejarah sastra Mandailing." },
+    { "slug": "harahap", "name": "Harahap", "aliases": ["Ha Rahap"], "puakSlugs": ["angkola", "mandailing"], "originPlace": "padangsidimpuan", "parentSlug": null, "story": "Marga utama di Angkola dan Padang Bolak yang memegang peran penting dalam tata Dalian Na Tolu." }
+  ],
+  "customs": [
+    {
+      "slug": "dalihan-na-tolu-toba",
+      "puakSlug": "toba",
+      "category": "kekerabatan",
+      "sensitivity": "public",
+      "placeSlugs": ["pulau-samosir", "balige", "tarutung"],
+      "title": { "id": "Dalihan Na Tolu (Toba)", "en": "Dalihan Na Tolu (Toba)" },
+      "body": { "id": "Falsafah tungku berkaki tiga masyarakat Batak Toba: Somba Marhula-hula (hormat kepada pihak pemberi istri), Elek Marboru (lemah lembut dan mengayomi pihak penerima istri), dan Manat Mardongan Tubu (hati-hati dan rukun terhadap sesama semarga)." }
+    },
+    {
+      "slug": "rakut-sitelu-karo",
+      "puakSlug": "karo",
+      "category": "kekerabatan",
+      "sensitivity": "public",
+      "placeSlugs": ["danau-toba"],
+      "title": { "id": "Rakut Sitelu (Karo)", "en": "Rakut Sitelu (Karo)" },
+      "body": { "id": "Sistem kekerabatan masyarakat Karo yang memadukan tiga unsur: Kalimbubu (pihak pemberi beru), Senina/Sembuyak (saudara semerga), dan Anak Beru (pihak pengambil beru), dilengkapi tata tutur Tutur Siwaluh." }
+    },
+    {
+      "slug": "tolu-sahundulan-simalungun",
+      "puakSlug": "simalungun",
+      "category": "kekerabatan",
+      "sensitivity": "public",
+      "placeSlugs": ["danau-toba"],
+      "title": { "id": "Tolu Sahundulan Lima Saodoran (Simalungun)", "en": "Tolu Sahundulan Lima Saodoran (Simalungun)" },
+      "body": { "id": "Tiga unsur utama kedudukan adat Simalungun: Tondong (pihak pemberi boru), Sanina (semarga), dan Anak Boru (pihak penerima boru), yang berjalan bersama prinsip Lima Saodoran." }
+    },
+    {
+      "slug": "sulang-silima-pakpak",
+      "puakSlug": "pakpak",
+      "category": "kekerabatan",
+      "sensitivity": "public",
+      "placeSlugs": ["danau-toba"],
+      "title": { "id": "Sulang Silima (Pakpak)", "en": "Sulang Silima (Pakpak)" },
+      "body": { "id": "Struktur lima unsur musyawarah adat Pakpak: Perisang-isang, Pertulan Tengah, Perekor-ekor, Berru, dan Puang yang mengatur pembagian peran dalam setiap upacara." }
+    },
+    {
+      "slug": "dalian-na-tolu-mandailing",
+      "puakSlug": "mandailing",
+      "category": "kekerabatan",
+      "sensitivity": "public",
+      "placeSlugs": ["danau-toba"],
+      "title": { "id": "Dalian Na Tolu (Mandailing & Angkola)", "en": "Dalian Na Tolu (Mandailing & Angkola)" },
+      "body": { "id": "Tiga pilar kekerabatan Mandailing dan Angkola: Mora (pemberi anak gadis), Kahanggi (kerabat semarga), dan Anak Boru (penerima anak gadis), dijalankan lewat tata bicara adat Markobar." }
+    },
+    {
+      "slug": "marunjuk-pernikahan-toba",
+      "puakSlug": "toba",
+      "category": "pernikahan",
+      "sensitivity": "public",
+      "placeSlugs": ["pulau-samosir", "balige"],
+      "title": { "id": "Ulaon Unjuk (Pernikahan Adat Toba)", "en": "Ulaon Unjuk (Toba Wedding)" },
+      "body": { "id": "Rangkaian upacara pernikahan adat Toba yang melibatkan marhusip, martumpol, pamasu-masuon, hingga pesta unjuk dengan penyerahan ulos hela dan pembagian jambar sesuai peran Dalihan Na Tolu." }
+    },
+    {
+      "slug": "mangirdak-kelahiran-toba",
+      "puakSlug": "toba",
+      "category": "kelahiran",
+      "sensitivity": "public",
+      "placeSlugs": ["balige", "tarutung"],
+      "title": { "id": "Mangirdak dan Tardidi (Kelahiran Adat Toba)", "en": "Mangirdak (Toba Birth Blessing)" },
+      "body": { "id": "Tradisi hula-hula membawakan ulos tondi dan makanan adat kepada boru yang mengandung/melahirkan sebagai wujud doa keselamatan dan penguatan jiwa (tondi)." }
+    },
+    {
+      "slug": "saur-matua-kematian-toba",
+      "puakSlug": "toba",
+      "category": "kematian",
+      "sensitivity": "public",
+      "placeSlugs": ["pangururan", "tomok"],
+      "title": { "id": "Adat Saur Matua (Toba)", "en": "Saur Matua (Toba)" },
+      "body": { "id": "Upacara penghormatan tertinggi bagi orang tua yang wafat setelah seluruh anaknya berumah tangga dan memiliki cucu, diiringi gondang sabangunan dan tortor." }
+    },
+    {
+      "slug": "mangokal-holi-toba",
+      "puakSlug": "toba",
+      "category": "kematian",
+      "sensitivity": "sacred_restricted",
+      "placeSlugs": ["pulau-samosir", "pangururan"],
+      "title": { "id": "Mangokal Holi (Pemindahan Tulang Leluhur)", "en": "Mangokal Holi (Ancestral Reburial)" },
+      "body": { "id": "Upacara penghormatan leluhur dalam tradisi Toba dengan menggali dan memindahkan tulang belulang leluhur ke tambak/tugu baru sebagai wujud bakti dan penyatuan keturunan. Pelaksanaannya memiliki variasi antar marga dan memerlukan kehormatan penuh atas privasi keluarga." }
+    },
+    {
+      "slug": "manggondang-pesta-toba",
+      "puakSlug": "toba",
+      "category": "pesta",
+      "sensitivity": "public",
+      "placeSlugs": ["muara", "laguboti"],
+      "title": { "id": "Pesta Gondang Sabangunan dan Tortor", "en": "Gondang Sabangunan & Tortor" },
+      "body": { "id": "Perpaduan ansambel musik tradisional gondang sabangunan (taganing, ogung, sarune bolon, hasapi) dengan tarian tortor dalam upacara syukur, peresmian tugu, maupun pesta adat Toba." }
+    }
+  ],
+  "songs": [
+    { "slug": "o-tano-batak", "title": "O Tano Batak", "puakSlug": "toba", "composer": "Siddik Sitompul", "composerDeathYear": 1979, "year": 1950, "copyrightStatus": "metadata_link_only", "officialUrl": "https://www.youtube.com/results?search_query=O+Tano+Batak+Siddik+Sitompul", "placeSlugs": ["danau-toba", "tarutung"], "desc": "Lagu kebangsaan kultural Toba yang mengungkapkan kerinduan perantau kepada tanah leluhur." },
+    { "slug": "butet", "title": "Butet", "puakSlug": "toba", "composer": "Tradisional / Populer era Revolusi", "year": 1948, "copyrightStatus": "traditional_ebt", "placeSlugs": ["tarutung", "balige"], "desc": "Lagu nina-bobo berlatar masa perjuangan kemerdekaan di Tapanuli yang menyemangati anak perempuan agar tegar." },
+    { "slug": "lissoi", "title": "Lissoi", "puakSlug": "toba", "composer": "Nahum Situmorang", "composerDeathYear": 1969, "year": 1960, "copyrightStatus": "metadata_link_only", "officialUrl": "https://www.youtube.com/results?search_query=Lissoi+Nahum+Situmorang", "placeSlugs": ["pulau-samosir", "muara"], "desc": "Lagu pergaulan riang karya komponis besar Nahum Situmorang." },
+    { "slug": "alusi-au", "title": "Alusi Au", "puakSlug": "toba", "composer": "Nahum Situmorang", "composerDeathYear": 1969, "year": 1962, "copyrightStatus": "metadata_link_only", "officialUrl": "https://www.youtube.com/results?search_query=Alusi+Au+Nahum+Situmorang", "placeSlugs": ["pulau-samosir", "balige"], "desc": "Lagu kerinduan penuh pengharapan yang menjadi salah satu repertoar klasik musik Batak." },
+    { "slug": "sing-sing-so", "title": "Sing Sing So", "puakSlug": "toba", "composer": "Anonim (Tradisional Nelayan Toba)", "copyrightStatus": "traditional_ebt", "placeSlugs": ["danau-toba", "tomok"], "desc": "Nyanyian tradisional para pendayung solu di Danau Toba yang memanggil angin dan mengungkapkan kesedihan perpisahan." },
+    { "slug": "sitogol", "title": "Sitogol", "puakSlug": "toba", "composer": "Tradisional", "copyrightStatus": "traditional_ebt", "placeSlugs": ["muara", "bakara"], "desc": "Repertoar lagu dan gondang tradisional pengiring suasana kebersamaan di kawasan Danau Toba." },
+    { "slug": "rambadia", "title": "Rambadia", "puakSlug": "toba", "composer": "Anonim (Tradisional)", "copyrightStatus": "traditional_ebt", "placeSlugs": ["balige", "laguboti"], "desc": "Lagu tradisional yang menekankan keramahtamahan dan tradisi bertanya marga (martarombo) saat bertemu saudara baru." },
+    { "slug": "anakkonhi-do-hamoraon-di-au", "title": "Anakkonhi Do Hamoraon Di Au", "puakSlug": "toba", "composer": "Nahum Situmorang", "composerDeathYear": 1969, "year": 1965, "copyrightStatus": "metadata_link_only", "officialUrl": "https://www.youtube.com/results?search_query=Anakkonhi+Do+Hamoraon+Di+Au", "placeSlugs": ["tarutung", "balige"], "desc": "Lagu ikonik tentang pengorbanan orang tua Batak memperjuangkan pendidikan anak sebagai harta sejati." },
+    { "slug": "mariam-tomong", "title": "Mariam Tomong", "puakSlug": "toba", "composer": "Guru Nahum / Tradisional Tapanuli", "copyrightStatus": "traditional_ebt", "placeSlugs": ["tarutung", "barus"], "desc": "Lagu rakyat Tapanuli yang hidup dalam tradisi lisan lintas generasi." },
+    { "slug": "sinanggar-tulo", "title": "Sinanggar Tulo", "puakSlug": "toba", "composer": "Anonim (Tradisional)", "copyrightStatus": "traditional_ebt", "placeSlugs": ["pulau-samosir", "pangururan"], "desc": "Lagu rakyat energik pengiring tari pergaulan tentang pentingnya menjaga keselarasan tutur kekerabatan." }
+  ],
+  "historyEvents": [
+    { "slug": "tradisi-pusuk-buhit-sianjur", "puakSlug": "toba", "placeSlugs": ["pusuk-buhit", "pangururan"], "yearStart": 1200, "yearEnd": 1400, "eraLabel": { "id": "Era Leluhur / Pra-Kolonial", "en": "Ancestral Era" }, "title": { "id": "Tradisi Awal Permukiman Sianjur Mula-Mula & Pusuk Buhit", "en": "Early Settlements at Sianjur Mula-Mula & Pusuk Buhit" }, "body": { "id": "Dalam tradisi lisan Batak Toba, lereng Pusuk Buhit dan lembah Sianjur Mula-Mula dikenal sebagai titik awal persebaran marga-marga Toba ke seluruh Pulau Samosir dan daratan Sumatera." } },
+    { "slug": "barus-kota-kapur-kuno", "puakSlug": "toba", "placeSlugs": ["barus"], "yearStart": 600, "yearEnd": 1500, "eraLabel": { "id": "Abad ke-7 – ke-16", "en": "7th – 16th Century" }, "title": { "id": "Barus (Fansur) sebagai Gerbang Niaga Kapur Barus & Persinggahan Islam Awal", "en": "Barus (Fansur) Camphor Trade & Early Islamic Contact" }, "body": { "id": "Pelabuhan kuno Barus menghubungkan penghasil kapur barus dan kemenyan dari pedalaman Toba dan Pakpak dengan pedagang Arab, Persia, Tamil, dan Tiongkok, sekaligus menjadi salah satu titik awal penyebaran Islam di Nusantara." } },
+    { "slug": "dinasti-sisingamangaraja-bakara", "puakSlug": "toba", "placeSlugs": ["bakara"], "yearStart": 1550, "yearEnd": 1907, "eraLabel": { "id": "Abad ke-16 – 1907", "en": "16th Century – 1907" }, "title": { "id": "Kedudukan Dinasti Sisingamangaraja di Lembah Bakara", "en": "The Sisingamangaraja Dynasty in Bakara Valley" }, "body": { "id": "Lembah Bakara menjadi pusat spiritual dan kewibawaan adat Dinasti Sisingamangaraja I hingga XII yang menjalin persaudaraan adat lintas marga dan agama di Tanah Batak." } },
+    { "slug": "batu-parsidangan-ambarita", "puakSlug": "toba", "placeSlugs": ["ambarita"], "yearStart": 1700, "yearEnd": 1850, "eraLabel": { "id": "Abad ke-18 – ke-19", "en": "18th – 19th Century" }, "title": { "id": "Batu Parsidangan Huta Siallagan di Ambarita", "en": "Batu Parsidangan of Huta Siallagan" }, "body": { "id": "Kompleks meja dan kursi batu tempat para raja huta, datu, dan penasihat adat menggelar peradilan adat di Pulau Samosir." } },
+    { "slug": "makam-raja-sidabutar-tomok", "puakSlug": "toba", "placeSlugs": ["tomok"], "yearStart": 1750, "yearEnd": 1860, "eraLabel": { "id": "Abad ke-18 – ke-19", "en": "18th – 19th Century" }, "title": { "id": "Sarkofagus Batu Raja Sidabutar & Tradisi Sigale-gale", "en": "King Sidabutar Sarcophagus & Sigale-gale" }, "body": { "id": "Situs pemakaman batu kuno berukir di Tomok yang mencerminkan seni pahat megalitik dan penghormatan terhadap raja adat Samosir." } },
+    { "slug": "perang-padri-tapanuli", "puakSlug": "toba", "placeSlugs": ["tarutung", "balige"], "yearStart": 1825, "yearEnd": 1838, "eraLabel": { "id": "1825 – 1838", "en": "1825 – 1838" }, "title": { "id": "Dinamika Perang Padri di Mandailing, Angkola, hingga Silindung", "en": "Padri War Dynamics in Tapanuli" }, "body": { "id": "Ekspansi konflik dari Sumatera Barat ke Tapanuli bagian selatan dan Silindung yang mengubah lanskap politik dan keagamaan kawasan." } },
+    { "slug": "masuknya-kekristenan-silindung", "puakSlug": "toba", "placeSlugs": ["tarutung"], "eventDate": "1864-05-12", "yearStart": 1861, "yearEnd": 1881, "eraLabel": { "id": "1861 – 1881", "en": "1861 – 1881" }, "title": { "id": "Misi RMG & Berdirinya Kekristenan di Lembah Silindung", "en": "RMG Mission & Christianity in Silindung" }, "body": { "id": "I. L. Nommensen tiba di Silindung (1864) dan bersama masyarakat setempat mengembangkan jemaat, sekolah, dan terjemahan Alkitab ke bahasa Batak Toba hingga cikal bakal HKBP." } },
+    { "slug": "perang-batak-sisingamangaraja-xii", "puakSlug": "toba", "placeSlugs": ["bakara", "balige"], "eventDate": "1907-06-17", "yearStart": 1878, "yearEnd": 1907, "eraLabel": { "id": "1878 – 1907", "en": "1878 – 1907" }, "title": { "id": "Perlawanan Sisingamangaraja XII Melawan Kolonial Belanda", "en": "Sisingamangaraja XII Resistance" }, "body": { "id": "Perang gerilya hampir 30 tahun di sekitar Danau Toba, Bakara, hingga Dairi yang berakhir dengan gugurnya Pahlawan Nasional Sisingamangaraja XII pada 17 Juni 1907." } },
+    { "slug": "ugamo-malim-hutatinggi", "puakSlug": "toba", "placeSlugs": ["laguboti"], "yearStart": 1890, "yearEnd": 1921, "eraLabel": { "id": "1890 – 1921", "en": "1890 – 1921" }, "title": { "id": "Pertumbuhan Komunitas Ugamo Malim (Parmalim) di Hutatinggi", "en": "Ugamo Malim (Parmalim) Community in Hutatinggi" }, "body": { "id": "Guru Somalaing Pardede dan Raja Mulia Naipospos mengukuhkan komunitas penganut kepercayaan asli Batak (Ugamo Malim) yang berpusat di Hutatinggi, Laguboti, dan tetap aktif hingga masa kini." } },
+    { "slug": "terusan-tano-ponggol-pangururan", "puakSlug": "toba", "placeSlugs": ["pangururan", "pulau-samosir"], "yearStart": 1906, "yearEnd": 1913, "eraLabel": { "id": "1906 – 1913", "en": "1906 – 1913" }, "title": { "id": "Pembukaan Terusan Tano Ponggol di Pangururan", "en": "Opening of Tano Ponggol Canal" }, "body": { "id": "Penggalian genting tanah di Pangururan yang memisahkan Pulau Samosir dari daratan utama Sumatera sehingga jalur perahu mengelilingi Danau Toba terbuka." } }
+  ]
+}

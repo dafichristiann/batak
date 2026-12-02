@@ -1,0 +1,31 @@
+-- 000001_init_schema.down.sql
+DROP TABLE IF EXISTS audit_logs;
+DROP TABLE IF EXISTS outbox_events;
+DROP TABLE IF EXISTS search_documents;
+DROP TABLE IF EXISTS correction_reports;
+DROP TABLE IF EXISTS content_revisions;
+DROP TABLE IF EXISTS place_content;
+DROP TABLE IF EXISTS content_source_links;
+DROP TABLE IF EXISTS content_sources;
+DROP TABLE IF EXISTS history_events;
+DROP TABLE IF EXISTS songs;
+DROP TABLE IF EXISTS customs;
+DROP TABLE IF EXISTS clan_places;
+DROP TABLE IF EXISTS clan_relations;
+DROP TABLE IF EXISTS clan_puak;
+DROP TABLE IF EXISTS clans;
+DROP TABLE IF EXISTS place_puak;
+DROP TABLE IF EXISTS places;
+DROP TABLE IF EXISTS puak;
+DROP TABLE IF EXISTS content_media;
+DROP TABLE IF EXISTS media;
+DROP TABLE IF EXISTS content_items;
+DROP TABLE IF EXISTS auth_refresh_tokens;
+DROP TABLE IF EXISTS user_mfa;
+DROP TABLE IF EXISTS users;
+
+DROP TYPE IF EXISTS song_copyright_status;
+DROP TYPE IF EXISTS content_entity_type;
+DROP TYPE IF EXISTS sensitivity_level;
+DROP TYPE IF EXISTS verification_status;
+DROP TYPE IF EXISTS content_status;
