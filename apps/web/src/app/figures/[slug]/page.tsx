@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getServerSeedBundle } from '@/lib/data';
 import { SiteHeader } from '@/components/SiteHeader';
+import { CulturalImage } from '@/components/CulturalImage';
 
 export async function generateMetadata({
   params,
@@ -38,13 +39,24 @@ export default async function FigureDetailPage({
             ← {lang === 'en' ? 'All Figures' : 'Daftar Tokoh'}
           </Link>
           {item.placeSlugs[0] && (
-            <Link href={`/?place=${item.placeSlugs[0]}&tab=figure`} className="btn-primary">
+            <Link href={`/peta?place=${item.placeSlugs[0]}&tab=figure`} className="btn-primary">
               {lang === 'en' ? 'Open on 3D Map' : 'Lihat di Peta 3D'}
             </Link>
           )}
         </div>
 
         <article className="card-surface" style={{ padding: '28px' }}>
+          {item.imageUrl && (
+            <CulturalImage
+              src={item.imageUrl}
+              alt={item.imageAlt ?? item.name}
+              credit={item.imageCredit}
+              license={item.imageLicense}
+              objectPosition={item.imageObjectPosition}
+              objectFit={item.imageObjectFit}
+              variant="hero"
+            />
+          )}
           <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-accent-secondary)' }}>
             Puak {item.puakSlug} {item.lifespan ? `· ${item.lifespan}` : ''}
           </div>

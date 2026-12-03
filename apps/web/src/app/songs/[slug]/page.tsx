@@ -34,7 +34,7 @@ export default async function SongDetailPage({
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
           <Link href="/songs" className="btn-secondary">← Katalog Lagu</Link>
           {song.placeSlugs[0] && (
-            <Link href={`/?place=${song.placeSlugs[0]}&tab=song`} className="btn-primary">
+            <Link href={`/peta?place=${song.placeSlugs[0]}&tab=song`} className="btn-primary">
               Lihat di Peta 3D
             </Link>
           )}

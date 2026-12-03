@@ -4,7 +4,34 @@ import { create } from 'zustand';
 import { ALL_HOTSPOT_TYPES, type ContentEntityType, type SupportedLocale } from '@tanah-batak/shared';
 
 export type ViewMode = '3d' | '2d' | 'list';
+export type CharacterViewMode = 'fpp' | 'tpp';
+export type VehicleKind = 'motor' | 'perahu';
+export type TimeOfDay = 'pagi' | 'siang' | 'senja' | 'malam';
 export type SheetSnap = 'peek' | 'half' | 'expanded';
+
+const TIME_ORDER: ReadonlyArray<TimeOfDay> = ['pagi', 'siang', 'senja', 'malam'];
+const PASSPORT_STORAGE_KEY = 'tanah_batak_passport_v1';
+
+function loadInitialPassport(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(PASSPORT_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePassport(slugs: string[]) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(PASSPORT_STORAGE_KEY, JSON.stringify(slugs));
+  } catch {
+    // Abaikan jika storage penuh/diblokir
+  }
+}
 
 export interface CameraPose {
   lng: number;
@@ -38,6 +65,14 @@ interface MapExplorerState {
   activeTourSlug: string | null;
   tourStopIndex: number;
   ambiencePlaying: boolean;
+  characterMode: boolean;
+  characterView: CharacterViewMode;
+  characterSpawnSlug: string | null;
+  characterTeleportSeq: number;
+  timeOfDay: TimeOfDay;
+  explorerAudio: boolean;
+  fpsSensitivity: number;
+  visitedPlaceSlugs: string[];
   setMode: (mode: ViewMode) => void;
   setLocale: (locale: SupportedLocale) => void;
   selectPuak: (slug: string | null) => void;
@@ -55,6 +90,16 @@ interface MapExplorerState {
   setTourStopIndex: (idx: number) => void;
   stopTour: () => void;
   toggleAmbience: () => void;
+  setCharacterMode: (enabled: boolean, spawnSlug?: string | null) => void;
+  setCharacterView: (view: CharacterViewMode) => void;
+  toggleCharacterView: () => void;
+  spawnCharacterAt: (slug: string) => void;
+  setTimeOfDay: (time: TimeOfDay) => void;
+  cycleTimeOfDay: () => void;
+  toggleExplorerAudio: () => void;
+  setFpsSensitivity: (val: number) => void;
+  markPlaceVisited: (slug: string) => boolean;
+  resetPassport: () => void;
   resetOverview: () => void;
 }
 
@@ -76,17 +121,26 @@ export const useMapStore = create<MapExplorerState>((set) => ({
   activeTourSlug: null,
   tourStopIndex: 0,
   ambiencePlaying: false,
+  characterMode: false,
+  characterView: 'fpp',
+  characterSpawnSlug: null,
+  characterTeleportSeq: 0,
+  timeOfDay: 'siang',
+  explorerAudio: false,
+  fpsSensitivity: 1.0,
+  visitedPlaceSlugs: loadInitialPassport(),
 
   setMode: (mode) =>
-    set({
+    set((s) => ({
       mode,
+      characterMode: mode === '3d' ? s.characterMode : false,
       liveAnnouncement:
         mode === 'list'
           ? 'Mode Daftar Aksesibel aktif.'
           : mode === '2d'
             ? 'Mode Peta 2D Ringan aktif.'
             : 'Mode Peta 3D aktif.',
-    }),
+    })),
 
   setLocale: (locale) =>
     set({
@@ -151,8 +205,89 @@ export const useMapStore = create<MapExplorerState>((set) => ({
       ambiencePlaying: !s.ambiencePlaying,
       liveAnnouncement: !s.ambiencePlaying ? 'Audio ambience peta dinyalakan.' : 'Audio ambience peta dimatikan.',
     })),
+  setCharacterMode: (enabled, spawnSlug) =>
+    set((s) => ({
+      mode: enabled ? '3d' : s.mode,
+      characterMode: enabled,
+      selectedPlaceSlug: enabled ? null : s.selectedPlaceSlug,
+      selectedPuakSlug: enabled ? null : s.selectedPuakSlug,
+      characterSpawnSlug: enabled ? (spawnSlug ?? s.characterSpawnSlug ?? 'pangururan') : s.characterSpawnSlug,
+      characterTeleportSeq: enabled && spawnSlug !== undefined ? s.characterTeleportSeq + 1 : s.characterTeleportSeq,
+      liveAnnouncement: enabled
+        ? 'Mode Penjelajah Karakter aktif: Motor di daratan, otomatis berubah menjadi Perahu Solu di air.'
+        : 'Keluar dari Mode Penjelajah Karakter.',
+    })),
+  setCharacterView: (characterView) =>
+    set({
+      characterView,
+      liveAnnouncement:
+        characterView === 'fpp'
+          ? 'Sudut pandang FPP (Orang Pertama) aktif.'
+          : 'Sudut pandang TPP (Orang Ketiga) aktif.',
+    }),
+  toggleCharacterView: () =>
+    set((s) => {
+      const next = s.characterView === 'fpp' ? 'tpp' : 'fpp';
+      return {
+        characterView: next,
+        liveAnnouncement:
+          next === 'fpp' ? 'Sudut pandang FPP (Orang Pertama) aktif.' : 'Sudut pandang TPP (Orang Ketiga) aktif.',
+      };
+    }),
+  spawnCharacterAt: (slug) =>
+    set((s) => ({
+      mode: '3d',
+      characterMode: true,
+      selectedPlaceSlug: null,
+      selectedPuakSlug: null,
+      characterSpawnSlug: slug,
+      characterTeleportSeq: s.characterTeleportSeq + 1,
+      liveAnnouncement: `Menuju titik awal karakter di ${slug}.`,
+    })),
+  setTimeOfDay: (timeOfDay) =>
+    set({
+      timeOfDay,
+      liveAnnouncement: `Suasana waktu diorama diubah ke ${timeOfDay}.`,
+    }),
+  cycleTimeOfDay: () =>
+    set((s) => {
+      const idx = TIME_ORDER.indexOf(s.timeOfDay);
+      const next = TIME_ORDER[(idx + 1) % TIME_ORDER.length];
+      return {
+        timeOfDay: next,
+        liveAnnouncement: `Suasana waktu diorama diubah ke ${next}.`,
+      };
+    }),
+  toggleExplorerAudio: () =>
+    set((s) => ({
+      explorerAudio: !s.explorerAudio,
+      liveAnnouncement: !s.explorerAudio ? 'Efek suara penjelajah aktif.' : 'Efek suara penjelajah dimatikan.',
+    })),
+  setFpsSensitivity: (val) =>
+    set({
+      fpsSensitivity: Math.max(0.4, Math.min(2.2, val)),
+    }),
+  markPlaceVisited: (slug) => {
+    let added = false;
+    set((s) => {
+      if (s.visitedPlaceSlugs.includes(slug)) return s;
+      added = true;
+      const next = [...s.visitedPlaceSlugs, slug];
+      savePassport(next);
+      return { visitedPlaceSlugs: next };
+    });
+    return added;
+  },
+  resetPassport: () => {
+    savePassport([]);
+    set({
+      visitedPlaceSlugs: [],
+      liveAnnouncement: 'Paspor eksplorasi situs direset.',
+    });
+  },
   resetOverview: () =>
     set({
+      characterMode: false,
       selectedPuakSlug: null,
       selectedPlaceSlug: null,
       activeTourSlug: null,

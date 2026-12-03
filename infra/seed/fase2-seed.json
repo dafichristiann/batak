@@ -4,8 +4,15 @@
       "slug": "ulos-ragidup",
       "puakSlug": "toba",
       "localTerm": "Ulos",
-      "placeSlugs": ["balige", "pulau-samosir", "muara"],
-      "title": { "id": "Ulos Ragidup", "en": "Ulos Ragidup" },
+      "placeSlugs": [
+        "balige",
+        "pulau-samosir",
+        "muara"
+      ],
+      "title": {
+        "id": "Ulos Ragidup",
+        "en": "Ulos Ragidup"
+      },
       "motif": {
         "id": "Bidang putih berhias motif ragi geometris rumit yang ditenun terpisah lalu disatukan ke badan ulos berwarna merah-hitam.",
         "en": "Central white panel woven separately with intricate geometric motifs and joined to a deep crimson-and-black body."
@@ -17,14 +24,30 @@
       "ceremonialUse": {
         "id": "Ulos tertinggi yang diberikan Hula-hula kepada pihak pengantin atau orang tua (Ulos Passamot/Ulos Holong) pada upacara besar.",
         "en": "Reserved as the highest ceremonial cloth bestowed by Hula-hula during major weddings and elder blessings."
+      },
+      "image": {
+        "url": "/images/toba/ulos-ragidup.jpg",
+        "alt": {
+          "id": "Kain tenun Ulos Ragidup dengan bidang tengah putih berhias motif ragi geometris.",
+          "en": "Traditional Ulos Ragidup textile showing its central white panel with geometric ragi motifs."
+        },
+        "credit": "Herryz (Wikimedia Commons)",
+        "license": "CC BY 4.0"
       }
     },
     {
       "slug": "ulos-sibolang",
       "puakSlug": "toba",
       "localTerm": "Ulos",
-      "placeSlugs": ["pulau-samosir", "laguboti", "tarutung"],
-      "title": { "id": "Ulos Sibolang", "en": "Ulos Sibolang" },
+      "placeSlugs": [
+        "pulau-samosir",
+        "laguboti",
+        "tarutung"
+      ],
+      "title": {
+        "id": "Ulos Sibolang",
+        "en": "Ulos Sibolang"
+      },
       "motif": {
         "id": "Dominasi warna nila gelap/hitam dan garis abu-abu putih dengan motif panah halus.",
         "en": "Deep indigo-black field accented with muted grey-white stripes and fine arrow motifs."
@@ -36,14 +59,29 @@
       "ceremonialUse": {
         "id": "Digunakan pada upacara kedukaan (Ulos Saput/Ulos Tujung) serta diberikan kepada tulang dalam acara sukacita tertentu.",
         "en": "Used in bereavement rituals (Ulos Saput/Tujung) and presented to the maternal uncle on solemn occasions."
+      },
+      "image": {
+        "url": "/images/toba/ulos-sibolang.jpg",
+        "alt": {
+          "id": "Ulos Sibolang bernuansa nila gelap dan hitam bersama keranjang anyaman ampang.",
+          "en": "Deep indigo-black Ulos Sibolang folded alongside a traditional woven ampang basket."
+        },
+        "credit": "Adudu Hijau 123 (Wikimedia Commons)",
+        "license": "CC BY-SA 4.0"
       }
     },
     {
       "slug": "ulos-mangiring",
       "puakSlug": "toba",
       "localTerm": "Ulos",
-      "placeSlugs": ["pulau-samosir", "balige"],
-      "title": { "id": "Ulos Mangiring", "en": "Ulos Mangiring" },
+      "placeSlugs": [
+        "pulau-samosir",
+        "balige"
+      ],
+      "title": {
+        "id": "Ulos Mangiring",
+        "en": "Ulos Mangiring"
+      },
       "motif": {
         "id": "Deretan garis kembar yang berjalan sejajar dan berirama sepanjang bidang kain.",
         "en": "Twin parallel lines running harmoniously across the woven textile."
@@ -55,14 +93,30 @@
       "ceremonialUse": {
         "id": "Diberikan kepada bayi yang baru lahir (Ulos Parompa) sebagai kain gendongan penuh doa keselamatan.",
         "en": "Presented as a baby sling (Ulos Parompa) for newborns with blessings for health and family harmony."
+      },
+      "image": {
+        "url": "/images/toba/ulos-mangiring.jpg",
+        "alt": {
+          "id": "Tenunan Ulos Mangiring berwarna marun dan nila dengan deretan garis kembar sejajar dan rambu.",
+          "en": "Handwoven maroon-and-indigo Ulos Mangiring featuring twin parallel stripes and knotted fringe."
+        },
+        "credit": "Dokumentasi Kuratorial Tenun Tanah Batak",
+        "license": "CC BY 4.0"
       }
     },
     {
       "slug": "ulos-ragi-hotang",
       "puakSlug": "toba",
       "localTerm": "Ulos",
-      "placeSlugs": ["balige", "tomok", "ambarita"],
-      "title": { "id": "Ulos Ragi Hotang", "en": "Ulos Ragi Hotang" },
+      "placeSlugs": [
+        "balige",
+        "tomok",
+        "ambarita"
+      ],
+      "title": {
+        "id": "Ulos Ragi Hotang",
+        "en": "Ulos Ragi Hotang"
+      },
       "motif": {
         "id": "Pola silang menyerupai anyaman rotan (hotang) di bagian tengah di atas dasar merah marun.",
         "en": "Interlaced rattan-inspired crosshatch patterns over a maroon base."
@@ -74,14 +128,30 @@
       "ceremonialUse": {
         "id": "Umum diselempangkan sebagai Ulos Hela bagi pasangan pengantin baru dalam perkawinan adat.",
         "en": "Commonly draped as Ulos Hela around newlyweds during traditional marriage ceremonies."
+      },
+      "image": {
+        "url": "/images/toba/ulos-ragi-hotang.jpg",
+        "alt": {
+          "id": "Ulos Ragi Hotang bermotif belah ketupat anyaman rotan putih-emas di atas dasar merah marun.",
+          "en": "Ulos Ragi Hotang with ivory-and-gold rattan crosshatch diamond motifs on a maroon base."
+        },
+        "credit": "Dokumentasi Kuratorial Tenun Tanah Batak",
+        "license": "CC BY 4.0"
       }
     },
     {
       "slug": "uis-beka-buluh",
       "puakSlug": "karo",
       "localTerm": "Uis Gara",
-      "placeSlugs": ["berastagi", "desa-lingga", "desa-dokan"],
-      "title": { "id": "Uis Gara Beka Buluh", "en": "Uis Gara Beka Buluh (Karo)" },
+      "placeSlugs": [
+        "berastagi",
+        "desa-lingga",
+        "desa-dokan"
+      ],
+      "title": {
+        "id": "Uis Gara Beka Buluh",
+        "en": "Uis Gara Beka Buluh (Karo)"
+      },
       "motif": {
         "id": "Kain merah tegas berhias garis emas/putih dan rumbai tepi bercorak ruas bambu.",
         "en": "Bold crimson cloth woven with gold-white bands and bamboo-node fringe patterns."
@@ -93,14 +163,30 @@
       "ceremonialUse": {
         "id": "Dipakai sebagai penutup kepala pria (bulang-bulang) atau diselempangkan pada pesta Kerja Tahun dan pernikahan adat Karo.",
         "en": "Folded into a ceremonial headdress (bulang-bulang) or worn over the shoulder during Kerja Tahun and Karo weddings."
+      },
+      "image": {
+        "url": "/images/regions/uis-beka-buluh.jpg",
+        "alt": {
+          "id": "Kain Uis Gara Beka Buluh berwarna merah-emas yang dilipat sebagai bulang-bulang pria Karo.",
+          "en": "Crimson and gold Uis Gara Beka Buluh cloth folded into a traditional Karo male headdress."
+        },
+        "credit": "Sokokuphoto (Wikimedia Commons)",
+        "license": "CC BY-SA 4.0",
+        "objectPosition": "center 25%"
       }
     },
     {
       "slug": "hiou-ragi-pane",
       "puakSlug": "simalungun",
       "localTerm": "Hiou",
-      "placeSlugs": ["pematang-purba", "pematang-raya"],
-      "title": { "id": "Hiou Ragi Pane", "en": "Hiou Ragi Pane (Simalungun)" },
+      "placeSlugs": [
+        "pematang-purba",
+        "pematang-raya"
+      ],
+      "title": {
+        "id": "Hiou Ragi Pane",
+        "en": "Hiou Ragi Pane (Simalungun)"
+      },
       "motif": {
         "id": "Tenunan hitam-merah-kuning gading khas Simalungun dengan pola belah ketupat pinar hail.",
         "en": "Simalungun black, crimson, and ivory weave decorated with traditional diamond pinar motifs."
@@ -112,14 +198,29 @@
       "ceremonialUse": {
         "id": "Digunakan dalam upacara adat Horja serta pemberian penghormatan oleh pihak Tondong kepada Boru.",
         "en": "Draped during Horja rituals and bestowed by Tondong kin upon Boru."
+      },
+      "image": {
+        "url": "/images/regions/hiou-simalungun.jpg",
+        "alt": {
+          "id": "Penenun tradisional Simalungun menenun kain adat Hiou di alat tenun kayu di Purba Tongah.",
+          "en": "Traditional Simalungun weaver crafting Hiou textile on a wooden handloom in Purba Tongah."
+        },
+        "credit": "Ariokh Thio Gunadi Purba (Wikimedia Commons)",
+        "license": "CC BY-SA 4.0"
       }
     },
     {
       "slug": "oles-borgot",
       "puakSlug": "pakpak",
       "localTerm": "Oles",
-      "placeSlugs": ["salak-pakpak", "sidikalang"],
-      "title": { "id": "Oles Borgot", "en": "Oles Borgot (Pakpak)" },
+      "placeSlugs": [
+        "salak-pakpak",
+        "sidikalang"
+      ],
+      "title": {
+        "id": "Oles Borgot",
+        "en": "Oles Borgot (Pakpak)"
+      },
       "motif": {
         "id": "Motif hitam pekat beraksen kuning kunyit dan putih yang merujuk pada serabut ijuk enau (borgot).",
         "en": "Deep black textile accented with saffron-yellow and white lines inspired by sugar-palm fibers (borgot)."
@@ -131,14 +232,30 @@
       "ceremonialUse": {
         "id": "Disampaikan dalam upacara Kerja Baik dan Kerja Njahat di wilayah Pakpak Suak Simsim.",
         "en": "Presented in both joyous (Kerja Baik) and solemn (Kerja Njahat) Pakpak ceremonies."
+      },
+      "image": {
+        "url": "/images/regions/oles-borgot.jpg",
+        "alt": {
+          "id": "Kain tenun Oles Borgot khas Pakpak berdasar hitam pekat dengan aksen garis kuning kunyit dan putih.",
+          "en": "Handwoven Pakpak Oles Borgot cloth featuring a deep black base with saffron-yellow and white stripes."
+        },
+        "credit": "Dokumentasi Kuratorial Tenun Tanah Batak",
+        "license": "CC BY 4.0"
       }
     },
     {
       "slug": "ulos-sadum-angkola",
       "puakSlug": "angkola",
       "localTerm": "Ulos / Abbit Godang",
-      "placeSlugs": ["padangsidimpuan", "panyabungan", "huta-godang"],
-      "title": { "id": "Ulos Sadum Angkola–Mandailing", "en": "Ulos Sadum Angkola–Mandailing" },
+      "placeSlugs": [
+        "padangsidimpuan",
+        "panyabungan",
+        "huta-godang"
+      ],
+      "title": {
+        "id": "Ulos Sadum Angkola–Mandailing",
+        "en": "Ulos Sadum Angkola–Mandailing"
+      },
       "motif": {
         "id": "Warna merah cerah dihiasi manik-manik dan benang emas-perak dengan motif pucuk rebung yang meriah.",
         "en": "Vibrant crimson weave embellished with metallic gold-silver thread and bamboo-shoot ornaments."
@@ -150,6 +267,15 @@
       "ceremonialUse": {
         "id": "Digunakan sebagai selendang kehormatan pada Horja Siriaon dan penyambutan tamu adat Angkola–Mandailing.",
         "en": "Worn as a festive ceremonial sash at Horja Siriaon weddings and official welcoming rites."
+      },
+      "image": {
+        "url": "/images/regions/ulos-sadum-angkola.jpg",
+        "alt": {
+          "id": "Kain Ulos Sadum Angkola–Mandailing berwarna merah cerah dengan benang emas-perak dan motif pucuk rebung.",
+          "en": "Vibrant crimson Ulos Sadum Angkola-Mandailing woven with metallic gold-silver threads and pucuk rebung motifs."
+        },
+        "credit": "Dokumentasi Kuratorial Tenun Tanah Batak",
+        "license": "CC BY 4.0"
       }
     }
   ],
@@ -158,8 +284,15 @@
       "slug": "arsik-ikan-mas",
       "puakSlug": "toba",
       "dietaryStatus": "halal",
-      "placeSlugs": ["danau-toba", "balige", "pulau-samosir"],
-      "title": { "id": "Dekke Naniarsik (Arsik Ikan Mas)", "en": "Arsik Spiced Goldfish (Dekke Naniarsik)" },
+      "placeSlugs": [
+        "danau-toba",
+        "balige",
+        "pulau-samosir"
+      ],
+      "title": {
+        "id": "Dekke Naniarsik (Arsik Ikan Mas)",
+        "en": "Arsik Spiced Goldfish (Dekke Naniarsik)"
+      },
       "ingredients": {
         "id": "Ikan mas utuh, andaliman, asam cikala (patikala), rias/kecombrang, bawang batak (lokio), kunyit, serai, dan kemiri.",
         "en": "Whole carp, andaliman Sichuan-like pepper, torch ginger fruit (cikala), Batak chives, turmeric, lemongrass, and candlenut."
@@ -167,14 +300,30 @@
       "body": {
         "id": "Hidangan adat paling terhormat dalam tradisi Toba dan Simalungun. Disajikan secara utuh menghadap penerima sebagai lambang doa agar kehidupan lurus dan berberkat.",
         "en": "Most revered ceremonial dish in Toba and Simalungun culture, served whole as a blessing of upright life and abundance."
+      },
+      "image": {
+        "url": "/images/toba/arsik-ikan-mas.jpg",
+        "alt": {
+          "id": "Sajian Dekke Naniarsik (Arsik Ikan Mas) berbumbu kuning kemerahan dengan kacang panjang dan andaliman.",
+          "en": "Dekke Naniarsik spiced goldfish cooked with turmeric, torch ginger, long beans, and andaliman."
+        },
+        "credit": "Gunawan Kartapranata (Wikimedia Commons)",
+        "license": "CC BY-SA 4.0"
       }
     },
     {
       "slug": "naniura-toba",
       "puakSlug": "toba",
       "dietaryStatus": "halal",
-      "placeSlugs": ["pulau-samosir", "pangururan", "bakara"],
-      "title": { "id": "Dekke Naniura", "en": "Naniura Citrus-Cured Fish" },
+      "placeSlugs": [
+        "pulau-samosir",
+        "pangururan",
+        "bakara"
+      ],
+      "title": {
+        "id": "Dekke Naniura",
+        "en": "Naniura Citrus-Cured Fish"
+      },
       "ingredients": {
         "id": "Ikan mas segar, asam jungga (jeruk purut/asam batak), kecombrang, andaliman, kunyit sangrai, dan kacang tanah sangrai.",
         "en": "Fresh carp cured in acidic asam jungga citrus juice with torch ginger, andaliman, turmeric, and toasted peanuts."
@@ -182,14 +331,30 @@
       "body": {
         "id": "Ikan yang dimasak tanpa api melalui perendaman sari asam jungga selama beberapa jam; secara historis merupakan sajian khusus raja-raja Batak di kawasan Toba.",
         "en": "Flame-free cured fish marinated in tart asam jungga juice for hours; historically prepared exclusively for Toba chieftains."
+      },
+      "image": {
+        "url": "/images/toba/naniura-toba.jpg",
+        "alt": {
+          "id": "Hidangan Dekke Naniura berlumur bumbu kunyit kuning dengan irisan kecombrang, bawang, kacang tumbuk, dan jeruk asam.",
+          "en": "Dekke Naniura citrus-cured fish topped with shallots, chili, torch ginger, crushed peanuts, and kaffir lime."
+        },
+        "credit": "Dokumentasi Kuliner Kuratorial Tanah Batak",
+        "license": "CC BY 4.0"
       }
     },
     {
       "slug": "saksang-toba",
       "puakSlug": "toba",
       "dietaryStatus": "non_halal",
-      "placeSlugs": ["tarutung", "laguboti", "tomok"],
-      "title": { "id": "Saksang (Non-Halal)", "en": "Saksang Spiced Stew (Non-Halal)" },
+      "placeSlugs": [
+        "tarutung",
+        "laguboti",
+        "tomok"
+      ],
+      "title": {
+        "id": "Saksang (Non-Halal)",
+        "en": "Saksang Spiced Stew (Non-Halal)"
+      },
       "ingredients": {
         "id": "Daging babi (varian tradisi non-halal) dimasak dengan bumbu gota/darah (opsional), andaliman, kelapa gongseng, dan serai.",
         "en": "Finely chopped pork simmered with andaliman pepper, toasted grated coconut, lemongrass, and spices (non-halal traditional preparation)."
@@ -197,14 +362,30 @@
       "body": {
         "id": "Catatan diet: Sajian ini umumnya mengandung babi (non-halal). Berperan sentral dalam jamuan upacara adat komunitas Kristen/tradisional Toba dengan resep khas keluarga.",
         "en": "Dietary notice: Traditionally prepared with pork (non-halal). Central to celebratory and ritual feasts among Toba Christian communities."
+      },
+      "image": {
+        "url": "/images/toba/saksang-toba.jpg",
+        "alt": {
+          "id": "Sepiring Saksang berbumbu rempah pekat dan kelapa gongseng khas jamuan adat Toba.",
+          "en": "Plate of traditional spiced Saksang stew prepared with toasted coconut and andaliman."
+        },
+        "credit": "Gunawan Kartapranata (Wikimedia Commons)",
+        "license": "CC BY-SA 3.0"
       }
     },
     {
       "slug": "sambal-andaliman-tuktuk",
       "puakSlug": "toba",
       "dietaryStatus": "halal",
-      "placeSlugs": ["danau-toba", "muara", "sidamanik"],
-      "title": { "id": "Sambal Tuktuk & Andaliman", "en": "Sambal Tuktuk & Andaliman Paste" },
+      "placeSlugs": [
+        "danau-toba",
+        "muara",
+        "sidamanik"
+      ],
+      "title": {
+        "id": "Sambal Tuktuk & Andaliman",
+        "en": "Sambal Tuktuk & Andaliman Paste"
+      },
       "ingredients": {
         "id": "Andaliman (Zanthoxylum acanthopodium), ikan aso-aso/teri tawar Danau Toba, cabai rawit, bawang merah, dan kemiri.",
         "en": "Aromatic andaliman berries, dried Lake Toba anchovies, chili, shallots, and candlenut."
@@ -212,14 +393,30 @@
       "body": {
         "id": "Menggunakan rempah endemik dataran tinggi Sumatera Utara bernama andaliman yang memberi sensasi getir segar beraroma jeruk.",
         "en": "Built around andaliman, an endemic North Sumatran wild peppercorn delivering a bright citrus-numbing tingle."
+      },
+      "image": {
+        "url": "/images/toba/andaliman.jpg",
+        "alt": {
+          "id": "Buah rempah hijau Andaliman (merica Batak) segar bahan utama Sambal Tuktuk.",
+          "en": "Fresh green Andaliman wild peppercorn clusters used to make Sambal Tuktuk."
+        },
+        "credit": "Francisca elicabeth (Wikimedia Commons)",
+        "license": "CC BY-SA 4.0"
       }
     },
     {
       "slug": "cipera-manuk-karo",
       "puakSlug": "karo",
       "dietaryStatus": "halal",
-      "placeSlugs": ["berastagi", "desa-lingga", "desa-dokan"],
-      "title": { "id": "Cipera Manuk (Karo)", "en": "Cipera Corn-Thickened Chicken (Karo)" },
+      "placeSlugs": [
+        "berastagi",
+        "desa-lingga",
+        "desa-dokan"
+      ],
+      "title": {
+        "id": "Cipera Manuk (Karo)",
+        "en": "Cipera Corn-Thickened Chicken (Karo)"
+      },
       "ingredients": {
         "id": "Ayam kampung, tepung jagung gongseng (cipera), asam cikala, serai, kunyit, serta jamur atau daun singkong muda.",
         "en": "Free-range chicken, toasted ground corn flour (cipera), torch ginger fruit, lemongrass, and turmeric."
@@ -227,14 +424,29 @@
       "body": {
         "id": "Kuah kental gurih khas Tanah Karo yang dimasak perlahan menggunakan tepung jagung sangrai hingga harum lembut untuk menjamu tamu.",
         "en": "Rich, silky Karo heritage stew thickened with toasted cornmeal, served warmly at family gatherings."
+      },
+      "image": {
+        "url": "/images/regions/cipera-manuk.jpg",
+        "alt": {
+          "id": "Semangkuk Cipera Manuk khas Karo berkuah kental tepung jagung sangrai dengan ayam kampung dan daun singkong.",
+          "en": "Bowl of Karo Cipera Manuk free-range chicken stew thickened with toasted cornmeal and cassava greens."
+        },
+        "credit": "Dokumentasi Kuliner Kuratorial Tanah Batak",
+        "license": "CC BY 4.0"
       }
     },
     {
       "slug": "babi-panggang-karo",
       "puakSlug": "karo",
       "dietaryStatus": "non_halal",
-      "placeSlugs": ["berastagi", "desa-lingga"],
-      "title": { "id": "Babi Panggang Karo / BPK (Non-Halal)", "en": "Karo Charcoal-Grilled Pork / BPK (Non-Halal)" },
+      "placeSlugs": [
+        "berastagi",
+        "desa-lingga"
+      ],
+      "title": {
+        "id": "Babi Panggang Karo / BPK (Non-Halal)",
+        "en": "Karo Charcoal-Grilled Pork / BPK (Non-Halal)"
+      },
       "ingredients": {
         "id": "Daging babi panggang arang, daun ubi tumbuk, serta saus andaliman dan jeruk nipis.",
         "en": "Charcoal-roasted pork slices accompanied by pounded cassava leaves and andaliman-lime dipping sauce."
@@ -242,14 +454,30 @@
       "body": {
         "id": "Catatan diet: Hidangan non-halal. Ikon kuliner dataran tinggi Karo yang disajikan dengan irisan tipis renyah, sup kaldu rempah, dan daun singkong tumbuk.",
         "en": "Dietary notice: Non-halal pork dish. Iconic Karo highland specialty pairing crisp smoked slices with herbal broth and cassava greens."
+      },
+      "image": {
+        "url": "/images/regions/bpk-karo.jpg",
+        "alt": {
+          "id": "Sajian Babi Panggang Karo (BPK) panggang arang dengan sambal andaliman dan daun ubi tumbuk.",
+          "en": "Karo charcoal-grilled pork (BPK) served with andaliman dipping sauce and cassava leaves."
+        },
+        "credit": "Lim Natee (Wikimedia Commons)",
+        "license": "CC BY-SA 4.0"
       }
     },
     {
       "slug": "dayok-nabinatur",
       "puakSlug": "simalungun",
       "dietaryStatus": "halal",
-      "placeSlugs": ["pematang-purba", "pematang-raya", "sidamanik"],
-      "title": { "id": "Dayok Nabinatur (Simalungun)", "en": "Dayok Nabinatur Ceremonial Chicken" },
+      "placeSlugs": [
+        "pematang-purba",
+        "pematang-raya",
+        "sidamanik"
+      ],
+      "title": {
+        "id": "Dayok Nabinatur (Simalungun)",
+        "en": "Dayok Nabinatur Ceremonial Chicken"
+      },
       "ingredients": {
         "id": "Ayam kampung panggang, keladi/sagu kelapa parut gongseng (sikkam), andaliman (tuba), bawang putih, dan jahe.",
         "en": "Roasted village chicken arranged atop spiced toasted coconut, andaliman, garlic, and ginger."
@@ -257,14 +485,29 @@
       "body": {
         "id": "Secara harfiah berarti 'ayam yang disusun teratur': setiap bagian ayam diletakkan menyerupai anatomi utuh sebagai doa keteraturan hidup dan penghormatan.",
         "en": "Literally 'orderly arranged chicken': anatomical pieces are reassembled ceremonially as a prayer for harmony and respect."
+      },
+      "image": {
+        "url": "/images/regions/dayok-nabinatur.jpg",
+        "alt": {
+          "id": "Sajian adat Dayok Nabinatur khas Simalungun berupa ayam kampung panggang yang disusun utuh teratur di atas kelapa gongseng.",
+          "en": "Simalungun Dayok Nabinatur ceremonial roasted chicken arranged in anatomical order atop spiced toasted coconut."
+        },
+        "credit": "Dokumentasi Kuliner Kuratorial Tanah Batak",
+        "license": "CC BY 4.0"
       }
     },
     {
       "slug": "pelleng-pakpak",
       "puakSlug": "pakpak",
       "dietaryStatus": "halal",
-      "placeSlugs": ["salak-pakpak", "sidikalang"],
-      "title": { "id": "Pelleng (Pakpak)", "en": "Pelleng Saffron-Spiced Rice (Pakpak)" },
+      "placeSlugs": [
+        "salak-pakpak",
+        "sidikalang"
+      ],
+      "title": {
+        "id": "Pelleng (Pakpak)",
+        "en": "Pelleng Saffron-Spiced Rice (Pakpak)"
+      },
       "ingredients": {
         "id": "Beras pulen ditumbuk halus kuning dengan kunyit, cabai, kemiri, dan disajikan bersama ayam suwir pedas atau bebek.",
         "en": "Soft turmeric-golden rice seasoned with chili and candlenut, crowned with spiced shredded chicken."
@@ -272,14 +515,30 @@
       "body": {
         "id": "Sajian seremonial khas puak Pakpak untuk membangkitkan semangat (merbere pelleng) sebelum seseorang menempuh perjalanan, ujian, atau tugas besar.",
         "en": "Pakpak ceremonial dish symbolizing courage and vigor, traditionally gifted before milestones or long journeys."
+      },
+      "image": {
+        "url": "/images/regions/pelleng-pakpak.jpg",
+        "alt": {
+          "id": "Hidangan seremonial Pelleng khas Pakpak berupa nasi tumbuk kuning kunyit dengan ayam suwir berbumbu.",
+          "en": "Pakpak ceremonial Pelleng turmeric-spiced soft rice topped with seasoned shredded chicken."
+        },
+        "credit": "Kurnia Sinagaa (Wikimedia Commons)",
+        "license": "CC BY-SA 4.0"
       }
     },
     {
       "slug": "gulai-bulung-gadung-ikan-sale",
       "puakSlug": "mandailing",
       "dietaryStatus": "halal",
-      "placeSlugs": ["panyabungan", "padangsidimpuan", "huta-godang"],
-      "title": { "id": "Gulai Bulung Gadung & Ikan Sale", "en": "Pounded Cassava Leaf Curry & Smoked Fish" },
+      "placeSlugs": [
+        "panyabungan",
+        "padangsidimpuan",
+        "huta-godang"
+      ],
+      "title": {
+        "id": "Gulai Bulung Gadung & Ikan Sale",
+        "en": "Pounded Cassava Leaf Curry & Smoked Fish"
+      },
       "ingredients": {
         "id": "Daun singkong tumbuk lesung kayu, santan, rimbang (tekokak), kecombrang, dan ikan lele/limbat asap (ikan sale).",
         "en": "Mortar-pounded cassava leaves simmered in coconut milk with turkey berry, torch ginger, and smoked catfish."
@@ -287,6 +546,15 @@
       "body": {
         "id": "Kuliner rumah tangga yang dicintai di Mandailing dan Angkola; aroma khas asap ikan limbat berpadu gurih santan dan asam kecombrang.",
         "en": "Beloved everyday comfort food across Mandailing and Angkola balancing smoky river fish and creamy spiced greens."
+      },
+      "image": {
+        "url": "/images/regions/bulung-gadung.jpg",
+        "alt": {
+          "id": "Gulai daun singkong tumbuk (Bulung Gadung) berkuah santan kecombrang khas Mandailing dan Angkola.",
+          "en": "Traditional Mandailing-Angkola pounded cassava leaf curry (Gulai Bulung Gadung) with torch ginger."
+        },
+        "credit": "Ryzkahabib15 (Wikimedia Commons)",
+        "license": "CC BY-SA 4.0"
       }
     }
   ],
@@ -294,10 +562,26 @@
     {
       "slug": "rute-3-hari-danau-toba",
       "puakSlug": "toba",
-      "placeSlugs": ["danau-toba", "pulau-samosir", "tomok", "ambarita", "pusuk-buhit", "balige"],
-      "title": { "id": "Rute 3 Hari Mengelilingi Danau Toba", "en": "3-Day Lake Toba Cultural Circuit" },
-      "durationLabel": { "id": "3 Hari 2 Malam", "en": "3 Days / 2 Nights" },
-      "bestSeason": { "id": "Mei–September (cuaca cerah di kaldera)", "en": "May–September (clear caldera skies)" },
+      "placeSlugs": [
+        "danau-toba",
+        "pulau-samosir",
+        "tomok",
+        "ambarita",
+        "pusuk-buhit",
+        "balige"
+      ],
+      "title": {
+        "id": "Rute 3 Hari Mengelilingi Danau Toba",
+        "en": "3-Day Lake Toba Cultural Circuit"
+      },
+      "durationLabel": {
+        "id": "3 Hari 2 Malam",
+        "en": "3 Days / 2 Nights"
+      },
+      "bestSeason": {
+        "id": "Mei–September (cuaca cerah di kaldera)",
+        "en": "May–September (clear caldera skies)"
+      },
       "tips": {
         "id": "Hormati larangan foto di titik sakral bila diminta pemandu lokal; siapkan jaket tipis untuk suhu malam (~16–19°C) dan patuhi rambu penyeberangan feri Ajibata–Ambarita.",
         "en": "Respect local photo restrictions at sacred shrines, bring an evening layer (16–19°C), and book Ajibata–Ambarita ferries ahead on weekends."
@@ -306,15 +590,44 @@
         "id": "Hari 1: Parapat menuju Tomok & Ambarita (Batu Parsidangan). Hari 2: Pangururan, Terusan Tano Ponggol, lereng Pusuk Buhit & Sianjur Mula-Mula. Hari 3: Lembah Bakara dan sentra tenun ulos di Balige.",
         "en": "Day 1: Cross from Parapat to Tomok and Ambarita. Day 2: Pangururan, Tano Ponggol Canal, and Pusuk Buhit slopes. Day 3: Bakara Valley and Balige ulos weavers."
       },
-      "stops": ["tomok", "ambarita", "pangururan", "pusuk-buhit", "bakara", "balige"]
+      "stops": [
+        "tomok",
+        "ambarita",
+        "pangururan",
+        "pusuk-buhit",
+        "bakara",
+        "balige"
+      ],
+      "image": {
+        "url": "/images/toba/geopark-caldera-toba.jpg",
+        "alt": {
+          "id": "Bentang alam Geopark Kaldera Danau Toba sepanjang jalur wisata Samosir dan sekitarnya.",
+          "en": "Lake Toba Caldera Geopark landscape along the 3-day cultural circuit."
+        },
+        "credit": "yudhapohan (Wikimedia Commons)",
+        "license": "CC BY-SA 4.0"
+      }
     },
     {
       "slug": "ziarah-bakara-dan-silindung",
       "puakSlug": "toba",
-      "placeSlugs": ["bakara", "tarutung", "muara"],
-      "title": { "id": "Jejak Sejarah Bakara, Muara, & Lembah Silindung", "en": "Bakara, Muara & Silindung Valley Heritage Trail" },
-      "durationLabel": { "id": "2 Hari 1 Malam", "en": "2 Days / 1 Night" },
-      "bestSeason": { "id": "April–Oktober", "en": "April–October" },
+      "placeSlugs": [
+        "bakara",
+        "tarutung",
+        "muara"
+      ],
+      "title": {
+        "id": "Jejak Sejarah Bakara, Muara, & Lembah Silindung",
+        "en": "Bakara, Muara & Silindung Valley Heritage Trail"
+      },
+      "durationLabel": {
+        "id": "2 Hari 1 Malam",
+        "en": "2 Days / 1 Night"
+      },
+      "bestSeason": {
+        "id": "April–Oktober",
+        "en": "April–October"
+      },
       "tips": {
         "id": "Jalan berkelok menuruni tebing lembah Bakara cukup curam; gunakan kendaraan prima dan kunjungi Pasar Tradisional Tarutung pada pagi hari.",
         "en": "Switchbacks descending into Bakara Valley are steep; inspect brakes and start early for Tarutung's morning market."
@@ -323,15 +636,42 @@
         "id": "Menelusuri bekas istana Dinasti Sisingamangaraja di Baktiraja, panorama teluk Muara, hingga kawasan sejarah marga Siopat Pusoran di Tarutung.",
         "en": "Trace the Sisingamangaraja royal compound in Baktiraja, Muara Bay vistas, and Silindung's historic clan valleys."
       },
-      "stops": ["bakara", "muara", "tarutung"]
+      "stops": [
+        "bakara",
+        "muara",
+        "tarutung"
+      ],
+      "image": {
+        "url": "/images/toba/bakara.jpg",
+        "alt": {
+          "id": "Panorama tebing dan sawah hijau Lembah Bakara di jalur ziarah sejarah Toba.",
+          "en": "Cliffside valley and terraced fields of Bakara along the historic Toba heritage trail."
+        },
+        "credit": "OchobotNet (Wikimedia Commons)",
+        "license": "CC BY-SA 4.0"
+      }
     },
     {
       "slug": "jejak-dataran-tinggi-karo",
       "puakSlug": "karo",
-      "placeSlugs": ["berastagi", "desa-lingga", "desa-dokan", "danau-toba"],
-      "title": { "id": "Jejak Dataran Tinggi Karo: Berastagi–Lingga–Dokan", "en": "Karo Highlands Trail: Berastagi–Lingga–Dokan" },
-      "durationLabel": { "id": "2 Hari 1 Malam", "en": "2 Days / 1 Night" },
-      "bestSeason": { "id": "Juni–September", "en": "June–September" },
+      "placeSlugs": [
+        "berastagi",
+        "desa-lingga",
+        "desa-dokan",
+        "danau-toba"
+      ],
+      "title": {
+        "id": "Jejak Dataran Tinggi Karo: Berastagi–Lingga–Dokan",
+        "en": "Karo Highlands Trail: Berastagi–Lingga–Dokan"
+      },
+      "durationLabel": {
+        "id": "2 Hari 1 Malam",
+        "en": "2 Days / 1 Night"
+      },
+      "bestSeason": {
+        "id": "Juni–September",
+        "en": "June–September"
+      },
       "tips": {
         "id": "Mintalah izin penghuni sebelum masuk ke bagian dalam rumah adat Siwaluh Jabu yang masih dihuni beberapa keluarga.",
         "en": "Always ask residents' permission before stepping inside active Siwaluh Jabu communal homes."
@@ -340,15 +680,42 @@
         "id": "Mulai dari pasar buah Berastagi dan panorama Gunung Sibayak, berlanjut ke perkampungan tradisional Lingga dan Dokan hingga menatap Kaldera Utara dari Tongging.",
         "en": "Combine Berastagi highlands with centuries-old Siwaluh Jabu villages at Lingga and Dokan overlooking northern Lake Toba."
       },
-      "stops": ["berastagi", "desa-lingga", "desa-dokan", "danau-toba"]
+      "stops": [
+        "berastagi",
+        "desa-lingga",
+        "desa-dokan",
+        "danau-toba"
+      ],
+      "image": {
+        "url": "/images/regions/karo-puak.jpg",
+        "alt": {
+          "id": "Atap rumah adat Siwaluh Jabu di dataran tinggi Karo sepanjang jalur wisata Berastagi–Lingga–Dokan.",
+          "en": "Tiered Siwaluh Jabu gable roofs along the Berastagi-Lingga-Dokan highland trail."
+        },
+        "credit": "Agus Damanik (Wikimedia Commons)",
+        "license": "CC BY-SA 4.0"
+      }
     },
     {
       "slug": "wisata-istana-purba-simalungun",
       "puakSlug": "simalungun",
-      "placeSlugs": ["pematang-purba", "pematang-raya", "sidamanik"],
-      "title": { "id": "Wisata Sejarah Istana Purba & Kebun Teh Sidamanik", "en": "Purba Royal House & Sidamanik Highlands Route" },
-      "durationLabel": { "id": "1–2 Hari", "en": "1–2 Days" },
-      "bestSeason": { "id": "Sepanjang tahun (terbaik pagi hari)", "en": "Year-round (best in the morning)" },
+      "placeSlugs": [
+        "pematang-purba",
+        "pematang-raya",
+        "sidamanik"
+      ],
+      "title": {
+        "id": "Wisata Sejarah Istana Purba & Kebun Teh Sidamanik",
+        "en": "Purba Royal House & Sidamanik Highlands Route"
+      },
+      "durationLabel": {
+        "id": "1–2 Hari",
+        "en": "1–2 Days"
+      },
+      "bestSeason": {
+        "id": "Sepanjang tahun (terbaik pagi hari)",
+        "en": "Year-round (best in the morning)"
+      },
       "tips": {
         "id": "Pelajari ukiran gorga Simalungun di kompleks Rumah Bolon Purba sebelum melanjutkan ke pemandian alam Bah Damanik.",
         "en": "Observe the Simalungun gorga carvings at Purba before heading down to Sidamanik's spring pools."
@@ -357,15 +724,41 @@
         "id": "Menjelajahi kompleks Rumah Bolon Raja Purba (1864), mencicipi Dayok Nabinatur di Pematang Raya, dan menyusuri kebun teh Sidamanik.",
         "en": "Tour the 1864 Purba royal timber compound, savor Dayok Nabinatur in Pematang Raya, and walk Sidamanik's tea hills."
       },
-      "stops": ["pematang-purba", "pematang-raya", "sidamanik"]
+      "stops": [
+        "pematang-purba",
+        "pematang-raya",
+        "sidamanik"
+      ],
+      "image": {
+        "url": "/images/regions/sidamanik-hills.jpg",
+        "alt": {
+          "id": "Kebun teh Sidamanik yang hijau di rangkaian rute sejarah Istana Purba dan Simalungun.",
+          "en": "Sidamanik tea hills on the Purba Royal House and Simalungun heritage route."
+        },
+        "credit": "Sophia Guevara (Wikimedia Commons)",
+        "license": "CC BY-SA 4.0"
+      }
     },
     {
       "slug": "rute-sulang-silima-pakpak",
       "puakSlug": "pakpak",
-      "placeSlugs": ["sidikalang", "salak-pakpak", "barus"],
-      "title": { "id": "Pesona Kopi Sidikalang & Budaya Sulang Silima Pakpak", "en": "Sidikalang Coffee & Pakpak Sulang Silima Route" },
-      "durationLabel": { "id": "2 Hari", "en": "2 Days" },
-      "bestSeason": { "id": "Mei–Oktober", "en": "May–October" },
+      "placeSlugs": [
+        "sidikalang",
+        "salak-pakpak",
+        "barus"
+      ],
+      "title": {
+        "id": "Pesona Kopi Sidikalang & Budaya Sulang Silima Pakpak",
+        "en": "Sidikalang Coffee & Pakpak Sulang Silima Route"
+      },
+      "durationLabel": {
+        "id": "2 Hari",
+        "en": "2 Days"
+      },
+      "bestSeason": {
+        "id": "Mei–Oktober",
+        "en": "May–October"
+      },
       "tips": {
         "id": "Jalur Dairi–Pakpak Bharat–Barus menawarkan hutan kemenyan dan kopi rakyat; pastikan bahan bakar terisi sebelum melintasi hutan lindung.",
         "en": "Refuel in Sidikalang before crossing the forested mountain road toward Salak and Barus."
@@ -374,15 +767,41 @@
         "id": "Mengenal sejarah kopi Sidikalang, arsitektur Sapo Jojong di Salak, serta jalur perdagangan kemenyan kuno menuju Barus.",
         "en": "Explore Sidikalang coffee heritage, Sapo Jojong houses in Salak, and ancient benzoin caravan paths down to Barus."
       },
-      "stops": ["sidikalang", "salak-pakpak", "barus"]
+      "stops": [
+        "sidikalang",
+        "salak-pakpak",
+        "barus"
+      ],
+      "image": {
+        "url": "/images/regions/dairi-highlands.jpg",
+        "alt": {
+          "id": "Perbukitan hijau Dairi di sepanjang rute kopi Sidikalang dan budaya Sulang Silima Pakpak.",
+          "en": "Green highlands of Dairi along the Sidikalang coffee and Pakpak Sulang Silima trail."
+        },
+        "credit": "Christian Advs Sltg (Wikimedia Commons)",
+        "license": "CC BY-SA 4.0"
+      }
     },
     {
       "slug": "lintas-bagas-godang-mandailing-angkola",
       "puakSlug": "mandailing",
-      "placeSlugs": ["padangsidimpuan", "panyabungan", "huta-godang"],
-      "title": { "id": "Lintas Bagas Godang Angkola–Mandailing", "en": "Angkola–Mandailing Bagas Godang Heritage Route" },
-      "durationLabel": { "id": "2–3 Hari", "en": "2–3 Days" },
-      "bestSeason": { "id": "April–September", "en": "April–September" },
+      "placeSlugs": [
+        "padangsidimpuan",
+        "panyabungan",
+        "huta-godang"
+      ],
+      "title": {
+        "id": "Lintas Bagas Godang Angkola–Mandailing",
+        "en": "Angkola–Mandailing Bagas Godang Heritage Route"
+      },
+      "durationLabel": {
+        "id": "2–3 Hari",
+        "en": "2–3 Days"
+      },
+      "bestSeason": {
+        "id": "April–September",
+        "en": "April–September"
+      },
       "tips": {
         "id": "Kenakan pakaian sopan saat mengunjungi kompleks Bagas Godang dan ikuti tata krama bertamu melalui juru kunci adat.",
         "en": "Dress modestly when visiting ancestral Bagas Godang residences and coordinate with local custodians."
@@ -391,92 +810,217 @@
         "id": "Dari Padangsidimpuan menuju Bagas Godang Pidoli di Panyabungan hingga kampung bersejarah Huta Godang di lereng Taman Nasional Batang Gadis.",
         "en": "Travel from Padangsidimpuan through Panyabungan's Pidoli complex to ancestral Huta Godang near Batang Gadis."
       },
-      "stops": ["padangsidimpuan", "panyabungan", "huta-godang"]
+      "stops": [
+        "padangsidimpuan",
+        "panyabungan",
+        "huta-godang"
+      ],
+      "image": {
+        "url": "/images/regions/bagas-godang-courtyard.jpg",
+        "alt": {
+          "id": "Halaman alaman bolak dan rumah adat Bagas Godang di rute lintas budaya Angkola–Mandailing.",
+          "en": "Ceremonial courtyard and Bagas Godang complex along the Angkola-Mandailing heritage route."
+        },
+        "credit": "Nasution007 (Wikimedia Commons)",
+        "license": "CC BY-SA 4.0"
+      }
     }
   ],
   "figures": [
     {
       "slug": "sisingamangaraja-xii",
       "puakSlug": "toba",
-      "placeSlugs": ["bakara", "tarutung"],
+      "placeSlugs": [
+        "bakara",
+        "tarutung"
+      ],
       "name": "Sisingamangaraja XII (Ompu Pulo Batu)",
       "lifespan": "1845–1907",
-      "roleLabel": { "id": "Raja Adat & Pahlawan Nasional", "en": "Sacred Ruler & National Hero" },
+      "roleLabel": {
+        "id": "Raja Adat & Pahlawan Nasional",
+        "en": "Sacred Ruler & National Hero"
+      },
       "biography": {
         "id": "Pemimpin spiritual-politik dinasti Sisingamangaraja di Bakara yang memimpin perang gerilya mempertahankan kedaulatan Tanah Batak selama hampir 30 tahun hingga gugur di Dairi pada 17 Juni 1907.",
         "en": "Spiritual and political leader based in Bakara who led nearly three decades of resistance until falling in battle in 1907."
+      },
+      "image": {
+        "url": "/images/toba/sisingamangaraja-xii.jpg",
+        "alt": {
+          "id": "Potret historis Sisingamangaraja XII mengenakan ikat kepala tradisional Batak.",
+          "en": "Historical portrait of Sisingamangaraja XII wearing traditional Batak headdress."
+        },
+        "credit": "Bank Indonesia / Wikimedia Commons",
+        "license": "Public Domain",
+        "objectPosition": "center 20%",
+        "objectFit": "contain"
       }
     },
     {
       "slug": "raja-pontas-lumbantobing",
       "puakSlug": "toba",
-      "placeSlugs": ["tarutung"],
+      "placeSlugs": [
+        "tarutung"
+      ],
       "name": "Raja Pontas Lumbantobing",
       "lifespan": "1835–1900",
-      "roleLabel": { "id": "Tokoh Adat & Perintis Pendidikan Silindung", "en": "Silindung Chieftain & Education Pioneer" },
+      "roleLabel": {
+        "id": "Tokoh Adat & Perintis Pendidikan Silindung",
+        "en": "Silindung Chieftain & Education Pioneer"
+      },
       "biography": {
         "id": "Salah satu raja adat terkemuka di Lembah Silindung yang berdialog strategis dengan penginjil I.L. Nommensen, membuka akses pendidikan modern dan aksara cetak Batak di Tapanuli Utara.",
         "en": "Prominent Silindung chief whose alliance with early missions fostered schooling and printed Batak literacy."
+      },
+      "image": {
+        "url": "/images/toba/raja-pontas-lumbantobing.jpg",
+        "alt": {
+          "id": "Ilustrasi arsip bergaya abad ke-19 yang merepresentasikan tokoh adat Lembah Silindung, Raja Pontas Lumbantobing.",
+          "en": "19th-century archival-style portrait illustration representing Silindung chieftain Raja Pontas Lumbantobing."
+        },
+        "credit": "Ilustrasi Arsip Sejarah Tanah Batak",
+        "license": "CC BY 4.0",
+        "objectPosition": "center 18%"
       }
     },
     {
       "slug": "jamin-ginting",
       "puakSlug": "karo",
-      "placeSlugs": ["berastagi", "desa-lingga"],
+      "placeSlugs": [
+        "berastagi",
+        "desa-lingga"
+      ],
       "name": "Letjen (Purn.) Jamin Ginting",
       "lifespan": "1921–1974",
-      "roleLabel": { "id": "Pahlawan Nasional & Pejuang Tanah Karo", "en": "National Hero & Karo Commander" },
+      "roleLabel": {
+        "id": "Pahlawan Nasional & Pejuang Tanah Karo",
+        "en": "National Hero & Karo Commander"
+      },
       "biography": {
         "id": "Lahir di Suka, Tanah Karo; memimpin perlawanan rakyat Karo melawan kembalinya kolonial Belanda di front Sumatera Timur pada periode Revolusi Kemerdekaan 1945–1949.",
         "en": "Born in Suka, Karo; commanded regional defense fronts in East Sumatra and the Karo highlands during Indonesia's independence struggle."
+      },
+      "image": {
+        "url": "/images/regions/jamin-ginting.jpg",
+        "alt": {
+          "id": "Patung penghormatan Pahlawan Nasional Letjen (Purn.) Jamin Ginting.",
+          "en": "Monumental statue honoring Indonesian National Hero Lt. Gen. Jamin Ginting."
+        },
+        "credit": "Frendy Aldo Tobing (Wikimedia Commons)",
+        "license": "CC BY-SA 4.0",
+        "objectPosition": "center 18%"
       }
     },
     {
       "slug": "tuan-rondahaim-saragih",
       "puakSlug": "simalungun",
-      "placeSlugs": ["pematang-raya", "pematang-purba"],
+      "placeSlugs": [
+        "pematang-raya",
+        "pematang-purba"
+      ],
       "name": "Tuan Rondahaim Saragih Garingging",
       "lifespan": "1828–1891",
-      "roleLabel": { "id": "Raja Partuanon Raya & Pahlawan Nasional", "en": "Ruler of Raya & National Hero" },
+      "roleLabel": {
+        "id": "Raja Partuanon Raya & Pahlawan Nasional",
+        "en": "Ruler of Raya & National Hero"
+      },
       "biography": {
         "id": "Penguasa Partuanon Raya yang menjaga kemerdekaan wilayah Simalungun dari ekspansi kolonial Belanda hingga wafatnya pada 1891.",
         "en": "Simalungun sovereign of Raya who fiercely preserved regional independence against Dutch expansion throughout the 19th century."
+      },
+      "image": {
+        "url": "/images/regions/tuan-rondahaim-saragih.jpg",
+        "alt": {
+          "id": "Ilustrasi potret arsip abad ke-19 yang merepresentasikan Tuan Rondahaim Saragih Garingging dalam busana adat raja Simalungun.",
+          "en": "19th-century archival-style portrait illustration representing Simalungun sovereign Tuan Rondahaim Saragih Garingging."
+        },
+        "credit": "Ilustrasi Arsip Sejarah Tanah Batak",
+        "license": "CC BY 4.0",
+        "objectPosition": "center 18%"
       }
     },
     {
       "slug": "liberty-manik",
       "puakSlug": "pakpak",
-      "placeSlugs": ["sidikalang", "salak-pakpak"],
+      "placeSlugs": [
+        "sidikalang",
+        "salak-pakpak"
+      ],
       "name": "Dr. Liberty Manik",
       "lifespan": "1924–1993",
-      "roleLabel": { "id": "Etnomusikolog & Komponis 'Satu Nusa Satu Bangsa'", "en": "Ethnomusicologist & National Composer" },
+      "roleLabel": {
+        "id": "Etnomusikolog & Komponis 'Satu Nusa Satu Bangsa'",
+        "en": "Ethnomusicologist & National Composer"
+      },
       "biography": {
         "id": "Lahir di Huta Manik, Sidikalang (Dairi); komponis lagu kebangsaan populer 'Satu Nusa Satu Bangsa' sekaligus akademisi etnomusikologi Indonesia lulusan Berlin.",
         "en": "Born in Sidikalang, Dairi; composed 'Satu Nusa Satu Bangsa' and pioneered Indonesian ethnomusicology."
+      },
+      "image": {
+        "url": "/images/regions/liberty-manik.jpg",
+        "alt": {
+          "id": "Ilustrasi potret arsip abad ke-20 yang merepresentasikan komponis dan etnomusikolog Dr. Liberty Manik.",
+          "en": "Mid-20th-century archival-style portrait illustration representing composer and ethnomusicologist Dr. Liberty Manik."
+        },
+        "credit": "Ilustrasi Arsip Sejarah Tanah Batak",
+        "license": "CC BY 4.0",
+        "objectPosition": "center 18%"
       }
     },
     {
       "slug": "willem-iskander",
       "puakSlug": "mandailing",
-      "placeSlugs": ["panyabungan", "huta-godang"],
+      "placeSlugs": [
+        "panyabungan",
+        "huta-godang"
+      ],
       "name": "Willem Iskander (Sati Nasution)",
       "lifespan": "1840–1876",
-      "roleLabel": { "id": "Pelopor Pendidikan & Sastra Mandailing", "en": "Mandailing Education & Literary Pioneer" },
+      "roleLabel": {
+        "id": "Pelopor Pendidikan & Sastra Mandailing",
+        "en": "Mandailing Education & Literary Pioneer"
+      },
       "biography": {
         "id": "Mendirikan Kweekschool (Sekolah Guru) Tano Bato pada 1862 dan menulis karya sastra modern awal dalam bahasa Mandailing seperti 'Si Bulus-Bulus Si Rumbuk-Rumbuk'.",
         "en": "Founded the Tano Bato Teachers' College in 1862 and authored landmark modern Mandailing literature."
+      },
+      "image": {
+        "url": "/images/regions/willem-iskander.jpg",
+        "alt": {
+          "id": "Ilustrasi potret arsip abad ke-19 yang merepresentasikan pelopor pendidikan Mandailing Willem Iskander (Sati Nasution).",
+          "en": "19th-century archival-style portrait illustration representing Mandailing education pioneer Willem Iskander."
+        },
+        "credit": "Ilustrasi Arsip Sejarah Tanah Batak",
+        "license": "CC BY 4.0",
+        "objectPosition": "center 18%"
       }
     },
     {
       "slug": "sutan-takdir-alisjahbana",
       "puakSlug": "mandailing",
-      "placeSlugs": ["panyabungan", "padangsidimpuan"],
+      "placeSlugs": [
+        "panyabungan",
+        "padangsidimpuan"
+      ],
       "name": "Sutan Takdir Alisjahbana",
       "lifespan": "1908–1994",
-      "roleLabel": { "id": "Budayawan, Sastrawan Pujangga Baru, & Ahli Bahasa", "en": "Linguist, Philosopher & Literary Pioneer" },
+      "roleLabel": {
+        "id": "Budayawan, Sastrawan Pujangga Baru, & Ahli Bahasa",
+        "en": "Linguist, Philosopher & Literary Pioneer"
+      },
       "biography": {
         "id": "Sastrawan asal Mandailing Natal yang memelopori gerakan Pujangga Baru, pembakuan tata bahasa Indonesia modern, dan kajian filsafat kebudayaan Nusantara.",
         "en": "Mandailing Natal-born intellectual who co-founded Pujangga Baru and shaped modern Indonesian grammar and cultural thought."
+      },
+      "image": {
+        "url": "/images/regions/sutan-takdir-alisjahbana.jpg",
+        "alt": {
+          "id": "Foto potret historis sastrawan dan budayawan Nusantara Sutan Takdir Alisjahbana.",
+          "en": "Historical portrait photograph of Indonesian writer and cultural philosopher Sutan Takdir Alisjahbana."
+        },
+        "credit": "Sjamsuddin (Wikimedia Commons)",
+        "license": "Public Domain",
+        "objectPosition": "center 20%"
       }
     }
   ],
@@ -484,62 +1028,165 @@
     {
       "slug": "ruma-bolon-toba",
       "puakSlug": "toba",
-      "placeSlugs": ["pulau-samosir", "ambarita", "tomok"],
-      "name": { "id": "Ruma Bolon (Jabu Parsantian)", "en": "Ruma Bolon (Jabu Parsantian)" },
+      "placeSlugs": [
+        "pulau-samosir",
+        "ambarita",
+        "tomok"
+      ],
+      "name": {
+        "id": "Ruma Bolon (Jabu Parsantian)",
+        "en": "Ruma Bolon (Jabu Parsantian)"
+      },
       "architectureStyle": "Toba Panggung Tanpa Paku + Gorga Tri-Warna",
       "description": {
         "id": "Rumah panggung kayu berkonstruksi pasak tanpa paku dengan atap melengkung menyerupai pelana kerbau, terbagi secara simbolis atas Banua Ginjang (atap), Banua Tonga (ruang tinggal), dan Banua Toru (kolong).",
         "en": "Peg-joined timber stilt house with sweeping saddleback roof symbolizing the three cosmic realms: upper (roof), middle (living space), and lower (underfloor)."
       },
-      "parts": ["Sopo (lumbung seberang)", "Gorga Ipon-ipon & Singa", "Jabu Bona & Jabu Soding", "Tangga batu/kayu menghadap tengah"]
+      "parts": [
+        "Sopo (lumbung seberang)",
+        "Gorga Ipon-ipon & Singa",
+        "Jabu Bona & Jabu Soding",
+        "Tangga batu/kayu menghadap tengah"
+      ],
+      "image": {
+        "url": "/images/toba/ruma-bolon-toba.jpg",
+        "alt": {
+          "id": "Rumah adat Ruma Bolon Batak Toba beratap ijuk melengkung dengan konstruksi panggung kayu dan ukiran gorga.",
+          "en": "Traditional Batak Toba Ruma Bolon stilt house with sweeping saddleback thatch roof and gorga carvings."
+        },
+        "credit": "Roberto Marpaung (Wikimedia Commons)",
+        "license": "CC BY-SA 4.0"
+      }
     },
     {
       "slug": "siwaluh-jabu-karo",
       "puakSlug": "karo",
-      "placeSlugs": ["desa-lingga", "desa-dokan", "berastagi"],
-      "name": { "id": "Siwaluh Jabu (Karo)", "en": "Siwaluh Jabu Communal House (Karo)" },
+      "placeSlugs": [
+        "desa-lingga",
+        "desa-dokan",
+        "berastagi"
+      ],
+      "name": {
+        "id": "Siwaluh Jabu (Karo)",
+        "en": "Siwaluh Jabu Communal House (Karo)"
+      },
       "architectureStyle": "Karo Komunal 8 Keluarga + Tanduk Tandok",
       "description": {
         "id": "Rumah adat komunal Karo tanpa sekat permanen yang dihuni delapan keluarga dengan empat tungku bersama, dihiasi anyaman bambu ret-ret (tokoh cicak pelindung) dan anjung-anjung atap bertanduk.",
         "en": "Partition-free Karo communal house shared by eight families around four hearths, crowned with tiered horned gables and ret-ret woven motifs."
       },
-      "parts": ["Jabu Bena Kayu (keluarga inti/bangsawan)", "Jabu Ujung Kayu", "Ture (serambi bambu)", "Lambe-lambe & Tanduk kerbau"]
+      "parts": [
+        "Jabu Bena Kayu (keluarga inti/bangsawan)",
+        "Jabu Ujung Kayu",
+        "Ture (serambi bambu)",
+        "Lambe-lambe & Tanduk kerbau"
+      ],
+      "image": {
+        "url": "/images/regions/siwaluh-jabu.jpg",
+        "alt": {
+          "id": "Rumah adat komunal Siwaluh Jabu beratap ijuk bertingkat di Desa Lingga, Tanah Karo.",
+          "en": "Communal Karo Siwaluh Jabu house with tiered sugar-palm roof in Lingga Village."
+        },
+        "credit": "Agus Damanik (Wikimedia Commons)",
+        "license": "CC BY-SA 4.0"
+      }
     },
     {
       "slug": "rumah-bolon-purba-simalungun",
       "puakSlug": "simalungun",
-      "placeSlugs": ["pematang-purba", "pematang-raya"],
-      "name": { "id": "Rumah Bolon Pematang Purba", "en": "Pematang Purba Royal House (Simalungun)" },
+      "placeSlugs": [
+        "pematang-purba",
+        "pematang-raya"
+      ],
+      "name": {
+        "id": "Rumah Bolon Pematang Purba",
+        "en": "Pematang Purba Royal House (Simalungun)"
+      },
       "architectureStyle": "Simalungun Bertiang 20 + Ornamen Pinar",
       "description": {
         "id": "Rumah Bolon raja Simalungun di Pematang Purba yang ditopang 20 tiang kayu kokoh, memiliki pintu masuk rendah agar tamu menunduk hormat, serta anjungan samping berukir motif pinar.",
         "en": "Royal Simalungun palace built on twenty timber pillars with a purposely low threshold demanding a bow of respect and pinar carvings."
       },
-      "parts": ["Anjungan Lopou (balai tamu)", "20 Tiang penyangga kayu hutan", "Dinding miring berukir Pinar Appul-appul", "Pattangan Raja"]
+      "parts": [
+        "Anjungan Lopou (balai tamu)",
+        "20 Tiang penyangga kayu hutan",
+        "Dinding miring berukir Pinar Appul-appul",
+        "Pattangan Raja"
+      ],
+      "image": {
+        "url": "/images/regions/rumah-bolon-purba.jpg",
+        "alt": {
+          "id": "Rumah Bolon Pematang Purba bertiang kayu kokoh dan ornamen pinar khas Simalungun.",
+          "en": "Royal Simalungun Rumah Bolon at Pematang Purba resting on massive timber pillars."
+        },
+        "credit": "Hardio hasugian (Wikimedia Commons)",
+        "license": "CC BY-SA 4.0"
+      }
     },
     {
       "slug": "sapo-jojong-pakpak",
       "puakSlug": "pakpak",
-      "placeSlugs": ["salak-pakpak", "sidikalang"],
-      "name": { "id": "Sapo Jojong (Pakpak)", "en": "Sapo Jojong Ceremonial Hall (Pakpak)" },
+      "placeSlugs": [
+        "salak-pakpak",
+        "sidikalang"
+      ],
+      "name": {
+        "id": "Sapo Jojong (Pakpak)",
+        "en": "Sapo Jojong Ceremonial Hall (Pakpak)"
+      },
       "architectureStyle": "Pakpak Atap Melengkung Bersudut Tajam",
       "description": {
         "id": "Rumah adat Pakpak berbentuk panggung panjang bermakna kepemimpinan dan musyawarah Sulang Silima; ujung atapnya melengkung runcing ke atas sebagai penanda keterbukaan kepada Sang Pencipta dan tamu.",
         "en": "Elevated Pakpak ceremonial hall symbolizing Sulang Silima governance, distinguished by steep upward-sweeping gable tips."
       },
-      "parts": ["Ruma Sindang (balai musyawarah)", "Bunga Melur & Ukiran Njuah-njuah", "Tangga kayu berukir ganjil", "Ruang Sulang Silima"]
+      "parts": [
+        "Ruma Sindang (balai musyawarah)",
+        "Bunga Melur & Ukiran Njuah-njuah",
+        "Tangga kayu berukir ganjil",
+        "Ruang Sulang Silima"
+      ],
+      "image": {
+        "url": "/images/regions/sapo-jojong.jpg",
+        "alt": {
+          "id": "Rumah adat Sapo Jojong khas Pakpak dengan ujung atap melengkung runcing ke atas.",
+          "en": "Traditional Pakpak Sapo Jojong ceremonial hall with steep upward-sweeping gable tips."
+        },
+        "credit": "Dokumentasi Arsitektur Kuratorial Tanah Batak",
+        "license": "CC BY 4.0"
+      }
     },
     {
       "slug": "bagas-godang-mandailing",
       "puakSlug": "mandailing",
-      "placeSlugs": ["panyabungan", "huta-godang", "padangsidimpuan"],
-      "name": { "id": "Bagas Godang & Sopo Godang", "en": "Bagas Godang & Sopo Godang (Mandailing–Angkola)" },
+      "placeSlugs": [
+        "panyabungan",
+        "huta-godang",
+        "padangsidimpuan"
+      ],
+      "name": {
+        "id": "Bagas Godang & Sopo Godang",
+        "en": "Bagas Godang & Sopo Godang (Mandailing–Angkola)"
+      },
       "architectureStyle": "Mandailing–Angkola Atap Tarup Silengkung Dolok",
       "description": {
         "id": "Kompleks kediaman raja adat (Bagas Godang) yang selalu berpasangan dengan balai sidang terbuka (Sopo Godang) beratap tarup silengkung dolok dan alaman bolak untuk pelaksanaan Horja dan Gordang Sambilan.",
         "en": "Chieftain residence (Bagas Godang) paired with an open assembly pavilion (Sopo Godang) facing a ceremonial courtyard (alaman bolak)."
       },
-      "parts": ["Tarup Silengkung Dolok (atap bertingkat)", "Sopo Godang (balai musyawarah)", "Alaman Bolak (halaman sidang)", "Ornamen Bindu Matogu"]
+      "parts": [
+        "Tarup Silengkung Dolok (atap bertingkat)",
+        "Sopo Godang (balai musyawarah)",
+        "Alaman Bolak (halaman sidang)",
+        "Ornamen Bindu Matogu"
+      ],
+      "image": {
+        "url": "/images/regions/bagas-godang.jpg",
+        "alt": {
+          "id": "Kompleks rumah adat Bagas Godang beratap tarup silengkung dolok di Panyabungan Tonga.",
+          "en": "Mandailing Bagas Godang residence with tarup silengkung dolok roof in Panyabungan Tonga."
+        },
+        "credit": "Christian Advs Sltg (Wikimedia Commons)",
+        "license": "CC BY-SA 4.0"
+      }
     }
   ],
   "glossaryTerms": [
@@ -548,7 +1195,12 @@
       "puakSlug": "toba",
       "term": "Dalihan Na Tolu",
       "phonetic": "da-li-han na to-lu",
-      "variants": ["Rakut Sitelu (Karo)", "Tolu Sahundulan (Simalungun)", "Sulang Silima (Pakpak)", "Dalian Na Tolu (Mandailing)"],
+      "variants": [
+        "Rakut Sitelu (Karo)",
+        "Tolu Sahundulan (Simalungun)",
+        "Sulang Silima (Pakpak)",
+        "Dalian Na Tolu (Mandailing)"
+      ],
       "definition": {
         "id": "Tungku berkaki tiga; filosofi keseimbangan sosial Batak yang menempatkan setiap individu bergantian pada tiga peran: Dongan Tubu (semarga), Hula-hula (pemberi istri), dan Boru (penerima istri).",
         "en": "Literally 'three-legged hearth': the foundational Batak relational framework cycling through agnatic kin, wife-givers, and wife-receivers."
@@ -559,7 +1211,12 @@
       "puakSlug": "toba",
       "term": "Hula-hula / Kalimbubu / Tondong / Mora",
       "phonetic": "hu-la-hu-la",
-      "variants": ["Kalimbubu (Karo)", "Tondong (Simalungun)", "Kula-kula (Pakpak)", "Mora (Angkola–Mandailing)"],
+      "variants": [
+        "Kalimbubu (Karo)",
+        "Tondong (Simalungun)",
+        "Kula-kula (Pakpak)",
+        "Mora (Angkola–Mandailing)"
+      ],
       "definition": {
         "id": "Kelompok marga pemberi istri yang paling dihormati (somba) sebagai sumber doa dan berkat adat.",
         "en": "The wife-giving lineage accorded highest ritual reverence and blessing authority across all Batak groups."
@@ -570,7 +1227,11 @@
       "puakSlug": "toba",
       "term": "Boru / Anak Beru",
       "phonetic": "bo-ru",
-      "variants": ["Anak Beru (Karo/Pakpak)", "Boru (Toba/Simalungun)", "Anak Boru (Angkola–Mandailing)"],
+      "variants": [
+        "Anak Beru (Karo/Pakpak)",
+        "Boru (Toba/Simalungun)",
+        "Anak Boru (Angkola–Mandailing)"
+      ],
       "definition": {
         "id": "Pihak penerima istri yang berperan sebagai pengatur teknis, pelaksana dapur, dan penjaga kelancaran acara adat dengan sikap santun (elek).",
         "en": "Wife-receiving kin who serve as ceremonial organizers, cooks, and mediators with diplomatic humility."
@@ -581,7 +1242,12 @@
       "puakSlug": "toba",
       "term": "Dongan Tubu / Senina / Kahanggi",
       "phonetic": "do-ngan tu-bu",
-      "variants": ["Senina (Karo)", "Sanina (Simalungun)", "Dongan Sibeltek (Pakpak)", "Kahanggi (Mandailing–Angkola)"],
+      "variants": [
+        "Senina (Karo)",
+        "Sanina (Simalungun)",
+        "Dongan Sibeltek (Pakpak)",
+        "Kahanggi (Mandailing–Angkola)"
+      ],
       "definition": {
         "id": "Kerabat satu garis marga yang kedudukannya setara dan wajib saling menjaga kehati-hatian tutur (manat).",
         "en": "Same-clan agnatic peers bound by mutual counsel and careful speech (manat)."
@@ -592,7 +1258,9 @@
       "puakSlug": "karo",
       "term": "Rakut Sitelu",
       "phonetic": "ra-kut si-te-lu",
-      "variants": ["Tutur Siwaluh (pelengkap 8 relasi)"],
+      "variants": [
+        "Tutur Siwaluh (pelengkap 8 relasi)"
+      ],
       "definition": {
         "id": "Ikatan tiga unsur adat pada masyarakat Karo yang terdiri dari Senina, Kalimbubu, dan Anak Beru.",
         "en": "The threefold Karo social binding linking Senina, Kalimbubu, and Anak Beru."
@@ -603,7 +1271,9 @@
       "puakSlug": "simalungun",
       "term": "Tolu Sahundulan Lima Saodoran",
       "phonetic": "to-lu sa-hun-du-lan",
-      "variants": ["Sanina, Tondong, Boru + Tondong ni Tondong & Boru ni Boru"],
+      "variants": [
+        "Sanina, Tondong, Boru + Tondong ni Tondong & Boru ni Boru"
+      ],
       "definition": {
         "id": "Tiga yang duduk bersama (Sanina, Tondong, Boru) dalam satu derap lima unsur harmoni masyarakat Simalungun.",
         "en": "Simalungun principle of three core pillars seated together in a fivefold harmonious procession."
@@ -614,7 +1284,9 @@
       "puakSlug": "pakpak",
       "term": "Sulang Silima",
       "phonetic": "su-lang si-li-ma",
-      "variants": ["Perisang-isang, Pertulan Tengah, Perekur-ekur, Berru, Puang"],
+      "variants": [
+        "Perisang-isang, Pertulan Tengah, Perekur-ekur, Berru, Puang"
+      ],
       "definition": {
         "id": "Lima unsur kepemimpinan kolektif dan kekerabatan adat Pakpak yang melandasi keputusan marga dan desa (lebuh).",
         "en": "The fivefold Pakpak kinship and governance council structuring clan and village decisions."
@@ -625,7 +1297,9 @@
       "puakSlug": "mandailing",
       "term": "Dalian Na Tolu (Markobar)",
       "phonetic": "da-li-an na to-lu",
-      "variants": ["Kahanggi, Anak Boru, Mora"],
+      "variants": [
+        "Kahanggi, Anak Boru, Mora"
+      ],
       "definition": {
         "id": "Tatanan adat Mandailing–Angkola yang dijalankan melalui musyawarah tutur adat berirama bernama Markobar di Sopo Godang.",
         "en": "Mandailing–Angkola kinship triad enacted through poetic deliberative speech known as Markobar."
@@ -636,7 +1310,10 @@
       "puakSlug": "toba",
       "term": "Pustaha Laklak",
       "phonetic": "pus-ta-ha lak-lak",
-      "variants": ["Laklak kayu alim (Aquilaria)", "Datu"],
+      "variants": [
+        "Laklak kayu alim (Aquilaria)",
+        "Datu"
+      ],
       "definition": {
         "id": "Naskah lipat akordeon dari kulit kayu alim yang ditulis menggunakan aksara Surat Batak oleh para Datu tentang pengobatan, perbintangan (porhalaan), dan ilmu adat.",
         "en": "Accordion-folded tree-bark manuscript written in Surat Batak by ritual specialists (Datu) on medicine, calendars, and lore."
@@ -647,7 +1324,11 @@
       "puakSlug": "toba",
       "term": "Gondang Sabangunan",
       "phonetic": "gon-dang sa-ba-ngu-nan",
-      "variants": ["Taganing (5 gendang)", "Sarune Bolon", "Ogong"],
+      "variants": [
+        "Taganing (5 gendang)",
+        "Sarune Bolon",
+        "Ogong"
+      ],
       "definition": {
         "id": "Ansambel musik upacara adat Toba yang dipimpin lima gendang bernada (taganing) dan tiupan sarune bolon untuk mengiringi tarian tortor.",
         "en": "Sacred Toba percussion-and-reed ensemble led by five tuned taganing drums accompanying ceremonial tortor dance."
@@ -658,7 +1339,9 @@
       "puakSlug": "mandailing",
       "term": "Gordang Sambilan",
       "phonetic": "gor-dang sam-bi-lan",
-      "variants": ["Sembilan gendang besar Mandailing"],
+      "variants": [
+        "Sembilan gendang besar Mandailing"
+      ],
       "definition": {
         "id": "Orkestra sembilan bedug panjang bernada berat khas Mandailing yang dimainkan dalam upacara kebesaran kerajaan adat (Horja Godang).",
         "en": "Monumental Mandailing ensemble of nine graduated bass drums sounded at major Horja Godang rituals."
@@ -669,7 +1352,11 @@
       "puakSlug": "angkola",
       "term": "Horja / Kerja",
       "phonetic": "hor-ja",
-      "variants": ["Horja Siriaon & Siluluton (Mandailing–Angkola)", "Kerja Tahun (Karo)", "Ulaon Adat (Toba)"],
+      "variants": [
+        "Horja Siriaon & Siluluton (Mandailing–Angkola)",
+        "Kerja Tahun (Karo)",
+        "Ulaon Adat (Toba)"
+      ],
       "definition": {
         "id": "Pesta atau hajatan adat besar, baik upacara sukacita (pernikahan, syukuran) maupun upacara penghormatan terakhir orang tua.",
         "en": "Major communal ceremony encompassing weddings, thanksgiving harvests, or honored elder funerals."
@@ -680,7 +1367,11 @@
       "puakSlug": "toba",
       "term": "Mangulosi",
       "phonetic": "ma-ngu-lo-si",
-      "variants": ["Bere Uis (Karo)", "Mambere Hiou (Simalungun)", "Mengolesi (Pakpak)"],
+      "variants": [
+        "Bere Uis (Karo)",
+        "Mambere Hiou (Simalungun)",
+        "Mengolesi (Pakpak)"
+      ],
       "definition": {
         "id": "Upacara menyelampirkan kain adat di bahu penerima disertai umpasa (pantun doa) untuk menghangatkan raga dan jiwa.",
         "en": "Ceremonial draping of traditional woven cloth across the shoulders accompanied by spoken blessing proverbs (umpasa)."
@@ -691,7 +1382,10 @@
       "puakSlug": "toba",
       "term": "Andaliman (Merica Batak)",
       "phonetic": "an-da-li-man",
-      "variants": ["Tuba (Karo/Simalungun)", "Sinyar-nyar (Pakpak)"],
+      "variants": [
+        "Tuba (Karo/Simalungun)",
+        "Sinyar-nyar (Pakpak)"
+      ],
       "definition": {
         "id": "Buah rempah liar famili Rutaceae endemik pegunungan sekitar Danau Toba yang menghadirkan sensasi getir beraroma sitrus khas masakan Batak.",
         "en": "Wild highland peppercorn endemic around Lake Toba prized for its signature citrus aroma and tingling spice."

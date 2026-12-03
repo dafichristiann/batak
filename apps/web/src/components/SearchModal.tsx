@@ -2,12 +2,22 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Search, X, MapPin } from 'lucide-react';
 import type { SeedBundle } from '@/lib/data';
 import { useMapStore } from '@/lib/store';
 import { CATEGORY_LABELS } from './CategoryIcon';
 
-export function SearchModal({ bundle }: { bundle: SeedBundle }) {
+export function SearchModal({
+  bundle,
+  navigateOnFlyTo = false,
+  lang = 'id',
+}: {
+  bundle: SeedBundle;
+  navigateOnFlyTo?: boolean;
+  lang?: 'id' | 'en';
+}) {
+  const router = useRouter();
   const open = useMapStore((s) => s.searchOpen);
   const setOpen = useMapStore((s) => s.setSearchOpen);
   const selectPlace = useMapStore((s) => s.selectPlace);
@@ -155,19 +165,23 @@ export function SearchModal({ bundle }: { bundle: SeedBundle }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
           <Search size={16} aria-hidden="true" />
           <label id="global-search-label" htmlFor="global-search-input" className="visually-hidden">
-            Cari marga, tempat, adat, lagu, atau sejarah
+            {lang === 'en' ? 'Search clans, places, customs, songs, or history' : 'Cari marga, tempat, adat, lagu, atau sejarah'}
           </label>
           <input
             id="global-search-input"
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari marga (mis. Huta Barat), tempat (Samosir), adat, lagu..."
+            placeholder={
+              lang === 'en'
+                ? 'Search clans (e.g. Sinaga), places (Samosir), customs, songs...'
+                : 'Cari marga (mis. Huta Barat), tempat (Samosir), adat, lagu...'
+            }
             className="search-modal-input"
           />
           <button
             type="button"
-            aria-label="Tutup pencarian"
+            aria-label={lang === 'en' ? 'Close search' : 'Tutup pencarian'}
             onClick={() => setOpen(false)}
             className="btn-topbar btn-topbar--bordered"
             style={{ minHeight: '36px', minWidth: '36px', padding: 0 }}
@@ -179,39 +193,56 @@ export function SearchModal({ bundle }: { bundle: SeedBundle }) {
         <div className="search-modal-results">
           {query.trim().length > 0 && results.length === 0 && (
             <p style={{ margin: '10px 0', color: 'var(--color-text-secondary)', fontSize: '0.78rem' }}>
-              Tidak ditemukan hasil untuk &ldquo;{query}&rdquo;. Coba kata kunci marga, lokasi (mis. Samosir, Bakara), atau istilah adat.
+              {lang === 'en'
+                ? `No results for "${query}". Try a clan name, location (e.g. Samosir, Bakara), or cultural term.`
+                : `Tidak ditemukan hasil untuk "${query}". Coba kata kunci marga, lokasi (mis. Samosir, Bakara), atau istilah adat.`}
             </p>
           )}
-          {results.map((r) => (
-            <div key={`${r.type}:${r.slug}`} className="search-modal-item">
-              <div style={{ minWidth: 0 }}>
-                <div className="search-modal-item-type">{CATEGORY_LABELS[r.type] ?? r.type}</div>
-                <Link
-                  href={r.href}
-                  onClick={() => setOpen(false)}
-                  className="search-modal-item-title"
-                >
-                  {r.title}
-                </Link>
-              </div>
+          {results.map((r) => {
+            const qs = lang === 'en' ? '?lang=en' : '';
+            return (
+              <div key={`${r.type}:${r.slug}`} className="search-modal-item">
+                <div style={{ minWidth: 0 }}>
+                  <div className="search-modal-item-type">{CATEGORY_LABELS[r.type] ?? r.type}</div>
+                  <Link
+                    href={`${r.href}${r.href.includes('#') ? '' : qs}`}
+                    onClick={() => setOpen(false)}
+                    className="search-modal-item-title"
+                  >
+                    {r.title}
+                  </Link>
+                </div>
 
-              {(r.placeSlug || r.type === 'puak') && (
-                <button
-                  type="button"
-                  className="archive-btn"
-                  style={{ flexShrink: 0 }}
-                  onClick={() => {
-                    if (r.type === 'puak') selectPuak(r.slug);
-                    else if (r.placeSlug) selectPlace(r.placeSlug, r.type === 'place' ? 'clan' : (r.type as any));
-                    setOpen(false);
-                  }}
-                >
-                  <MapPin size={13} aria-hidden="true" />
-                  Terbang ke Lokasi
-                </button>
-              )}
-            </div>
-          ))}
+                {(r.placeSlug || r.type === 'puak') && (
+                  <button
+                    type="button"
+                    className="archive-btn"
+                    style={{ flexShrink: 0 }}
+                    onClick={() => {
+                      if (navigateOnFlyTo) {
+                        const params = new URLSearchParams();
+                        if (lang === 'en') params.set('lang', 'en');
+                        if (r.type === 'puak') params.set('puak', r.slug);
+                        else if (r.placeSlug) {
+                          params.set('place', r.placeSlug);
+                          if (r.type !== 'place') params.set('tab', r.type);
+                        }
+                        setOpen(false);
+                        router.push(`/peta?${params.toString()}`);
+                        return;
+                      }
+                      if (r.type === 'puak') selectPuak(r.slug);
+                      else if (r.placeSlug) selectPlace(r.placeSlug, r.type === 'place' ? 'clan' : (r.type as any));
+                      setOpen(false);
+                    }}
+                  >
+                    <MapPin size={13} aria-hidden="true" />
+                    {lang === 'en' ? 'Open on Map' : 'Terbang ke Lokasi'}
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

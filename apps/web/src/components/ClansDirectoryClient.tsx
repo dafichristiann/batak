@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { ClanDTO, PuakDTO } from '@/lib/data';
+import { CulturalImage } from './CulturalImage';
 
 export function ClansDirectoryClient({
   clans,
@@ -91,15 +92,26 @@ export function ClansDirectoryClient({
             .join(', ');
           return (
             <article key={c.slug} className="archive-card">
-              <div className="archive-card-eyebrow">Puak {puakNames}</div>
-              <h2 className="archive-card-title" style={{ margin: '2px 0 4px' }}>
-                <Link href={`/clans/${c.slug}`}>{c.name}</Link>
-              </h2>
-              {c.aliases.length > 0 && (
-                <div style={{ fontSize: '0.71rem', color: 'var(--color-text-secondary)', marginBottom: '4px' }}>
-                  Alias: {c.aliases.join(', ')}
+              <div className={c.imageUrl ? 'clan-card-head' : undefined}>
+                {c.imageUrl && (
+                  <CulturalImage
+                    src={c.imageUrl}
+                    alt={c.imageAlt ?? `Wilayah asal Marga ${c.name}`}
+                    variant="thumb"
+                  />
+                )}
+                <div>
+                  <div className="archive-card-eyebrow">Puak {puakNames}</div>
+                  <h2 className="archive-card-title" style={{ margin: '2px 0 4px' }}>
+                    <Link href={`/clans/${c.slug}`}>{c.name}</Link>
+                  </h2>
+                  {c.aliases.length > 0 && (
+                    <div style={{ fontSize: '0.71rem', color: 'var(--color-text-secondary)' }}>
+                      Alias: {c.aliases.join(', ')}
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
               <p className="archive-card-desc">{c.story}</p>
               <Link href={`/clans/${c.slug}`} className="map-drawer-link">
                 Baca Detail Lengkap →

@@ -1,6 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+export interface SeedImageMeta {
+  url: string;
+  alt: { id: string; en?: string };
+  credit?: string;
+  license?: string;
+  objectPosition?: string;
+  objectFit?: 'cover' | 'contain';
+}
+
 export interface SeedData {
   sources: Array<{
     id: string;
@@ -168,6 +177,7 @@ export interface SeedData {
     altText: { id: string; en?: string };
     caption: { id: string; en?: string };
     accentPalette: string[];
+    imageUrl?: string;
   }>;
 }
 

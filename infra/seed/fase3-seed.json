@@ -90,7 +90,7 @@
         },
         {
           "placeSlug": "desa-lingga",
-          "zoom": 12.0,
+          "zoom": 12,
           "pitch": 55,
           "bearing": 12,
           "caption": {
@@ -135,7 +135,7 @@
       "stops": [
         {
           "placeSlug": "tarutung",
-          "zoom": 11.0,
+          "zoom": 11,
           "pitch": 48,
           "bearing": 0,
           "caption": {
@@ -145,7 +145,7 @@
         },
         {
           "placeSlug": "padangsidimpuan",
-          "zoom": 11.0,
+          "zoom": 11,
           "pitch": 50,
           "bearing": 12,
           "caption": {
@@ -191,9 +191,21 @@
         "en": "Karo society calls its threefold kinship structure Rakut Sitelu, and uses Merga (male) and Beru (female) for clan identity (Singarimbun, 1975)."
       },
       "options": [
-        { "id": "Rakut Sitelu · Merga / Beru", "en": "Rakut Sitelu · Merga / Beru", "isCorrect": true },
-        { "id": "Sulang Silima · Marga / Bere", "en": "Sulang Silima · Marga / Bere", "isCorrect": false },
-        { "id": "Tolu Sahundulan · Sabutuha", "en": "Tolu Sahundulan · Sabutuha", "isCorrect": false }
+        {
+          "id": "Rakut Sitelu · Merga / Beru",
+          "en": "Rakut Sitelu · Merga / Beru",
+          "isCorrect": true
+        },
+        {
+          "id": "Sulang Silima · Marga / Bere",
+          "en": "Sulang Silima · Marga / Bere",
+          "isCorrect": false
+        },
+        {
+          "id": "Tolu Sahundulan · Sabutuha",
+          "en": "Tolu Sahundulan · Sabutuha",
+          "isCorrect": false
+        }
       ]
     },
     {
@@ -210,9 +222,21 @@
         "en": "Karo and Simalungun use Panongonan (U+1BF3), whereas Toba, Pakpak, and Mandailing–Angkola use Pangolat (U+1BF2)."
       },
       "options": [
-        { "id": "Karo dan Simalungun", "en": "Karo and Simalungun", "isCorrect": true },
-        { "id": "Toba dan Pakpak", "en": "Toba and Pakpak", "isCorrect": false },
-        { "id": "Angkola dan Mandailing", "en": "Angkola and Mandailing", "isCorrect": false }
+        {
+          "id": "Karo dan Simalungun",
+          "en": "Karo and Simalungun",
+          "isCorrect": true
+        },
+        {
+          "id": "Toba dan Pakpak",
+          "en": "Toba and Pakpak",
+          "isCorrect": false
+        },
+        {
+          "id": "Angkola dan Mandailing",
+          "en": "Angkola and Mandailing",
+          "isCorrect": false
+        }
       ]
     },
     {
@@ -229,9 +253,21 @@
         "en": "Pakpak traditional architecture is called Sapo Jojong, serving as a Sulang Silima community meeting hall."
       },
       "options": [
-        { "id": "Sapo Jojong", "en": "Sapo Jojong", "isCorrect": true },
-        { "id": "Siwaluh Jabu", "en": "Siwaluh Jabu", "isCorrect": false },
-        { "id": "Bagas Godang", "en": "Bagas Godang", "isCorrect": false }
+        {
+          "id": "Sapo Jojong",
+          "en": "Sapo Jojong",
+          "isCorrect": true
+        },
+        {
+          "id": "Siwaluh Jabu",
+          "en": "Siwaluh Jabu",
+          "isCorrect": false
+        },
+        {
+          "id": "Bagas Godang",
+          "en": "Bagas Godang",
+          "isCorrect": false
+        }
       ]
     },
     {
@@ -248,9 +284,21 @@
         "en": "Archaeological findings at Lobu Tua show Barus rose to prominence exporting Sumatran camphor and benzoin resin."
       },
       "options": [
-        { "id": "Kapur barus (kamfer) dan kemenyan", "en": "Camphor and benzoin resin", "isCorrect": true },
-        { "id": "Timah dan cengkeh Maluku", "en": "Tin and Moluccan cloves", "isCorrect": false },
-        { "id": "Sutra dan porselen", "en": "Silk and porcelain", "isCorrect": false }
+        {
+          "id": "Kapur barus (kamfer) dan kemenyan",
+          "en": "Camphor and benzoin resin",
+          "isCorrect": true
+        },
+        {
+          "id": "Timah dan cengkeh Maluku",
+          "en": "Tin and Moluccan cloves",
+          "isCorrect": false
+        },
+        {
+          "id": "Sutra dan porselen",
+          "en": "Silk and porcelain",
+          "isCorrect": false
+        }
       ]
     },
     {
@@ -267,9 +315,21 @@
         "en": "Gordang Sambilan is the iconic Mandailing ensemble of nine large bass drums performed in Sopo Godang courtyards."
       },
       "options": [
-        { "id": "Gordang Sambilan", "en": "Gordang Sambilan", "isCorrect": true },
-        { "id": "Gondang Sabangunan", "en": "Gondang Sabangunan", "isCorrect": false },
-        { "id": "Kulcapi Karo", "en": "Karo Kulcapi", "isCorrect": false }
+        {
+          "id": "Gordang Sambilan",
+          "en": "Gordang Sambilan",
+          "isCorrect": true
+        },
+        {
+          "id": "Gondang Sabangunan",
+          "en": "Gondang Sabangunan",
+          "isCorrect": false
+        },
+        {
+          "id": "Kulcapi Karo",
+          "en": "Karo Kulcapi",
+          "isCorrect": false
+        }
       ]
     },
     {
@@ -286,9 +346,21 @@
         "en": "Dekke Naniura is cured raw using acidic asam jungga citrus juice together with turmeric, torch ginger, and andaliman."
       },
       "options": [
-        { "id": "Direndam sari asam jungga (tanpa api)", "en": "Cured in asam jungga citrus juice (no fire)", "isCorrect": true },
-        { "id": "Diasap di atas bara kayu enau", "en": "Cold-smoked over palm embers", "isCorrect": false },
-        { "id": "Dikukus dalam ruas bambu", "en": "Steamed inside green bamboo tubes", "isCorrect": false }
+        {
+          "id": "Direndam sari asam jungga (tanpa api)",
+          "en": "Cured in asam jungga citrus juice (no fire)",
+          "isCorrect": true
+        },
+        {
+          "id": "Diasap di atas bara kayu enau",
+          "en": "Cold-smoked over palm embers",
+          "isCorrect": false
+        },
+        {
+          "id": "Dikukus dalam ruas bambu",
+          "en": "Steamed inside green bamboo tubes",
+          "isCorrect": false
+        }
       ]
     }
   ],
@@ -305,7 +377,7 @@
       "placeSlug": "danau-toba",
       "licenseType": "cc_by_sa",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "attribution": "Dokumentasi Geopark Kaldera Toba / Kontributor Proyek Tanah Batak",
+      "attribution": "yudhapohan (Wikimedia Commons) · Geopark Kaldera Toba",
       "altText": {
         "id": "Hamparan danau vulkanik biru kehijauan dikelilingi perbukitan savana hijau di tepi Danau Toba.",
         "en": "Volcanic caldera lake surrounded by rolling green savanna hills along Lake Toba."
@@ -314,7 +386,12 @@
         "id": "Lanskap kaldera (~905 m mdpl) yang menjadi titik temu empat puak di sekitar Danau Toba.",
         "en": "Caldera landscape (~905m asl) bridging four Batak cultural regions around Lake Toba."
       },
-      "accentPalette": ["#9E2A22", "#C98D32", "#1B1615"]
+      "accentPalette": [
+        "#9E2A22",
+        "#C98D32",
+        "#1B1615"
+      ],
+      "imageUrl": "/images/toba/geopark-caldera-toba.jpg"
     },
     {
       "id": "60000000-0000-4000-8000-000000000002",
@@ -328,7 +405,7 @@
       "placeSlug": "desa-lingga",
       "licenseType": "cc_by",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "attribution": "Arsip Arsitektur Vernakular Nusantara / Tanah Batak",
+      "attribution": "Agus Damanik (Wikimedia Commons) · Desa Budaya Lingga",
       "altText": {
         "id": "Atap ijuk bertingkat rumah adat Siwaluh Jabu dengan tanduk kerbau dan anyaman bambu ret-ret di Karo.",
         "en": "Tiered sugar-palm thatch roof of Siwaluh Jabu crowned with buffalo horns in Karo."
@@ -337,7 +414,12 @@
         "id": "Rumah komunal Karo tanpa sekat permanen untuk delapan keluarga dan empat tungku bersama.",
         "en": "Karo communal home sheltering eight families around four shared hearths."
       },
-      "accentPalette": ["#A34E12", "#F0944D", "#2E2521"]
+      "accentPalette": [
+        "#A34E12",
+        "#F0944D",
+        "#2E2521"
+      ],
+      "imageUrl": "/images/regions/siwaluh-jabu.jpg"
     },
     {
       "id": "60000000-0000-4000-8000-000000000003",
@@ -351,7 +433,7 @@
       "placeSlug": "pematang-purba",
       "licenseType": "public_domain",
       "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-      "attribution": "Rekaman Sejarah & Cagar Budaya Pematang Purba (1864)",
+      "attribution": "Hardio hasugian (Wikimedia Commons) · Cagar Budaya Pematang Purba",
       "altText": {
         "id": "Rumah panggung kerajaan Simalungun dengan 20 tiang kayu hutan dan ukiran pinar.",
         "en": "Simalungun royal stilt palace resting on twenty forest timber pillars with pinar carvings."
@@ -360,7 +442,12 @@
         "id": "Bangunan cagar budaya Kerajaan Purba dengan pintu rendah sebagai simbol etika tunduk hormat.",
         "en": "Heritage palace compound featuring a low entrance inviting respectful bowing."
       },
-      "accentPalette": ["#7A540B", "#E5B84B", "#1F1A17"]
+      "accentPalette": [
+        "#7A540B",
+        "#E5B84B",
+        "#1F1A17"
+      ],
+      "imageUrl": "/images/regions/rumah-bolon-purba.jpg"
     },
     {
       "id": "60000000-0000-4000-8000-000000000004",
@@ -374,7 +461,7 @@
       "placeSlug": "panyabungan",
       "licenseType": "written_permission",
       "licenseUrl": "https://tanahbatak.id/lisensi",
-      "attribution": "Dokumentasi Kurator Mandailing Natal · Izin Tertulis #TB-2026-MDN",
+      "attribution": "Nasution007 (Wikimedia Commons) · Bagas Godang Huta Godang",
       "altText": {
         "id": "Kediaman adat Bagas Godang beratap tarup silengkung dolok berhadapan dengan balai sidang Sopo Godang.",
         "en": "Ancestral Bagas Godang residence facing the open Sopo Godang assembly pavilion."
@@ -383,7 +470,12 @@
         "id": "Ruang alaman bolak tempat sidang adat Markobar dan penabuhan Gordang Sambilan.",
         "en": "Ceremonial courtyard where Markobar deliberations and Gordang Sambilan take place."
       },
-      "accentPalette": ["#1F5572", "#6FB4DB", "#172026"]
+      "accentPalette": [
+        "#1F5572",
+        "#6FB4DB",
+        "#172026"
+      ],
+      "imageUrl": "/images/regions/bagas-godang-courtyard.jpg"
     },
     {
       "id": "60000000-0000-4000-8000-000000000005",
@@ -406,7 +498,12 @@
         "id": "Rekaman edukatif bebas hak terkait (EBT) untuk mengenal pola dasar Gondang Mula-mula.",
         "en": "Rights-cleared educational audio demonstrating foundational Gondang Mula-mula patterns."
       },
-      "accentPalette": ["#9E2A22", "#544482", "#1B1615"]
+      "accentPalette": [
+        "#9E2A22",
+        "#544482",
+        "#1B1615"
+      ],
+      "imageUrl": "/images/toba/gondang-sabangunan.jpg"
     }
   ]
 }

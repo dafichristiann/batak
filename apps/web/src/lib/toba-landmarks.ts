@@ -574,6 +574,7 @@ export function createTobaLandmarkMesh(placeSlug: string): THREE.Group {
           post.position.set(lx, 0.82, lz);
           const globe = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 8), lampGlowMat);
           globe.position.set(lx, 0.99, lz);
+          globe.name = 'night-glow-accent';
           root.add(post, globe);
         }
       }
@@ -594,10 +595,10 @@ export function createTobaLandmarkMesh(placeSlug: string): THREE.Group {
       }
 
       // Kawasan Waterfront Kota Pangururan di teras rata tepi timur (Samosir): Pelataran batu + Bale Sopo + Hariara + Panji Ulos
-      const plazaBase = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.68, 0.36, 24), P.stone);
-      plazaBase.position.set(1.86, 0.36, 0.52);
+      const plazaBase = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.68, 0.42, 24), P.stone);
+      plazaBase.position.set(1.94, 0.41, 0.56);
       const townSopo = buildSculptedRuma({ scale: 0.4, openSopo: true });
-      townSopo.position.set(1.86, 0.54, 0.52);
+      townSopo.position.set(1.94, 0.62, 0.56);
       townSopo.rotation.y = -Math.PI * 0.32;
 
       const northBankBase = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.34, 20), P.stone);
@@ -1099,6 +1100,197 @@ export function createTobaLandmarkMesh(placeSlug: string): THREE.Group {
       break;
     }
 
+    case 'berastagi':
+    case 'desa-lingga':
+    case 'desa-dokan': {
+      // Arsitektur Karo: Siwaluh Jabu dengan atap ijuk empat sisi bersilang tanduk + Geriten + lanskap pegunungan Sibayak
+      const terrace = new THREE.Mesh(new THREE.CylinderGeometry(1.38, 1.54, 0.26, 28), P.stone);
+      terrace.position.y = -0.04;
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.14, 1.46), P.stone);
+      plinth.position.y = 0.14;
+
+      // Kolong tiang kayu Siwaluh Jabu
+      for (const px of [-0.46, 0, 0.46]) {
+        for (const pz of [-0.46, 0, 0.46]) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 0.46, 10), P.woodDark);
+          post.position.set(px, 0.4, pz);
+          root.add(post);
+        }
+      }
+      const wallBox = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.34, 1.16), P.woodWall);
+      wallBox.position.y = 0.64;
+
+      // Atap limas bertingkat khas Karo + silangan tanduk emas pada puncak 4 arah (Ayo-ayo)
+      const lowerRoof = new THREE.Mesh(new THREE.ConeGeometry(0.98, 0.56, 4), P.ijukRoof);
+      lowerRoof.rotation.y = Math.PI / 4;
+      lowerRoof.position.y = 1.06;
+      const upperRoof = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.48, 4), P.ijukRoof);
+      upperRoof.rotation.y = Math.PI / 4;
+      upperRoof.position.y = 1.38;
+
+      for (const rotY of [0, Math.PI / 2]) {
+        const crossArm = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.045, 0.055), P.crimson);
+        crossArm.rotation.y = rotY;
+        crossArm.position.y = 1.54;
+        const capA = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.14, 8), P.gold);
+        capA.position.set(Math.cos(rotY) * 0.46, 1.62, -Math.sin(rotY) * 0.46);
+        const capB = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.14, 8), P.gold);
+        capB.position.set(-Math.cos(rotY) * 0.46, 1.62, Math.sin(rotY) * 0.46);
+        root.add(crossArm, capA, capB);
+      }
+
+      // Geriten mungil di halaman samping
+      const geritenBase = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.34, 8), P.woodDark);
+      geritenBase.position.set(0.86, 0.24, 0.52);
+      const geritenRoof = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.34, 4), P.ijukRoof);
+      geritenRoof.rotation.y = Math.PI / 4;
+      geritenRoof.position.set(0.86, 0.56, 0.52);
+
+      // Lentera hanggar malam
+      const karoLamp = new THREE.Mesh(
+        new THREE.SphereGeometry(0.06, 10, 8),
+        new THREE.MeshStandardMaterial({ color: '#FFE8A6', emissive: '#E5A832', emissiveIntensity: 0.45 }),
+      );
+      karoLamp.position.set(0, 0.72, 0.62);
+      karoLamp.name = 'night-glow-accent';
+
+      const pineCluster = buildHariaraTree(placeSlug === 'berastagi' ? 0.85 : 0.72, true);
+      pineCluster.position.set(-0.92, 0.08, -0.58);
+
+      root.add(terrace, plinth, wallBox, lowerRoof, upperRoof, geritenBase, geritenRoof, karoLamp, pineCluster);
+      break;
+    }
+
+    case 'pematang-purba':
+    case 'pematang-raya':
+    case 'sidamanik': {
+      // Wilayah Simalungun: Istana Rumah Bolon Purba (pematang-purba/raya) & Hamparan Kebun Teh Bertingkat (sidamanik)
+      const terrace = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.56, 0.26, 28), P.stone);
+      terrace.position.y = -0.04;
+      root.add(terrace);
+
+      if (placeSlug === 'sidamanik') {
+        // 3 teras hijau kebun teh + joglo peristirahatan teh Simalungun
+        for (const [r, h, y, col] of [
+          [1.22, 0.14, 0.14, P.leafRich],
+          [0.92, 0.15, 0.28, P.leafHighland],
+          [0.58, 0.14, 0.42, P.leafRich],
+        ] as const) {
+          const tier = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.92, r, h, 24), col);
+          tier.position.y = y;
+          root.add(tier);
+        }
+        const teaPavilion = buildSculptedRuma({ scale: 0.56, openSopo: true });
+        teaPavilion.position.set(0, 0.49, 0);
+        const waterfall = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.65), P.waterfall);
+        waterfall.rotation.y = Math.PI * 0.18;
+        waterfall.position.set(0.68, 0.34, 0.68);
+        waterfall.name = 'animated-waterfall';
+        root.add(teaPavilion, waterfall);
+      } else {
+        // Rumah Bolon Istana Raja Purba (panjang & gagah bermotif merah-putih-hitam Simalungun)
+        const bolon = buildSculptedRuma({ scale: 0.94, openSopo: false });
+        bolon.scale.set(0.95, 1.0, 1.24);
+        bolon.position.set(-0.18, 0.08, 0);
+        const balaiPendapa = buildSculptedRuma({ scale: 0.58, openSopo: true });
+        balaiPendapa.position.set(0.84, 0.08, 0.46);
+        balaiPendapa.rotation.y = -Math.PI * 0.38;
+        const gatePole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.032, 0.95, 8), P.gold);
+        gatePole.position.set(-0.92, 0.56, 0.64);
+        const royalBanner = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.48), P.ulosGold);
+        royalBanner.position.set(-0.78, 0.78, 0.64);
+        royalBanner.name = 'animated-banner';
+        royalBanner.userData.baseRotY = 0;
+        royalBanner.userData.phase = 0.8;
+        root.add(bolon, balaiPendapa, gatePole, royalBanner);
+      }
+      break;
+    }
+
+    case 'sidikalang':
+    case 'salak-pakpak': {
+      // Wilayah Pakpak: Sapo Jojong rumah adat kayu tinggi + Teras Kopi Arabika Sidikalang
+      const terrace = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.48, 0.26, 28), P.stone);
+      terrace.position.y = -0.04;
+      const sapo = buildSculptedRuma({ scale: 0.86, openSopo: placeSlug === 'salak-pakpak' });
+      sapo.position.set(-0.22, 0.08, -0.1);
+      // Gugus semak kopi & lentera halaman Pakpak
+      for (const [cx, cz] of [
+        [0.72, 0.42],
+        [0.92, 0.14],
+        [0.64, -0.44],
+      ] as const) {
+        const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 1), P.leafRich);
+        bush.position.set(cx, 0.22, cz);
+        const berry = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), P.crimson);
+        berry.position.set(cx, 0.34, cz);
+        root.add(bush, berry);
+      }
+      const lantern = new THREE.Mesh(
+        new THREE.SphereGeometry(0.065, 10, 8),
+        new THREE.MeshStandardMaterial({ color: '#FFE69E', emissive: '#E5A832', emissiveIntensity: 0.5 }),
+      );
+      lantern.position.set(0.32, 0.62, 0.66);
+      lantern.name = 'night-glow-accent';
+      root.add(terrace, sapo, lantern);
+      break;
+    }
+
+    case 'padangsidimpuan':
+    case 'panyabungan':
+    case 'huta-godang': {
+      // Wilayah Angkola & Mandailing: Bagas Godang megah hitam-putih + Sopo Godang + Panggung Gordang Sambilan (9 gendang)
+      const terrace = new THREE.Mesh(new THREE.CylinderGeometry(1.44, 1.6, 0.28, 32), P.stone);
+      terrace.position.y = -0.04;
+
+      const bagas = buildSculptedRuma({ scale: 0.9, openSopo: false });
+      bagas.position.set(-0.42, 0.09, -0.22);
+      bagas.rotation.y = Math.PI * 0.12;
+
+      // Tarup khas mandailing berstrip putih-hitam & kuncup emas
+      const crownPin = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.32, 8), P.gold);
+      crownPin.position.set(-0.42, 1.54, -0.22);
+
+      // Balai Sopo Godang (tempat Gordang Sambilan / musyawarah raja)
+      const sopoGodang = buildSculptedRuma({ scale: 0.62, openSopo: true });
+      sopoGodang.position.set(0.68, 0.09, 0.34);
+      sopoGodang.rotation.y = -Math.PI * 0.4;
+
+      // Deretan 9 gendang Gordang Sambilan di pelataran depan (Mandailing) atau Tugu Salak (Angkola)
+      if (placeSlug === 'padangsidimpuan') {
+        const tuguPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.34, 16), P.stone);
+        tuguPedestal.position.set(0.24, 0.26, 0.72);
+        const salakSculpt = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.38, 14), P.terracotta);
+        salakSculpt.rotation.x = Math.PI;
+        salakSculpt.position.set(0.24, 0.62, 0.72);
+        root.add(tuguPedestal, salakSculpt);
+      } else {
+        const drumRack = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.06, 0.18), P.woodDark);
+        drumRack.position.set(0.06, 0.18, 0.74);
+        root.add(drumRack);
+        for (let g = 0; g < 9; g++) {
+          const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.02, 0.18, 8), P.woodWall);
+          drum.rotation.x = 0.35;
+          drum.position.set(-0.26 + g * 0.075, 0.27, 0.74);
+          root.add(drum);
+        }
+      }
+
+      const lantern = new THREE.Mesh(
+        new THREE.SphereGeometry(0.07, 12, 8),
+        new THREE.MeshStandardMaterial({ color: '#FFE69E', emissive: '#E5B242', emissiveIntensity: 0.5 }),
+      );
+      lantern.position.set(-0.08, 0.74, 0.48);
+      lantern.name = 'night-glow-accent';
+
+      const yardTree = buildHariaraTree(0.76);
+      yardTree.position.set(-0.98, 0.09, 0.62);
+
+      root.add(terrace, bagas, crownPin, sopoGodang, lantern, yardTree);
+      break;
+    }
+
+    case 'barus':
     default: {
       // Barus (Kota Tua Fansur): Pelabuhan Niaga berpondasi batu karang + Dermaga Kayu + Mercusuar + Kapal Layar di Laut Terbuka
       const quay = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.42, 1.24), P.stone);

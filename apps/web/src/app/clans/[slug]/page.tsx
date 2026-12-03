@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { getServerSeedBundle } from '@/lib/data';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ClanTreeDiagram } from '@/components/ClanTreeDiagram';
+import { CulturalImage } from '@/components/CulturalImage';
 
 export async function generateMetadata({
   params,
@@ -42,12 +43,23 @@ export default async function ClanDetailPage({
           <Link href="/clans" className="btn-secondary">
             ← Kembali ke Direktori Marga
           </Link>
-          <Link href={`/?puak=${clan.puakSlugs[0]}&place=${clan.originPlace}&tab=clan`} className="btn-primary">
+          <Link href={`/peta?puak=${clan.puakSlugs[0]}&place=${clan.originPlace}&tab=clan`} className="btn-primary">
             Lihat di Peta 3D
           </Link>
         </div>
 
         <article className="card-surface" style={{ padding: '18px 20px' }}>
+          {clan.imageUrl && (
+            <CulturalImage
+              src={clan.imageUrl}
+              alt={clan.imageAlt ?? `Wilayah asal Marga ${clan.name}`}
+              credit={clan.imageCredit}
+              license={clan.imageLicense}
+              objectPosition={clan.imageObjectPosition}
+              objectFit={clan.imageObjectFit}
+              variant="hero"
+            />
+          )}
           <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-accent-secondary)' }}>
             Persebaran Puak: {clan.puakSlugs.map((s) => bundle.puak.find((p) => p.slug === s)?.name ?? s).join(', ')}
           </div>

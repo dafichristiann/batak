@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { getServerSeedBundle } from '@/lib/data';
 import { SiteHeader } from '@/components/SiteHeader';
+import { CulturalImage } from '@/components/CulturalImage';
 
 export const metadata: Metadata = {
   title: 'Wisata Budaya & Rute Perjalanan Tanah Batak',
@@ -31,19 +32,34 @@ export default async function TourismListPage({
         </p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px' }}>
           {bundle.tourismRoutes.map((t) => (
-            <article key={t.slug} className="card-surface" style={{ padding: '20px' }}>
-              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-accent-secondary)' }}>
-                Puak {t.puakSlug} · {t.durationLabel}
-              </div>
-              <h2 style={{ margin: '6px 0 8px', fontSize: '1.15rem' }}>
-                <Link href={`/tourism/${t.slug}`} style={{ color: 'var(--color-text-primary)' }}>
-                  {t.title}
+            <article
+              key={t.slug}
+              className="card-surface"
+              style={{ padding: t.imageUrl ? 0 : '20px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
+            >
+              {t.imageUrl && (
+                <CulturalImage
+                  src={t.imageUrl}
+                  alt={t.imageAlt ?? t.title}
+                  objectPosition={t.imageObjectPosition}
+                  objectFit={t.imageObjectFit}
+                  variant="card"
+                />
+              )}
+              <div style={t.imageUrl ? { padding: '18px 20px 20px', display: 'flex', flexDirection: 'column', flex: 1 } : { display: 'flex', flexDirection: 'column', flex: 1 }}>
+                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-accent-secondary)' }}>
+                  Puak {t.puakSlug} · {t.durationLabel}
+                </div>
+                <h2 style={{ margin: '6px 0 8px', fontSize: '1.15rem' }}>
+                  <Link href={`/tourism/${t.slug}`} style={{ color: 'var(--color-text-primary)' }}>
+                    {t.title}
+                  </Link>
+                </h2>
+                <p style={{ margin: '0 0 12px', fontSize: '0.9rem', flex: 1 }}>{t.body}</p>
+                <Link href={`/tourism/${t.slug}`} style={{ fontWeight: 700, fontSize: '0.85rem', marginTop: 'auto' }}>
+                  {lang === 'en' ? 'View Itinerary & Tips →' : 'Lihat Rute & Tips Etika →'}
                 </Link>
-              </h2>
-              <p style={{ margin: '0 0 12px', fontSize: '0.9rem' }}>{t.body}</p>
-              <Link href={`/tourism/${t.slug}`} style={{ fontWeight: 700, fontSize: '0.85rem' }}>
-                {lang === 'en' ? 'View Itinerary & Tips →' : 'Lihat Rute & Tips Etika →'}
-              </Link>
+              </div>
             </article>
           ))}
         </div>

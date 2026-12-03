@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowDown,
+  BookOpen,
   Check,
   ChevronDown,
   ChevronUp,
@@ -17,6 +17,9 @@ import {
   Moon,
   Search,
   Sun,
+  Sunrise,
+  Sunset,
+  User,
   Volume2,
   VolumeX,
   X,
@@ -25,8 +28,10 @@ import { ALL_HOTSPOT_TYPES, type ContentEntityType } from '@tanah-batak/shared';
 import type { SeedBundle } from '@/lib/data';
 import { useMapStore } from '@/lib/store';
 import { CategoryIcon, getCategoryLabel, getShortCategoryLabel } from './CategoryIcon';
+import { CulturalImage } from './CulturalImage';
 import { SearchModal } from './SearchModal';
 import { CorrectionModal } from './CorrectionModal';
+import { BatakArchiveDirectory } from './BatakArchiveDirectory';
 
 const MapCanvas = dynamic(() => import('./MapCanvas'), {
   ssr: false,
@@ -82,10 +87,25 @@ export function BatakMapExplorer({
   const stopTour = useMapStore((s) => s.stopTour);
   const ambiencePlaying = useMapStore((s) => s.ambiencePlaying);
   const toggleAmbience = useMapStore((s) => s.toggleAmbience);
+  const characterMode = useMapStore((s) => s.characterMode);
+  const setCharacterMode = useMapStore((s) => s.setCharacterMode);
+  const spawnCharacterAt = useMapStore((s) => s.spawnCharacterAt);
+  const timeOfDay = useMapStore((s) => s.timeOfDay);
+  const cycleTimeOfDay = useMapStore((s) => s.cycleTimeOfDay);
+  const visitedPlaceSlugs = useMapStore((s) => s.visitedPlaceSlugs);
 
   type PopoverKind = 'none' | 'puak' | 'filter' | 'utility' | 'tour';
   const [darkMode, setDarkMode] = useState(false);
   const [openPopover, setOpenPopover] = useState<PopoverKind>('none');
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('tanah_batak_theme');
+      if (saved === 'dark') setDarkMode(true);
+    } catch {
+      // ignore
+    }
+  }, []);
   const topbarRef = useRef<HTMLDivElement | null>(null);
   const filterDockRef = useRef<HTMLDivElement | null>(null);
   const ambienceCtxRef = useRef<AudioContext | null>(null);
@@ -241,13 +261,19 @@ export function BatakMapExplorer({
       params.set('layers', activeLayers.join(','));
     }
     const qs = params.toString();
-    const targetUrl = qs ? `/?${qs}` : '/';
+    const targetUrl = qs ? `/peta?${qs}` : '/peta';
     window.history.replaceState(window.history.state, '', targetUrl);
   }, [locale, selectedPuakSlug, selectedPlaceSlug, activeTab, activeLayers]);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+    const nextTheme = darkMode ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', nextTheme);
     document.documentElement.setAttribute('lang', locale);
+    try {
+      window.localStorage.setItem('tanah_batak_theme', nextTheme);
+    } catch {
+      // ignore
+    }
   }, [darkMode, locale]);
 
   const activePuak = bundle.puak.find((p) => p.slug === selectedPuakSlug) ?? null;
@@ -282,7 +308,15 @@ export function BatakMapExplorer({
     : [];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        minHeight: mode === 'list' ? '100vh' : '100dvh',
+        height: mode === 'list' ? 'auto' : '100dvh',
+        overflow: mode === 'list' ? 'visible' : 'hidden',
+      }}
+    >
       {/* Screen Reader Live Announcements */}
       <div aria-live="polite" className="visually-hidden">
         {liveAnnouncement}
@@ -300,7 +334,9 @@ export function BatakMapExplorer({
         >
           <header className="map-topbar">
             <div className="map-topbar-left">
-              <span className="map-brand">Tanah Batak</span>
+              <Link href="/" className="map-brand" style={{ textDecoration: 'none', color: 'inherit' }}>
+                Tanah Batak
+              </Link>
               <span className="map-topbar-divider" aria-hidden="true" />
               <div className="map-puak-wrap" style={{ position: 'relative' }}>
                 <button
@@ -392,6 +428,30 @@ export function BatakMapExplorer({
                 ))}
               </div>
 
+              {/* Character Explorer FPS/FPP Mode Trigger */}
+              <button
+                type="button"
+                aria-pressed={characterMode}
+                aria-label={
+                  locale === 'en'
+                    ? 'Explore 3D map as character (FPP/TPP, Motorcycle & Boat)'
+                    : 'Jelajah Peta dengan Karakter (FPP/TPP, Motor & Perahu)'
+                }
+                title={
+                  locale === 'en'
+                    ? 'Character Explorer (Motorcycle on land, Boat on water)'
+                    : 'Jelajah Karakter (Motor di darat, Perahu di air)'
+                }
+                onClick={() => {
+                  setOpenPopover('none');
+                  setCharacterMode(!characterMode, selectedPlaceSlug ?? 'pangururan');
+                }}
+                className={`btn-topbar btn-topbar--bordered ${characterMode ? 'btn-topbar--active' : ''}`}
+              >
+                <User size={15} aria-hidden="true" />
+                <span className="desktop-only-label">{locale === 'en' ? 'Explore' : 'Jelajah'}</span>
+              </button>
+
               {/* Search Trigger */}
               <button
                 type="button"
@@ -418,17 +478,15 @@ export function BatakMapExplorer({
                 <span>{locale === 'en' ? 'Tours' : 'Tur'}</span>
               </button>
 
-              {/* Scroll to Directory Anchor (Desktop) */}
-              {mode !== 'list' && (
-                <a
-                  href="#main-content"
-                  className="btn-topbar map-topbar-archive-desktop"
-                  title={locale === 'en' ? 'Jump to full directory archive' : 'Lompat ke daftar & arsip budaya'}
-                >
-                  <ArrowDown size={14} aria-hidden="true" />
-                  <span>{locale === 'en' ? 'Archive' : 'Arsip'}</span>
-                </a>
-              )}
+              {/* Navigate to Standalone Cultural Archive Page (Desktop) */}
+              <Link
+                href="/arsip"
+                className="btn-topbar map-topbar-archive-desktop"
+                title={locale === 'en' ? 'Open full cultural archive directory' : 'Buka halaman arsip & direktori budaya'}
+              >
+                <BookOpen size={14} aria-hidden="true" />
+                <span>{locale === 'en' ? 'Archive' : 'Arsip'}</span>
+              </Link>
 
               {/* Utility Menu Popover Trigger */}
               <button
@@ -490,6 +548,26 @@ export function BatakMapExplorer({
 
                 <button
                   type="button"
+                  onClick={cycleTimeOfDay}
+                  className="map-menu-row"
+                >
+                  <span>
+                    {locale === 'en' ? 'Atmosphere: ' : 'Suasana Waktu: '}
+                    <strong>{timeOfDay}</strong>
+                  </span>
+                  {timeOfDay === 'pagi' ? (
+                    <Sunrise size={16} aria-hidden="true" />
+                  ) : timeOfDay === 'senja' ? (
+                    <Sunset size={16} aria-hidden="true" />
+                  ) : timeOfDay === 'malam' ? (
+                    <Moon size={16} aria-hidden="true" />
+                  ) : (
+                    <Sun size={16} aria-hidden="true" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setDarkMode((d) => !d)}
                   className="map-menu-row"
                 >
@@ -526,18 +604,20 @@ export function BatakMapExplorer({
                   <HelpCircle size={16} aria-hidden="true" />
                 </button>
 
-                {mode !== 'list' && (
-                  <a
-                    href="#main-content"
-                    onClick={() => setOpenPopover('none')}
-                    className="map-menu-row"
-                  >
-                    <span>{locale === 'en' ? 'Directory & Archive' : 'Direktori & Arsip'}</span>
-                    <ArrowDown size={16} aria-hidden="true" />
-                  </a>
-                )}
+                <Link
+                  href="/arsip"
+                  onClick={() => setOpenPopover('none')}
+                  className="map-menu-row"
+                >
+                  <span>{locale === 'en' ? 'Directory & Archive' : 'Direktori & Arsip'}</span>
+                  <BookOpen size={16} aria-hidden="true" />
+                </Link>
 
                 <div style={{ borderTop: '1px solid var(--color-border-subtle)', marginTop: '6px', paddingTop: '6px' }}>
+                  <Link href="/" className="map-menu-row" onClick={() => setOpenPopover('none')}>
+                    <span>{locale === 'en' ? 'Landing Home' : 'Beranda Tanah Batak'}</span>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>/</span>
+                  </Link>
                   <Link href="/admin" className="map-menu-row" onClick={() => setOpenPopover('none')}>
                     <span>CMS Editorial</span>
                     <span style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>/admin</span>
@@ -719,6 +799,7 @@ export function BatakMapExplorer({
                 <li>Pilih puak lewat pemilih wilayah di header kiri atas untuk melihat ringkasan adatnya.</li>
                 <li>Klik bangunan 3D atau pin lokasi, atau tekan Tab lalu tombol Panah untuk navigasi keyboard.</li>
                 <li>Gunakan tombol kontrol kamera kanan-bawah (+, -, reset, putar, dan geser) tanpa drag.</li>
+                <li>Klik tombol <strong>Jelajah</strong> di header (atau ikon Karakter kanan-bawah) untuk berkeliling dalam sudut pandang FPS/FPP &amp; TPP: naik Motor di darat lalu otomatis berubah menjadi Perahu Solu saat masuk air.</li>
                 <li>Buka menu Layer di kiri bawah untuk menyaring 9 kategori budaya secara selektif.</li>
                 <li>Tekan <code>Ctrl+K</code> untuk mencari marga, tempat, adat, lagu, atau sejarah.</li>
               </ul>
@@ -807,6 +888,17 @@ export function BatakMapExplorer({
               padding: '14px 16px',
             }}
           >
+            {activePuak.imageUrl && (
+              <div style={{ margin: '-14px -16px 12px' }}>
+                <CulturalImage
+                  src={activePuak.imageUrl}
+                  alt={activePuak.imageAlt ?? `Puak ${activePuak.name}`}
+                  objectPosition={activePuak.imageObjectPosition}
+                  objectFit={activePuak.imageObjectFit}
+                  variant="card"
+                />
+              </div>
+            )}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
               <div>
                 <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--color-accent-secondary)' }}>
@@ -829,27 +921,24 @@ export function BatakMapExplorer({
               {activePuak.summary}
             </p>
             <p style={{ margin: '0 0 10px', fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>
-              Istilah klen: <strong>{activePuak.clanTerm}</strong> · Aksara: <strong>{activePuak.scriptLabel}</strong>
+              Istilah klen: <strong>{activePuak.clanTerm}</strong> · Aksara: <strong>{activePuak.scriptLabel}</strong> · Paspor: <strong>{visitedPlaceSlugs.length}/{bundle.places.length}</strong> situs
             </p>
 
-            {activePuak.slug !== 'toba' && (
-              <div
-                style={{
-                  padding: '8px 10px',
-                  borderRadius: '8px',
-                  background: 'var(--color-surface-subtle)',
-                  color: 'var(--color-status-info)',
-                  fontSize: '0.74rem',
-                  lineHeight: 1.42,
-                  fontWeight: 600,
-                  marginBottom: '10px',
-                }}
-              >
-                {locale === 'en'
-                  ? `The 3D diorama currently focuses on Toba's geological basin & landmarks. Full ${activePuak.name} profiles and sites remain accessible via the region profile & list directory below.`
-                  : `Diorama 3D saat ini difokuskan pada geologi & arsitektur khas Wilayah Toba. Konten lengkap Puak ${activePuak.name} tetap tersedia melalui Profil Puak & Mode Daftar di bawah.`}
-              </div>
-            )}
+            {(() => {
+              const firstSite = bundle.places.find((pl) => pl.puakSlugs.includes(activePuak.slug));
+              if (!firstSite) return null;
+              return (
+                <button
+                  type="button"
+                  onClick={() => spawnCharacterAt(firstSite.slug)}
+                  className="btn-secondary"
+                  style={{ width: '100%', minHeight: '34px', fontSize: '0.76rem', borderRadius: '8px', marginBottom: '8px' }}
+                >
+                  <User size={14} aria-hidden="true" />
+                  {locale === 'en' ? `Explore ${activePuak.name} in 3D` : `Jelajahi Wilayah ${activePuak.name}`}
+                </button>
+              );
+            })()}
 
             <Link
               href={`/puak/${activePuak.slug}`}
@@ -887,6 +976,17 @@ export function BatakMapExplorer({
             }}
           >
             <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--color-border-subtle)' }}>
+              {activePlace.imageUrl && (
+                <div style={{ margin: '-12px -14px 10px' }}>
+                  <CulturalImage
+                    src={activePlace.imageUrl}
+                    alt={activePlace.imageAlt ?? activePlace.name}
+                    objectPosition={activePlace.imageObjectPosition}
+                    objectFit={activePlace.imageObjectFit}
+                    variant="card"
+                  />
+                </div>
+              )}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
                 <h2 style={{ margin: 0, fontSize: '1.16rem', lineHeight: 1.25 }}>{activePlace.name}</h2>
                 <div style={{ display: 'flex', gap: '4px', flexShrink: 0 }}>
@@ -932,6 +1032,15 @@ export function BatakMapExplorer({
                 >
                   Profil Lokasi Lengkap
                 </Link>
+                <button
+                  type="button"
+                  onClick={() => spawnCharacterAt(activePlace.slug)}
+                  className="btn-secondary"
+                  style={{ minHeight: '34px', fontSize: '0.78rem', padding: '5px 12px', borderRadius: '8px' }}
+                >
+                  <User size={13} aria-hidden="true" />
+                  {locale === 'en' ? 'Explore Here' : 'Jelajahi di Peta'}
+                </button>
                 <button
                   type="button"
                   onClick={() => setCorrectionTarget({ placeId: activePlace.id, label: activePlace.name })}
@@ -998,6 +1107,10 @@ export function BatakMapExplorer({
                     meta?: string;
                     metaColor?: string;
                     sacredWarning?: boolean;
+                    imageUrl?: string;
+                    imageAlt?: string;
+                    imageObjectPosition?: string;
+                    imageObjectFit?: 'cover' | 'contain';
                   }>,
                   emptyNode: React.ReactNode
                 ) =>
@@ -1005,36 +1118,50 @@ export function BatakMapExplorer({
                     <p className="map-drawer-empty">{emptyNode}</p>
                   ) : (
                     items.map((item) => (
-                      <div key={item.key} className="map-drawer-card">
-                        {item.sacredWarning && (
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '5px',
-                              color: 'var(--color-status-warning)',
-                              fontSize: '0.68rem',
-                              fontWeight: 700,
-                              marginBottom: '4px',
-                            }}
-                          >
-                            <AlertTriangle size={12} aria-hidden="true" />
-                            Konten Sakral · Ditulis dengan Konsultasi Narasumber
-                          </div>
+                      <div
+                        key={item.key}
+                        className={`map-drawer-card ${item.imageUrl ? 'map-drawer-card--media' : ''}`}
+                      >
+                        {item.imageUrl && (
+                          <CulturalImage
+                            src={item.imageUrl}
+                            alt={item.imageAlt ?? item.title}
+                            objectPosition={item.imageObjectPosition}
+                            objectFit={item.imageObjectFit}
+                            variant="drawer"
+                          />
                         )}
-                        {item.meta && (
-                          <span
-                            className="map-drawer-meta"
-                            style={item.metaColor ? { color: item.metaColor } : undefined}
-                          >
-                            {item.meta}
-                          </span>
-                        )}
-                        <strong className="map-drawer-title">{item.title}</strong>
-                        <p className="map-drawer-desc">{item.body}</p>
-                        <Link href={item.href} className="map-drawer-link">
-                          {detailLabel}
-                        </Link>
+                        <div className="map-drawer-card-content">
+                          {item.sacredWarning && (
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '5px',
+                                color: 'var(--color-status-warning)',
+                                fontSize: '0.68rem',
+                                fontWeight: 700,
+                                marginBottom: '4px',
+                              }}
+                            >
+                              <AlertTriangle size={12} aria-hidden="true" />
+                              Konten Sakral · Ditulis dengan Konsultasi Narasumber
+                            </div>
+                          )}
+                          {item.meta && (
+                            <span
+                              className="map-drawer-meta"
+                              style={item.metaColor ? { color: item.metaColor } : undefined}
+                            >
+                              {item.meta}
+                            </span>
+                          )}
+                          <strong className="map-drawer-title">{item.title}</strong>
+                          <p className="map-drawer-desc">{item.body}</p>
+                          <Link href={item.href} className="map-drawer-link">
+                            {detailLabel}
+                          </Link>
+                        </div>
                       </div>
                     ))
                   );
@@ -1047,6 +1174,8 @@ export function BatakMapExplorer({
                         title: c.name,
                         body: c.story,
                         href: `/clans/${c.slug}`,
+                        imageUrl: c.imageUrl,
+                        imageAlt: c.imageAlt,
                       })),
                       <>
                         Belum ada entri marga asal langsung pada titik ini. Jelajahi{' '}
@@ -1061,6 +1190,8 @@ export function BatakMapExplorer({
                         body: cu.body,
                         href: `/customs/${cu.slug}`,
                         sacredWarning: cu.sensitivity === 'sacred_restricted',
+                        imageUrl: cu.imageUrl,
+                        imageAlt: cu.imageAlt,
                       })),
                       <>
                         Belum ada entri adat terhubung ke titik ini. Lihat <Link href="/customs">Daftar Adat</Link>.
@@ -1073,6 +1204,8 @@ export function BatakMapExplorer({
                         title: s.title,
                         body: s.desc,
                         href: `/songs/${s.slug}`,
+                        imageUrl: s.imageUrl,
+                        imageAlt: s.imageAlt,
                       })),
                       <>
                         Belum ada lagu terhubung langsung ke titik ini. Lihat <Link href="/songs">Katalog Lagu</Link>.
@@ -1086,6 +1219,10 @@ export function BatakMapExplorer({
                         title: h.title,
                         body: h.body,
                         href: `/history/${h.slug}`,
+                        imageUrl: h.imageUrl,
+                        imageAlt: h.imageAlt,
+                        imageObjectPosition: h.imageObjectPosition,
+                        imageObjectFit: h.imageObjectFit,
                       })),
                       <>
                         Belum ada peristiwa sejarah pada titik ini. Lihat{' '}
@@ -1100,6 +1237,8 @@ export function BatakMapExplorer({
                         title: u.title,
                         body: u.meaning,
                         href: `/ulos/${u.slug}`,
+                        imageUrl: u.imageUrl,
+                        imageAlt: u.imageAlt,
                       })),
                       <>
                         {locale === 'en'
@@ -1120,6 +1259,8 @@ export function BatakMapExplorer({
                         title: d.title,
                         body: d.body,
                         href: `/dishes/${d.slug}`,
+                        imageUrl: d.imageUrl,
+                        imageAlt: d.imageAlt,
                       })),
                       <>
                         {locale === 'en'
@@ -1136,6 +1277,8 @@ export function BatakMapExplorer({
                         title: t.title,
                         body: t.body,
                         href: `/tourism/${t.slug}`,
+                        imageUrl: t.imageUrl,
+                        imageAlt: t.imageAlt,
                       })),
                       <>
                         {locale === 'en'
@@ -1152,6 +1295,10 @@ export function BatakMapExplorer({
                         title: f.name,
                         body: f.biography,
                         href: `/figures/${f.slug}`,
+                        imageUrl: f.imageUrl,
+                        imageAlt: f.imageAlt,
+                        imageObjectPosition: f.imageObjectPosition,
+                        imageObjectFit: f.imageObjectFit,
                       })),
                       <>
                         {locale === 'en'
@@ -1168,6 +1315,8 @@ export function BatakMapExplorer({
                         title: hs.name,
                         body: hs.description,
                         href: `/houses/${hs.slug}`,
+                        imageUrl: hs.imageUrl,
+                        imageAlt: hs.imageAlt,
                       })),
                       <>
                         {locale === 'en'
@@ -1188,166 +1337,21 @@ export function BatakMapExplorer({
         )}
       </section>
 
-      {/* Mode Daftar Aksesibel Setara (F-11) & Indeks Halaman SSR */}
-      <main id="main-content" className="archive-main">
-        <h1 className="archive-hero-title">
-          {locale === 'en'
-            ? 'Explore Geography & Heritage of Six Batak Regions'
-            : 'Jelajah Geografi & Budaya Enam Puak Tanah Batak'}
-        </h1>
-        <p className="archive-hero-lead">
-          {locale === 'en'
-            ? 'Every 3D map entry is fully accessible as structured, source-verified bilingual archive pages covering clans, customs, ulos, cuisine, routes, figures, architecture, and glossary.'
-            : 'Seluruh isi peta 3D tersedia utuh dalam mode daftar dan halaman arsip bersumber terverifikasi di bawah ini: mencakup enam puak, marga, adat, lagu, sejarah, ulos, kuliner, wisata, tokoh, rumah adat, dan glosarium.'}
-        </p>
-
-        {/* 6 Puak Cards */}
-        <section aria-labelledby="heading-puak" className="archive-section">
-          <div className="archive-section-head">
-            <h2 id="heading-puak" className="archive-section-title">
-              Enam Puak Batak
-            </h2>
-            <Link href="/puak" className="archive-section-more">
-              Lihat semua profil puak →
-            </Link>
-          </div>
-          <div className="archive-grid">
-            {bundle.puak.map((p) => (
-              <article key={p.slug} className="archive-card">
-                <div className="archive-card-eyebrow">
-                  {p.kinshipSystem} · {p.scriptLabel}
-                </div>
-                <h3 className="archive-card-title">
-                  <Link href={`/puak/${p.slug}`}>Puak {p.name}</Link>
-                </h3>
-                <p className="archive-card-desc">{p.summary}</p>
-                <div className="archive-card-actions">
-                  <button
-                    type="button"
-                    className="archive-btn"
-                    onClick={() => {
-                      selectPuak(p.slug);
-                      if (mode !== 'list') window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                  >
-                    Fokus di Peta
-                  </button>
-                  <Link href={`/puak/${p.slug}`} className="archive-btn">
-                    Profil Lengkap
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {/* Daftar Hotspot Terverifikasi */}
-        <section aria-labelledby="heading-places" className="archive-section">
-          <div className="archive-section-head">
-            <h2 id="heading-places" className="archive-section-title">
-              {locale === 'en'
-                ? `Geographic Hotspots (${bundle.places.length} Verified Sites)`
-                : `Hotspot Geografis (${bundle.places.length} Titik Lintas 6 Puak)`}
-            </h2>
-          </div>
-          <div className="archive-grid">
-            {bundle.places.map((pl) => {
-              const puakNames = pl.puakSlugs
-                .map((slug) => bundle.puak.find((p) => p.slug === slug)?.name ?? slug)
-                .join(', ');
-              return (
-                <article key={pl.slug} className="archive-card">
-                  <div className="archive-card-eyebrow">
-                    {pl.isCrossPuak ? 'Lintas Puak' : `Puak ${puakNames}`}
-                    {pl.elevationM ? ` · ${pl.elevationM} m mdpl` : ''}
-                  </div>
-                  <h3 className="archive-card-title">
-                    <Link href={`/places/${pl.slug}`}>{pl.name}</Link>
-                  </h3>
-                  <p className="archive-card-desc">{pl.description}</p>
-                  <div className="archive-card-actions">
-                    <button
-                      type="button"
-                      className="archive-btn archive-btn--primary"
-                      onClick={() => {
-                        selectPlace(pl.slug);
-                        if (mode !== 'list') window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                    >
-                      Buka Panel Lokasi
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Tautan Cepat Direktori Konten */}
-        <section aria-labelledby="heading-archive-links">
-          <div className="archive-section-head">
-            <h2 id="heading-archive-links" className="archive-section-title">
-              {locale === 'en' ? 'Archive Directory & Tools' : 'Indeks Arsip & Fitur Budaya'}
-            </h2>
-          </div>
-          <div className="archive-pill-list">
-            <Link href="/clans" className="archive-pill-link">
-              {locale === 'en' ? `Clans (${bundle.clans.length})` : `Direktori ${bundle.clans.length} Marga`}
-            </Link>
-            <Link href="/customs" className="archive-pill-link">
-              {locale === 'en' ? `Customs (${bundle.customs.length})` : `Adat & Kekerabatan (${bundle.customs.length})`}
-            </Link>
-            <Link href="/songs" className="archive-pill-link">
-              {locale === 'en' ? `Songs (${bundle.songs.length})` : `Lagu & Musik (${bundle.songs.length})`}
-            </Link>
-            <Link href="/history" className="archive-pill-link">
-              {locale === 'en'
-                ? `History (${bundle.historyEvents.length})`
-                : `Sejarah & Linimasa (${bundle.historyEvents.length})`}
-            </Link>
-            <Link href="/ulos" className="archive-pill-link">
-              {locale === 'en' ? `Ulos & Textiles (${bundle.ulos.length})` : `Ulos & Tenun (${bundle.ulos.length})`}
-            </Link>
-            <Link href="/dishes" className="archive-pill-link">
-              {locale === 'en' ? `Cuisine (${bundle.dishes.length})` : `Kuliner Khas (${bundle.dishes.length})`}
-            </Link>
-            <Link href="/tourism" className="archive-pill-link">
-              {locale === 'en'
-                ? `Tourism Routes (${bundle.tourismRoutes.length})`
-                : `Wisata & Rute (${bundle.tourismRoutes.length})`}
-            </Link>
-            <Link href="/figures" className="archive-pill-link">
-              {locale === 'en'
-                ? `Historical Figures (${bundle.figures.length})`
-                : `Tokoh Penting (${bundle.figures.length})`}
-            </Link>
-            <Link href="/houses" className="archive-pill-link">
-              {locale === 'en'
-                ? `Traditional Houses (${bundle.houses.length})`
-                : `Rumah Adat (${bundle.houses.length})`}
-            </Link>
-            <Link href="/glossary" className="archive-pill-link">
-              {locale === 'en'
-                ? `Glossary (${bundle.glossaryTerms.length})`
-                : `Glosarium Adat (${bundle.glossaryTerms.length})`}
-            </Link>
-            <Link href="/script" className="archive-pill-link">
-              {locale === 'en' ? 'Surat Batak Converter' : 'Konverter Surat Batak'}
-            </Link>
-            <Link href="/kinship" className="archive-pill-link">
-              {locale === 'en' ? 'Clan Kinship Checker' : 'Cek Kekerabatan Marga'}
-            </Link>
-            <Link href="/quiz" className="archive-pill-link">
-              {locale === 'en' ? `Cultural Quiz (${bundle.quizQuestions.length})` : `Kuis Budaya (${bundle.quizQuestions.length})`}
-            </Link>
-            <Link href="/gallery" className="archive-pill-link">
-              {locale === 'en'
-                ? `Media Gallery (${bundle.mediaGallery.length})`
-                : `Galeri Berlisensi (${bundle.mediaGallery.length})`}
-            </Link>
-          </div>
-        </section>
-      </main>
+      {/* Mode Daftar Aksesibel Setara (F-11): hanya dirender saat user memilih mode Daftar */}
+      {mode === 'list' && (
+        <BatakArchiveDirectory
+          bundleId={bundleId}
+          bundleEn={bundleEn}
+          onFocusPuak={(slug) => {
+            selectPuak(slug);
+            setMode('3d');
+          }}
+          onFocusPlace={(slug) => {
+            selectPlace(slug);
+            setMode('3d');
+          }}
+        />
+      )}
 
       <SearchModal bundle={bundle} />
       <CorrectionModal />

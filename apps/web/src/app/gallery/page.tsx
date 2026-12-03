@@ -34,24 +34,53 @@ export default async function GalleryPage({
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: '18px' }}>
           {bundle.mediaGallery.map((m) => (
             <article key={m.id} className="card-surface" style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-              <div
-                role="img"
-                aria-label={m.altText}
-                style={{
-                  height: '150px',
-                  background: `linear-gradient(135deg, ${m.accentPalette[0]} 0%, ${m.accentPalette[1]} 55%, ${m.accentPalette[2]} 100%)`,
-                  padding: '16px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  color: '#FFFDF8',
-                }}
-              >
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                  {m.mediaType === 'audio' ? 'Audio Study · EBT' : 'Visual Heritage'} · Puak {m.puakSlug}
-                </span>
-                <strong style={{ fontSize: '1.05rem', lineHeight: 1.3 }}>{m.title}</strong>
-              </div>
+              {m.imageUrl ? (
+                <div style={{ position: 'relative', height: '190px', overflow: 'hidden', background: 'var(--color-surface-subtle)' }}>
+                  <img
+                    src={m.imageUrl}
+                    alt={m.altText}
+                    loading="lazy"
+                    decoding="async"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  />
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      background: 'linear-gradient(to top, rgba(20, 18, 16, 0.78) 0%, rgba(20, 18, 16, 0.1) 60%)',
+                      padding: '14px 16px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'flex-end',
+                      color: '#FFFDF8',
+                    }}
+                  >
+                    <span style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', opacity: 0.92 }}>
+                      {m.mediaType === 'audio' ? 'Audio Study · EBT' : 'Visual Heritage'} · Puak {m.puakSlug}
+                    </span>
+                    <strong style={{ fontSize: '1.02rem', lineHeight: 1.3 }}>{m.title}</strong>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  role="img"
+                  aria-label={m.altText}
+                  style={{
+                    height: '150px',
+                    background: `linear-gradient(135deg, ${m.accentPalette[0]} 0%, ${m.accentPalette[1]} 55%, ${m.accentPalette[2]} 100%)`,
+                    padding: '16px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    color: '#FFFDF8',
+                  }}
+                >
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                    {m.mediaType === 'audio' ? 'Audio Study · EBT' : 'Visual Heritage'} · Puak {m.puakSlug}
+                  </span>
+                  <strong style={{ fontSize: '1.05rem', lineHeight: 1.3 }}>{m.title}</strong>
+                </div>
+              )}
 
               <div style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '10px', flex: 1 }}>
                 <p style={{ margin: 0, fontSize: '0.9rem' }}>{m.caption}</p>

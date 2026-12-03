@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getServerSeedBundle } from '@/lib/data';
 import { SiteHeader } from '@/components/SiteHeader';
+import { CulturalImage } from '@/components/CulturalImage';
 
 export async function generateMetadata({
   params,
@@ -38,13 +39,24 @@ export default async function DishDetailPage({
             ← {lang === 'en' ? 'All Cuisine' : 'Daftar Kuliner'}
           </Link>
           {item.placeSlugs[0] && (
-            <Link href={`/?place=${item.placeSlugs[0]}&tab=dish`} className="btn-primary">
+            <Link href={`/peta?place=${item.placeSlugs[0]}&tab=dish`} className="btn-primary">
               {lang === 'en' ? 'Open on 3D Map' : 'Lihat di Peta 3D'}
             </Link>
           )}
         </div>
 
         <article className="card-surface" style={{ padding: '28px' }}>
+          {item.imageUrl && (
+            <CulturalImage
+              src={item.imageUrl}
+              alt={item.imageAlt ?? item.title}
+              credit={item.imageCredit}
+              license={item.imageLicense}
+              objectPosition={item.imageObjectPosition}
+              objectFit={item.imageObjectFit}
+              variant="hero"
+            />
+          )}
           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', fontSize: '0.85rem', fontWeight: 700 }}>
             <span style={{ color: 'var(--color-accent-secondary)' }}>Puak {item.puakSlug}</span>
             <span style={{ color: item.dietaryStatus === 'non_halal' ? 'var(--color-status-warning)' : 'var(--color-status-success)' }}>

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { getServerSeedBundle } from '@/lib/data';
 import { SiteHeader } from '@/components/SiteHeader';
+import { CulturalImage } from '@/components/CulturalImage';
 
 export const metadata: Metadata = {
   title: 'Tokoh Sejarah & Budaya Tanah Batak',
@@ -31,22 +32,37 @@ export default async function FiguresListPage({
         </p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '16px' }}>
           {bundle.figures.map((f) => (
-            <article key={f.slug} className="card-surface" style={{ padding: '20px' }}>
-              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-accent-secondary)' }}>
-                Puak {f.puakSlug} {f.lifespan ? `· ${f.lifespan}` : ''}
-              </div>
-              <h2 style={{ margin: '6px 0 4px', fontSize: '1.15rem' }}>
-                <Link href={`/figures/${f.slug}`} style={{ color: 'var(--color-text-primary)' }}>
-                  {f.name}
+            <article
+              key={f.slug}
+              className="card-surface"
+              style={{ padding: f.imageUrl ? 0 : '20px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
+            >
+              {f.imageUrl && (
+                <CulturalImage
+                  src={f.imageUrl}
+                  alt={f.imageAlt ?? f.name}
+                  objectPosition={f.imageObjectPosition}
+                  objectFit={f.imageObjectFit}
+                  variant="card"
+                />
+              )}
+              <div style={f.imageUrl ? { padding: '18px 20px 20px', display: 'flex', flexDirection: 'column', flex: 1 } : { display: 'flex', flexDirection: 'column', flex: 1 }}>
+                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-accent-secondary)' }}>
+                  Puak {f.puakSlug} {f.lifespan ? `· ${f.lifespan}` : ''}
+                </div>
+                <h2 style={{ margin: '6px 0 4px', fontSize: '1.15rem' }}>
+                  <Link href={`/figures/${f.slug}`} style={{ color: 'var(--color-text-primary)' }}>
+                    {f.name}
+                  </Link>
+                </h2>
+                <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: '8px' }}>
+                  {f.roleLabel}
+                </div>
+                <p style={{ margin: '0 0 12px', fontSize: '0.9rem', flex: 1 }}>{f.biography}</p>
+                <Link href={`/figures/${f.slug}`} style={{ fontWeight: 700, fontSize: '0.85rem', marginTop: 'auto' }}>
+                  {lang === 'en' ? 'Read Biography →' : 'Baca Biografi Ringkas →'}
                 </Link>
-              </h2>
-              <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: '8px' }}>
-                {f.roleLabel}
               </div>
-              <p style={{ margin: '0 0 12px', fontSize: '0.9rem' }}>{f.biography}</p>
-              <Link href={`/figures/${f.slug}`} style={{ fontWeight: 700, fontSize: '0.85rem' }}>
-                {lang === 'en' ? 'Read Biography →' : 'Baca Biografi Ringkas →'}
-              </Link>
             </article>
           ))}
         </div>

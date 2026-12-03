@@ -2,7 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { ContentEntityType, DishDietaryStatus, SupportedLocale } from '@tanah-batak/shared';
 
-export interface PuakDTO {
+export interface WithImageMeta {
+  imageUrl?: string;
+  imageAlt?: string;
+  imageCredit?: string;
+  imageLicense?: string;
+  imageObjectPosition?: string;
+  imageObjectFit?: 'cover' | 'contain';
+}
+
+export interface PuakDTO extends WithImageMeta {
   id: string;
   slug: string;
   name: string;
@@ -17,7 +26,7 @@ export interface PuakDTO {
   mvpReady: boolean;
 }
 
-export interface PlaceDTO {
+export interface PlaceDTO extends WithImageMeta {
   id: string;
   slug: string;
   name: string;
@@ -32,7 +41,7 @@ export interface PlaceDTO {
   contentCount: number;
 }
 
-export interface ClanDTO {
+export interface ClanDTO extends WithImageMeta {
   slug: string;
   name: string;
   aliases: string[];
@@ -42,7 +51,7 @@ export interface ClanDTO {
   story: string;
 }
 
-export interface CustomDTO {
+export interface CustomDTO extends WithImageMeta {
   slug: string;
   puakSlug: string;
   category: string;
@@ -52,7 +61,7 @@ export interface CustomDTO {
   body: string;
 }
 
-export interface SongDTO {
+export interface SongDTO extends WithImageMeta {
   slug: string;
   title: string;
   puakSlug: string;
@@ -65,7 +74,7 @@ export interface SongDTO {
   desc: string;
 }
 
-export interface HistoryEventDTO {
+export interface HistoryEventDTO extends WithImageMeta {
   slug: string;
   puakSlug: string;
   placeSlugs: string[];
@@ -77,7 +86,7 @@ export interface HistoryEventDTO {
   body: string;
 }
 
-export interface UlosDTO {
+export interface UlosDTO extends WithImageMeta {
   slug: string;
   puakSlug: string;
   localTerm: string;
@@ -88,7 +97,7 @@ export interface UlosDTO {
   ceremonialUse: string;
 }
 
-export interface DishDTO {
+export interface DishDTO extends WithImageMeta {
   slug: string;
   puakSlug: string;
   dietaryStatus: DishDietaryStatus;
@@ -98,7 +107,7 @@ export interface DishDTO {
   body: string;
 }
 
-export interface TourismRouteDTO {
+export interface TourismRouteDTO extends WithImageMeta {
   slug: string;
   puakSlug: string;
   placeSlugs: string[];
@@ -110,7 +119,7 @@ export interface TourismRouteDTO {
   stops: string[];
 }
 
-export interface FigureDTO {
+export interface FigureDTO extends WithImageMeta {
   slug: string;
   puakSlug: string;
   placeSlugs: string[];
@@ -120,7 +129,7 @@ export interface FigureDTO {
   biography: string;
 }
 
-export interface HouseDTO {
+export interface HouseDTO extends WithImageMeta {
   slug: string;
   puakSlug: string;
   placeSlugs: string[];
@@ -182,6 +191,7 @@ export interface MediaGalleryDTO {
   altText: string;
   caption: string;
   accentPalette: string[];
+  imageUrl?: string;
 }
 
 export interface SourceDTO {
@@ -219,6 +229,18 @@ function pickLoc(val: { id: string; en?: string } | string | undefined, lang: Su
   return val.id;
 }
 
+function pickImageMeta(rawImage: any, lang: SupportedLocale): WithImageMeta {
+  if (!rawImage || typeof rawImage.url !== 'string') return {};
+  return {
+    imageUrl: rawImage.url,
+    imageAlt: pickLoc(rawImage.alt, lang),
+    imageCredit: rawImage.credit,
+    imageLicense: rawImage.license,
+    imageObjectPosition: rawImage.objectPosition,
+    imageObjectFit: rawImage.objectFit,
+  };
+}
+
 export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
   const candidates = [
     path.resolve(process.cwd(), 'infra/seed/mvp-seed.json'),
@@ -247,6 +269,7 @@ export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
     colorDarkHex: p.colorDarkHex,
     center: p.center,
     mvpReady: Boolean(p.mvpReady),
+    ...pickImageMeta(p.image, lang),
   }));
 
   const rawUlos: any[] = fase2.ulos ?? [];
@@ -280,6 +303,33 @@ export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
       description: pickLoc(pl.description, lang),
       contentTypes: [...types],
       contentCount: types.size,
+      ...pickImageMeta(pl.image, lang),
+    };
+  });
+
+  const placeBySlug = new Map(places.map((pl) => [pl.slug, pl]));
+
+  const clans: ClanDTO[] = raw.clans.map((c: any) => {
+    const origin = placeBySlug.get(c.originPlace);
+    const explicitMeta = pickImageMeta(c.image, lang);
+    const derivedMeta: WithImageMeta =
+      !explicitMeta.imageUrl && origin?.imageUrl
+        ? {
+            imageUrl: origin.imageUrl,
+            imageAlt: origin.imageAlt ?? origin.name,
+            imageCredit: origin.imageCredit,
+            imageLicense: origin.imageLicense,
+          }
+        : explicitMeta;
+    return {
+      slug: c.slug,
+      name: c.name,
+      aliases: c.aliases ?? [],
+      puakSlugs: c.puakSlugs ?? [],
+      originPlace: c.originPlace,
+      parentSlug: c.parentSlug ?? null,
+      story: c.story,
+      ...derivedMeta,
     };
   });
 
@@ -291,6 +341,21 @@ export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
     placeSlugs: cu.placeSlugs,
     title: pickLoc(cu.title, lang),
     body: pickLoc(cu.body, lang),
+    ...pickImageMeta(cu.image, lang),
+  }));
+
+  const songs: SongDTO[] = raw.songs.map((s: any) => ({
+    slug: s.slug,
+    title: s.title,
+    puakSlug: s.puakSlug,
+    composer: s.composer,
+    composerDeathYear: s.composerDeathYear,
+    year: s.year,
+    copyrightStatus: s.copyrightStatus,
+    officialUrl: s.officialUrl,
+    placeSlugs: s.placeSlugs ?? [],
+    desc: s.desc,
+    ...pickImageMeta(s.image, lang),
   }));
 
   const historyEvents: HistoryEventDTO[] = raw.historyEvents.map((h: any) => ({
@@ -303,6 +368,7 @@ export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
     eraLabel: h.eraLabel ? pickLoc(h.eraLabel, lang) : undefined,
     title: pickLoc(h.title, lang),
     body: pickLoc(h.body, lang),
+    ...pickImageMeta(h.image, lang),
   }));
 
   const ulos: UlosDTO[] = rawUlos.map((u) => ({
@@ -314,6 +380,7 @@ export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
     motif: pickLoc(u.motif, lang),
     meaning: pickLoc(u.meaning, lang),
     ceremonialUse: pickLoc(u.ceremonialUse, lang),
+    ...pickImageMeta(u.image, lang),
   }));
 
   const dishes: DishDTO[] = rawDishes.map((d) => ({
@@ -324,6 +391,7 @@ export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
     title: pickLoc(d.title, lang),
     ingredients: pickLoc(d.ingredients, lang),
     body: pickLoc(d.body, lang),
+    ...pickImageMeta(d.image, lang),
   }));
 
   const tourismRoutes: TourismRouteDTO[] = rawTourism.map((t) => ({
@@ -336,6 +404,7 @@ export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
     tips: pickLoc(t.tips, lang),
     body: pickLoc(t.body, lang),
     stops: t.stops ?? [],
+    ...pickImageMeta(t.image, lang),
   }));
 
   const figures: FigureDTO[] = rawFigures.map((f) => ({
@@ -346,6 +415,7 @@ export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
     lifespan: f.lifespan,
     roleLabel: pickLoc(f.roleLabel, lang),
     biography: pickLoc(f.biography, lang),
+    ...pickImageMeta(f.image, lang),
   }));
 
   const houses: HouseDTO[] = rawHouses.map((h) => ({
@@ -356,6 +426,7 @@ export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
     architectureStyle: h.architectureStyle,
     description: pickLoc(h.description, lang),
     parts: h.parts ?? [],
+    ...pickImageMeta(h.image, lang),
   }));
 
   const glossaryTerms: GlossaryTermDTO[] = rawGlossary.map((g) => ({
@@ -372,9 +443,9 @@ export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
     sources: raw.sources,
     puak,
     places,
-    clans: raw.clans,
+    clans,
     customs,
-    songs: raw.songs,
+    songs,
     historyEvents,
     ulos,
     dishes,
@@ -428,6 +499,7 @@ export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
       altText: pickLoc(m.altText, lang),
       caption: pickLoc(m.caption, lang),
       accentPalette: m.accentPalette ?? ['#9E2A22', '#C98D32', '#1B1615'],
+      imageUrl: m.imageUrl,
     })),
   };
 }

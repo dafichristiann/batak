@@ -6,25 +6,55 @@ import {
   getWaterNormalMap,
   getWoodTextures,
 } from './toba-textures';
+import {
+  DEM_GRID_BOUNDS,
+  SDF_GRID_BOUNDS,
+  SIDIHONI_LAKE_RING,
+  TOBA_DEM_METERS,
+  TOBA_LAKE_SDF,
+} from './toba-geodata';
 
-// Batas geografis wilayah geologi Cekungan Danau Toba -> Lembah Silindung & Pesisir Barus
+// Skala seragam 1:1 penuh (~70 unit/derajat di sumbu E-W dan N-S) mencakup seluruh 6 Puak Tanah Batak tanpa pemadatan (Karo s.d. Mandailing)
+const CENTER_LAT_DEG = 1.92;
+const COS_CENTER_LAT = Math.cos((CENTER_LAT_DEG * Math.PI) / 180);
+const CORE_MIN_LNG = 98.20;
+const CORE_MAX_LNG = 99.78;
+const CORE_MIN_LAT = 0.54;
+const CORE_MAX_LAT = 3.30;
+const CORE_DLNG = CORE_MAX_LNG - CORE_MIN_LNG; // 1.58 deg
+const CORE_DLAT = CORE_MAX_LAT - CORE_MIN_LAT; // 2.76 deg
+const CORE_WORLD_W = 110.6;
+// 110.6 / (1.58 * cos(1.92 deg)) * 2.76 = 193.317 -> rasio 1:1 sejati dari Berastagi s.d. Huta Godang
+const CORE_WORLD_D = (CORE_DLAT / (CORE_DLNG * COS_CENTER_LAT)) * CORE_WORLD_W;
+
 export const TOBA_BOUNDS = {
-  minLng: 98.36,
-  maxLng: 99.22,
-  minLat: 1.94,
-  maxLat: 2.86,
-  centerLng: 98.82,
-  centerLat: 2.46,
-  worldWidth: 48,
-  worldDepth: 56,
+  minLng: CORE_MIN_LNG,
+  maxLng: CORE_MAX_LNG,
+  minLat: CORE_MIN_LAT,
+  maxLat: CORE_MAX_LAT,
+  centerLng: 98.99,
+  centerLat: CENTER_LAT_DEG,
+  worldWidth: CORE_WORLD_W,
+  worldDepth: CORE_WORLD_D,
 };
+
+export const DIORAMA_BOUNDS = {
+  worldWidth: 112,
+  worldDepth: 196,
+};
+
+export interface TerrainCollider {
+  x: number;
+  z: number;
+  radius: number;
+}
 
 export const WATER_LEVEL_M = 905;
 const ELEV_SCALE = 0.0058;
 
-// Lokasi landmark utama agar hutan, batu alam, & satwa tidak menabrak bangunan
+// Lokasi seluruh 23 landmark lintas 6 Puak agar hutan, batu alam, & satwa tidak menabrak bangunan
 export const LANDMARK_COORDS: ReadonlyArray<[number, number]> = [
-  [98.92, 2.545], // danau-toba (perairan terbuka timur Danau Toba)
+  [98.92, 2.545], // danau-toba
   [98.79, 2.6074], // pulau-samosir
   [98.65, 2.6], // pusuk-buhit
   [98.6959, 2.6074], // pangururan
@@ -36,25 +66,112 @@ export const LANDMARK_COORDS: ReadonlyArray<[number, number]> = [
   [98.9688, 2.0167], // tarutung
   [98.9239, 2.3553], // muara
   [98.3994, 2.0124], // barus
+  [98.508, 3.192], // berastagi (Karo)
+  [98.481, 3.1536], // desa-lingga (Karo)
+  [98.532, 2.968], // desa-dokan (Karo)
+  [98.685, 2.905], // pematang-purba (Simalungun)
+  [98.85, 2.9667], // pematang-raya (Simalungun)
+  [98.9167, 2.8667], // sidamanik (Simalungun)
+  [98.316, 2.7495], // sidikalang (Pakpak)
+  [98.327, 2.559], // salak-pakpak (Pakpak)
+  [99.2725, 1.3775], // padangsidimpuan (Angkola)
+  [99.558, 0.855], // panyabungan (Mandailing)
+  [99.648, 0.654], // huta-godang (Mandailing)
 ];
 
+const HALF_CORE_W = CORE_WORLD_W * 0.5;
+const HALF_CORE_D = CORE_WORLD_D * 0.5;
+const UNITS_PER_DEG_LNG = CORE_WORLD_W / CORE_DLNG;
+const UNITS_PER_DEG_LAT = CORE_WORLD_D / CORE_DLAT;
+
 /**
- * Mengonversi koordinat WGS84 (lng, lat) menjadi posisi dunia 3D Three.js [x, z].
- * Utara mengarah ke -Z, Timur mengarah ke +X agar orientasi kompas akurat secara geografis.
+ * Proyeksi 1:1 sejati koordinat WGS84 (lng, lat) ke ruang dunia 3D Three.js [x, z]
+ * pada skala metrik seragam (~70 unit/deg) mencakup seluruh 6 Puak Tanah Batak dari Karo ke Mandailing.
  */
 export function lngLatToWorld(lng: number, lat: number): { x: number; z: number } {
-  const nx = (lng - TOBA_BOUNDS.minLng) / (TOBA_BOUNDS.maxLng - TOBA_BOUNDS.minLng);
-  const nz = (lat - TOBA_BOUNDS.minLat) / (TOBA_BOUNDS.maxLat - TOBA_BOUNDS.minLat);
-  const clampedX = Math.max(0.03, Math.min(0.97, nx));
-  const clampedZ = Math.max(0.03, Math.min(0.97, nz));
-  return {
-    x: (clampedX - 0.5) * TOBA_BOUNDS.worldWidth,
-    z: (0.5 - clampedZ) * TOBA_BOUNDS.worldDepth,
-  };
+  const x = ((lng - CORE_MIN_LNG) / CORE_DLNG - 0.5) * CORE_WORLD_W;
+  const z = (0.5 - (lat - CORE_MIN_LAT) / CORE_DLAT) * CORE_WORLD_D;
+  return { x, z };
+}
+
+/**
+ * Invers presisi dari koordinat dunia 3D [x, z] kembali ke WGS84 (lng, lat).
+ */
+export function worldToLngLat(x: number, z: number): { lng: number; lat: number } {
+  const lng = CORE_MIN_LNG + (x / CORE_WORLD_W + 0.5) * CORE_DLNG;
+  const lat = CORE_MIN_LAT + (0.5 - z / CORE_WORLD_D) * CORE_DLAT;
+  return { lng, lat };
+}
+
+/**
+ * Mengidentifikasi perairan laut asli (Samudra Hindia di pesisir barat Barus–Sibolga–Natal
+ * dan Selat Malaka di sudut timur laut Serdang/Asahan) berdasarkan data DEM nyata.
+ */
+export function isCoastalOcean(lng: number, lat: number, rawDemMeters: number): boolean {
+  if (rawDemMeters > 2.5) return false;
+  if (lng < 99.32 && lat < 2.32) return true;
+  if (lng > 99.18 && lat > 2.95) return true;
+  return false;
 }
 
 export function worldToHeightY(elevMeters: number): number {
-  return (elevMeters - WATER_LEVEL_M) * ELEV_SCALE;
+  if (elevMeters >= 880) {
+    return (elevMeters - WATER_LEVEL_M) * ELEV_SCALE;
+  }
+  if (elevMeters <= 0) {
+    return -1.56 + Math.max(-0.18, elevMeters * 0.01);
+  }
+  // Transisi lembut lereng barat Barus (0..880 m) -> (-1.56..-0.145) agar pantai ~12m berada jelas di atas laut (-1.55)
+  const frac = Math.pow(elevMeters / 880, 0.55);
+  return -1.56 + frac * 1.415;
+}
+
+export function sampleLakeSdfDeg(lng: number, lat: number): number {
+  if (
+    lng < SDF_GRID_BOUNDS.minLng ||
+    lng > SDF_GRID_BOUNDS.maxLng ||
+    lat < SDF_GRID_BOUNDS.minLat ||
+    lat > SDF_GRID_BOUNDS.maxLat
+  ) {
+    return 0.1;
+  }
+  const fx = ((lng - SDF_GRID_BOUNDS.minLng) / (SDF_GRID_BOUNDS.maxLng - SDF_GRID_BOUNDS.minLng)) * (SDF_GRID_BOUNDS.width - 1);
+  const fy = ((lat - SDF_GRID_BOUNDS.minLat) / (SDF_GRID_BOUNDS.maxLat - SDF_GRID_BOUNDS.minLat)) * (SDF_GRID_BOUNDS.height - 1);
+  const x0 = Math.floor(fx);
+  const y0 = Math.floor(fy);
+  const x1 = Math.min(SDF_GRID_BOUNDS.width - 1, x0 + 1);
+  const y1 = Math.min(SDF_GRID_BOUNDS.height - 1, y0 + 1);
+  const tx = fx - x0;
+  const ty = fy - y0;
+  const w = SDF_GRID_BOUNDS.width;
+  const v00 = TOBA_LAKE_SDF[y0 * w + x0];
+  const v10 = TOBA_LAKE_SDF[y0 * w + x1];
+  const v01 = TOBA_LAKE_SDF[y1 * w + x0];
+  const v11 = TOBA_LAKE_SDF[y1 * w + x1];
+  const top = v00 * (1 - tx) + v10 * tx;
+  const bot = v01 * (1 - tx) + v11 * tx;
+  return (top * (1 - ty) + bot * ty) / 10000;
+}
+
+function sampleDemMeters(lng: number, lat: number): number {
+  const cLng = Math.max(DEM_GRID_BOUNDS.minLng, Math.min(DEM_GRID_BOUNDS.maxLng, lng));
+  const cLat = Math.max(DEM_GRID_BOUNDS.minLat, Math.min(DEM_GRID_BOUNDS.maxLat, lat));
+  const fx = ((cLng - DEM_GRID_BOUNDS.minLng) / (DEM_GRID_BOUNDS.maxLng - DEM_GRID_BOUNDS.minLng)) * (DEM_GRID_BOUNDS.width - 1);
+  const fy = ((cLat - DEM_GRID_BOUNDS.minLat) / (DEM_GRID_BOUNDS.maxLat - DEM_GRID_BOUNDS.minLat)) * (DEM_GRID_BOUNDS.height - 1);
+  const x0 = Math.floor(fx);
+  const y0 = Math.floor(fy);
+  const x1 = Math.min(DEM_GRID_BOUNDS.width - 1, x0 + 1);
+  const y1 = Math.min(DEM_GRID_BOUNDS.height - 1, y0 + 1);
+  const tx = fx - x0;
+  const ty = fy - y0;
+  const w = DEM_GRID_BOUNDS.width;
+  const v00 = TOBA_DEM_METERS[y0 * w + x0];
+  const v10 = TOBA_DEM_METERS[y0 * w + x1];
+  const v01 = TOBA_DEM_METERS[y1 * w + x0];
+  const v11 = TOBA_DEM_METERS[y1 * w + x1];
+  const top = v00 * (1 - tx) + v10 * tx;
+  const bot = v01 * (1 - tx) + v11 * tx;
+  return top * (1 - ty) + bot * ty;
 }
 
 function gaussian2D(
@@ -75,21 +192,12 @@ function gaussian2D(
   return Math.exp(-(u * u + v * v));
 }
 
-function fbm(lng: number, lat: number): number {
-  const s1 = Math.sin(lng * 28.0 + lat * 19.0) * Math.cos(lat * 31.0 - lng * 14.0);
-  const s2 = Math.sin(lng * 57.0 - lat * 43.0) * 0.5;
-  const s3 = Math.cos(lng * 104.0 + lat * 89.0) * 0.25;
-  const s4 = Math.sin(lng * 188.0 - lat * 165.0) * 0.125;
-  return (s1 + s2 + s3 + s4) / 1.875;
-}
-
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
 }
 
-// Teras datar alami di bawah masing-masing landmark agar bangunan menapak rata 100%
-// (nol tepi mengambang dan nol lereng menembus halaman)
+// Teras kompak di bawah pondasi landmark agar bangunan menapak 100% rata tanpa merusak garis pantai 1:1
 const LANDMARK_TERRACES: ReadonlyArray<{
   lng: number;
   lat: number;
@@ -97,119 +205,81 @@ const LANDMARK_TERRACES: ReadonlyArray<{
   innerR: number;
   outerR: number;
 }> = [
-  { lng: 98.79, lat: 2.6074, targetElev: 1145, innerR: 0.024, outerR: 0.042 }, // pulau-samosir
-  { lng: 98.65, lat: 2.6, targetElev: 1935, innerR: 0.017, outerR: 0.038 }, // pusuk-buhit (puncak rata altar)
-  { lng: 98.6959, lat: 2.6074, targetElev: 878, innerR: 0.012, outerR: 0.022 }, // pangururan (saluran air kanal Tano Ponggol)
-  { lng: 98.732, lat: 2.6074, targetElev: 985, innerR: 0.014, outerR: 0.023 }, // tepian kota Pangururan (teras rata balai & alun-alun)
-  { lng: 98.862, lat: 2.62, targetElev: 924, innerR: 0.026, outerR: 0.045 }, // tomok (teras penuh agar enclosure tidak terpotong lereng)
-  { lng: 98.831, lat: 2.6795, targetElev: 932, innerR: 0.025, outerR: 0.043 }, // ambarita
-  { lng: 98.8192, lat: 2.3211, targetElev: 965, innerR: 0.025, outerR: 0.043 }, // bakara
-  { lng: 99.0653, lat: 2.3356, targetElev: 934, innerR: 0.017, outerR: 0.036 }, // balige
-  { lng: 99.1267, lat: 2.3543, targetElev: 1005, innerR: 0.016, outerR: 0.032 }, // laguboti
-  { lng: 98.9239, lat: 2.3553, targetElev: 922, innerR: 0.022, outerR: 0.038 }, // muara
-  { lng: 98.9688, lat: 2.0167, targetElev: 995, innerR: 0.025, outerR: 0.042 }, // tarutung (teras rata Salib Kasih, gereja & kolam air soda)
-  { lng: 98.3994, lat: 2.0124, targetElev: 668, innerR: 0.015, outerR: 0.03 }, // barus
+  { lng: 98.79, lat: 2.6074, targetElev: 1220, innerR: 0.007, outerR: 0.015 }, // pulau-samosir
+  { lng: 98.65, lat: 2.6, targetElev: 1945, innerR: 0.008, outerR: 0.018 }, // pusuk-buhit
+  { lng: 98.671, lat: 2.6074, targetElev: 978, innerR: 0.004, outerR: 0.009 }, // pangkal barat Jembatan Tano Ponggol
+  { lng: 98.725, lat: 2.6074, targetElev: 978, innerR: 0.005, outerR: 0.011 }, // tepian kota Pangururan (pangkal timur Samosir)
+  { lng: 98.862, lat: 2.62, targetElev: 945, innerR: 0.006, outerR: 0.012 }, // tomok
+  { lng: 98.831, lat: 2.6795, targetElev: 924, innerR: 0.004, outerR: 0.008 }, // ambarita
+  { lng: 98.8192, lat: 2.3211, targetElev: 930, innerR: 0.004, outerR: 0.009 }, // bakara
+  { lng: 99.0653, lat: 2.3356, targetElev: 922, innerR: 0.0035, outerR: 0.008 }, // balige
+  { lng: 99.1267, lat: 2.3543, targetElev: 938, innerR: 0.005, outerR: 0.011 }, // laguboti
+  { lng: 98.9239, lat: 2.3553, targetElev: 922, innerR: 0.0035, outerR: 0.008 }, // muara
+  { lng: 98.9688, lat: 2.0167, targetElev: 949, innerR: 0.008, outerR: 0.018 }, // tarutung
+  { lng: 98.3994, lat: 2.0124, targetElev: 18, innerR: 0.006, outerR: 0.014 }, // barus
+  { lng: 98.508, lat: 3.192, targetElev: 1397, innerR: 0.008, outerR: 0.018 }, // berastagi
+  { lng: 98.481, lat: 3.1536, targetElev: 1298, innerR: 0.007, outerR: 0.016 }, // desa-lingga
+  { lng: 98.532, lat: 2.968, targetElev: 1362, innerR: 0.008, outerR: 0.018 }, // desa-dokan
+  { lng: 98.685, lat: 2.905, targetElev: 1359, innerR: 0.008, outerR: 0.018 }, // pematang-purba
+  { lng: 98.85, lat: 2.9667, targetElev: 1003, innerR: 0.008, outerR: 0.018 }, // pematang-raya
+  { lng: 98.9167, lat: 2.8667, targetElev: 852, innerR: 0.008, outerR: 0.018 }, // sidamanik
+  { lng: 98.316, lat: 2.7495, targetElev: 1066, innerR: 0.008, outerR: 0.018 }, // sidikalang
+  { lng: 98.327, lat: 2.559, targetElev: 869, innerR: 0.008, outerR: 0.018 }, // salak-pakpak
+  { lng: 99.2725, lat: 1.3775, targetElev: 307, innerR: 0.014, outerR: 0.032 }, // padangsidimpuan
+  { lng: 99.558, lat: 0.855, targetElev: 216, innerR: 0.014, outerR: 0.032 }, // panyabungan
+  { lng: 99.648, lat: 0.654, targetElev: 719, innerR: 0.014, outerR: 0.032 }, // huta-godang
 ];
 
-function calderaDistanceFactor(lng: number, lat: number): number {
-  const calderaAngle = -0.62;
-  return (
-    Math.pow(((lng - 98.83) * Math.cos(calderaAngle) + (lat - 2.57) * Math.sin(calderaAngle)) / 0.34, 2) +
-    Math.pow((-(lng - 98.83) * Math.sin(calderaAngle) + (lat - 2.57) * Math.cos(calderaAngle)) / 0.17, 2)
-  );
-}
-
 /**
- * Menghitung profil elevasi geologis nyata wilayah Toba (mdpl):
- * - Cekungan kaldera supervulkanik (~905 m permukaan danau, dasar < 720 m)
- * - Kubah kebangkitan (resurgent dome) Pulau Samosir miring ke timur + Danau Sidihoni
- * - Terusan Tano Ponggol pemisah sempit di Pangururan
- * - Kerucut vulkanik Pusuk Buhit (1.972 m) di bibir barat
- * - Lembah Bakara, Dataran Tinggi Balige-Laguboti, Teluk Muara, Lembah Silindung (Tarutung), dan pesisir Barus
+ * Mengambil elevasi geospasial nyata 1:1 seluruh 6 Puak Tanah Batak (Karo, Simalungun, Pakpak,
+ * Toba, Silindung-Barus, Angkola, hingga Mandailing) dari SDF pantai OSM & SRTM DEM nyata (240x360).
  */
 export function sampleTobaElevationMeters(lng: number, lat: number): number {
-  // Dataran dasar Toba Plateau (~1.140 m) dengan relief erosi halus
-  let elev = 1140 + 210 * fbm(lng, lat) * 0.36;
+  const sdfDeg = sampleLakeSdfDeg(lng, lat);
 
-  // Dinding kaldera mengelilingi cekungan Toba (Bukit Barisan rim 1.380–1.650 m)
-  const calderaAngle = -0.62;
-  const calderaDist = calderaDistanceFactor(lng, lat);
-
-  // Tanggul dinding kaldera curam di tepi cekungan
-  const rimRing = Math.exp(-Math.pow(calderaDist - 1.25, 2) / 0.22);
-  elev += 340 * rimRing;
-
-  // Penurunan dasar kaldera supervulkanik (Danau Toba)
-  const mainBasin = gaussian2D(lng, lat, 98.83, 2.58, 0.24, 0.13, calderaAngle);
-  const northBasin = gaussian2D(lng, lat, 98.67, 2.75, 0.14, 0.085, -0.45);
-  const southBasin = gaussian2D(lng, lat, 98.99, 2.43, 0.15, 0.085, -0.5);
-  const lakeDepression = Math.min(1.0, mainBasin * 1.15 + northBasin * 0.9 + southBasin * 0.95);
-  elev -= 520 * Math.pow(lakeDepression, 0.72);
-
-  // Kubah Pulau Samosir (resurgent caldera island di tengah danau, lebih tinggi di barat)
-  const samosirMask = gaussian2D(lng, lat, 98.795, 2.59, 0.095, 0.135, -0.55);
-  if (samosirMask > 0.18) {
-    const westTilt = Math.max(0, Math.min(1, (98.88 - lng) / 0.17));
-    const samosirHeight = (440 + 260 * westTilt) * Math.pow((samosirMask - 0.16) / 0.84, 0.78);
-    elev += samosirHeight;
-    // Depresi lokal Danau Sidihoni di tengah dataran tinggi Samosir (~1.300 m)
-    const sidihoni = gaussian2D(lng, lat, 98.79, 2.59, 0.018, 0.018);
-    elev -= 115 * sidihoni;
+  // 1. Wilayah Perairan Danau Toba + Selat Tano Ponggol–Silimapuluh + Teluk Selatan & Porsea
+  if (sdfDeg <= 0) {
+    const depthRatio = Math.min(1, (-sdfDeg) / 0.048);
+    return WATER_LEVEL_M - 14 - 356 * Math.pow(depthRatio, 0.56);
   }
 
-  // Terusan Tano Ponggol di Pangururan memisahkan Samosir dengan lereng Pusuk Buhit hingga menyambung ke teluk selatan
-  const tanoPonggol = gaussian2D(lng, lat, 98.698, 2.585, 0.025, 0.098, 0.1);
-  elev -= 600 * Math.pow(tanoPonggol, 0.72);
+  // 2. Daratan & Laut Pesisir nyata (berbasis SRTM DEM 240x360 penuh)
+  let elev = sampleDemMeters(lng, lat);
+  if (isCoastalOcean(lng, lat, elev)) {
+    elev = -5;
+  } else {
+    // Pastikan seluruh pesisir danau & pulau tetap jelas di atas permukaan danau (905 m)
+    const nearCoastLowland = (lng < 98.58 && lat < 2.34) || (lng > 99.18 && lat > 2.95) || lat < 2.22;
+    if (!nearCoastLowland && sdfDeg < 0.08) {
+      const shoreLift = WATER_LEVEL_M + 3.5 + Math.min(24, sdfDeg * 1400);
+      if (elev < shoreLift) elev = shoreLift;
+    }
 
-  // Gunung Pusuk Buhit (1.972 m mdpl) tepat di sebelah barat Pangururan
-  const pusukBuhit = gaussian2D(lng, lat, 98.65, 2.6, 0.048, 0.048);
-  elev += 920 * Math.pow(pusukBuhit, 0.85);
+    // Pastikan puncak Pusuk Buhit mencapai ~1.972 mdpl & Danau Sidihoni membentuk cekungan khas
+    const pusukPeak = gaussian2D(lng, lat, 98.65, 2.6, 0.02, 0.02);
+    elev = elev + (1972 - elev) * Math.pow(pusukPeak, 1.35) * 0.88;
 
-  // Lembah Bakara (Baktiraja) membelah dinding kaldera barat daya
-  const bakaraCanyon = gaussian2D(lng, lat, 98.82, 2.32, 0.042, 0.055, 0.35);
-  elev -= 240 * bakaraCanyon;
-
-  // Teluk Muara & Dataran amfiteater terbuka Balige - Laguboti
-  const muaraPromontory = gaussian2D(lng, lat, 98.924, 2.355, 0.035, 0.028);
-  elev += 130 * muaraPromontory;
-  const baligeFlat = gaussian2D(lng, lat, 99.065, 2.318, 0.088, 0.072);
-  elev -= 155 * baligeFlat;
-
-  // Lembah Silindung (Tarutung) di selatan + pematang pengapitnya
-  const silindungValley = gaussian2D(lng, lat, 98.969, 2.017, 0.09, 0.075, -0.2);
-  elev -= 220 * silindungValley;
-  elev += 180 * gaussian2D(lng, lat, 98.81, 2.04, 0.07, 0.11);
-  elev += 190 * gaussian2D(lng, lat, 99.12, 2.02, 0.07, 0.11);
-
-  // Pesisir Barat Barus menurun menuju Samudra Hindia (pantai daratan Barus ~670 m, laut turun ke 570 m)
-  const westCoastDrop = Math.max(0, (98.58 - lng) / 0.22);
-  if (westCoastDrop > 0 && lat < 2.35) {
-    elev -= 520 * Math.pow(westCoastDrop, 1.15);
-  }
-  const oceanShelf = Math.max(0, (98.392 - lng) / 0.045);
-  if (oceanShelf > 0 && lat < 2.28) {
-    elev -= 210 * Math.min(1, oceanShelf);
+    const sidihoniCenter = SIDIHONI_LAKE_RING[0];
+    const sidihoniDip = gaussian2D(lng, lat, sidihoniCenter ? 98.79 : 98.79, 2.59, 0.011, 0.01);
+    elev -= 95 * sidihoniDip;
   }
 
-  // Alur palung sungai dangkal agar sungai Asahan, Silang, Batang Toru, & Sirahar mengalir tepat di lekuk lembah
-  const sigeaonBed = gaussian2D(lng, lat, 98.96, 2.04, 0.015, 0.095, -0.55);
-  elev -= 42 * sigeaonBed;
-  const bakaraBed = gaussian2D(lng, lat, 98.795, 2.285, 0.012, 0.048, -0.55);
-  elev -= 40 * bakaraBed;
-  const asahanBed = gaussian2D(lng, lat, 99.16, 2.435, 0.06, 0.014, 0.35);
-  elev -= 48 * asahanBed;
-
-  // Meratakan teras halus di titik landmark agar seluruh pondasi bangunan menapak presisi di tanah
+  // Meratakan teras landasan bangunan secara lokal hanya pada daratan kering
   for (const pad of LANDMARK_TERRACES) {
     const dist = Math.hypot(lng - pad.lng, lat - pad.lat);
     if (dist < pad.outerR) {
-      const w = 1 - smoothstep(pad.innerR, pad.outerR, dist);
+      const w = (1 - smoothstep(pad.innerR, pad.outerR, dist)) * smoothstep(0.0004, 0.0028, sdfDeg);
       elev = elev * (1 - w) + pad.targetElev * w;
     }
   }
 
-  return Math.max(570, Math.min(1975, elev));
+  return Math.max(-10, Math.min(2480, elev));
 }
+
+void HALF_CORE_W;
+void HALF_CORE_D;
+void UNITS_PER_DEG_LNG;
+void UNITS_PER_DEG_LAT;
 
 const COLOR_STOPS: Array<{ elev: number; hex: string }> = [
   { elev: 820, hex: '#496E70' },
@@ -238,24 +308,29 @@ function elevationAndSlopeToColor(
   isSamosir: boolean,
   isWestCoast: boolean,
 ): THREE.Color {
-  if (isWestCoast && elev < 780) {
-    // Pantai berpasir emas Barus -> dataran hijau lembah Fansur
-    const t = Math.max(0, Math.min(1, (elev - 615) / 165));
-    const coastCol = new THREE.Color('#D4C396').lerp(new THREE.Color('#6F894F'), t);
+  const isCoastBeach = (isWestCoast || (lng > 99.18 && lat > 2.95)) && elev < 28;
+  if (isCoastBeach) {
+    // Pasir pantai pesisir Barus–Sibolga–Natal & pantai timur menuju hutan tropis
+    const t = Math.max(0, Math.min(1, (elev - 2) / 26));
+    const coastCol = new THREE.Color('#D4C396').lerp(new THREE.Color('#6F894F'), Math.pow(t, 0.72));
     if (slope > 2200) {
       coastCol.lerp(new THREE.Color('#7C6D59'), 0.35);
     }
     return coastCol;
   }
 
+  // Lembah dan dataran rendah subur di luar Cekungan Danau Toba (Siantar, Angkola, Mandailing, Pakpak) tetap hijau tropis
+  const sdfDeg = sampleLakeSdfDeg(lng, lat);
+  const effectiveElev = sdfDeg > 0.006 && elev < 912 ? 914 + Math.max(0, elev / 912) * 32 : elev;
+
   const color = new THREE.Color(COLOR_STOPS[0].hex);
-  if (elev > COLOR_STOPS[0].elev) {
+  if (effectiveElev > COLOR_STOPS[0].elev) {
     let matched = false;
     for (let i = 1; i < COLOR_STOPS.length; i++) {
       const prev = COLOR_STOPS[i - 1];
       const curr = COLOR_STOPS[i];
-      if (elev <= curr.elev) {
-        const t = (elev - prev.elev) / (curr.elev - prev.elev);
+      if (effectiveElev <= curr.elev) {
+        const t = (effectiveElev - prev.elev) / (curr.elev - prev.elev);
         color.set(prev.hex).lerp(new THREE.Color(curr.hex), t);
         matched = true;
         break;
@@ -264,38 +339,30 @@ function elevationAndSlopeToColor(
     if (!matched) color.set(COLOR_STOPS[COLOR_STOPS.length - 1].hex);
   }
 
-  // Variasi pola terasering sawah (hauma) di lembah subur Balige-Laguboti, Bakara, Silindung, & tepi Samosir
+  // Variasi pola terasering sawah (hauma) di lembah subur Balige-Laguboti, Bakara, Silindung, Angkola, Mandailing, & Samosir
   const inFertileValley =
     (lng > 98.9 && lng < 99.16 && lat > 2.28 && lat < 2.4 && elev > 908 && elev < 1040) || // Balige-Laguboti-Muara
     (lng > 98.89 && lng < 99.05 && lat > 1.97 && lat < 2.1 && elev < 1060) || // Silindung Tarutung
     (lng > 98.78 && lng < 98.85 && lat > 2.29 && lat < 2.36 && elev > 908 && elev < 1030) || // Bakara
+    (lng > 99.22 && lng < 99.65 && lat > 0.72 && lat < 1.52 && elev > 120 && elev < 550) || // Angkola & Mandailing
     (isSamosir && elev > 908 && elev < 1040);
   if (inFertileValley) {
     const paddyBand = Math.sin((lng * 140 + lat * 90) * Math.PI) * 0.5 + 0.5;
     color.lerp(new THREE.Color('#8BA658'), paddyBand * 0.28);
   }
 
-  // Tebing curam kaldera menampakkan batuan tufa & basal vulkanik hangat
+  // Tebing curam kaldera & lereng gunung api menampakkan batuan tufa & basal vulkanik
   if (elev > WATER_LEVEL_M + 8 && slope > 2400) {
     const cliffFactor = Math.min(0.68, (slope - 2400) / 3800);
     const rockHex = elev > 1350 ? '#6A5B4B' : '#96866A';
     color.lerp(new THREE.Color(rockHex), cliffFactor);
   }
 
-  // Jalur jalan lingkar pantai Samosir & rute pesisir selatan Toba yang lembut
-  const distSamosirTrail = Math.abs(gaussian2D(lng, lat, 98.795, 2.59, 0.095, 0.135, -0.55) - 0.34);
-  if (isSamosir && distSamosirTrail < 0.016 && elev > WATER_LEVEL_M + 6) {
-    color.lerp(new THREE.Color('#BBA983'), 0.38);
-  }
-
   return color;
 }
 
 function sampleWorldY(wx: number, wz: number): number {
-  const nx = wx / TOBA_BOUNDS.worldWidth + 0.5;
-  const nz = 0.5 - wz / TOBA_BOUNDS.worldDepth;
-  const lng = TOBA_BOUNDS.minLng + nx * (TOBA_BOUNDS.maxLng - TOBA_BOUNDS.minLng);
-  const lat = TOBA_BOUNDS.minLat + nz * (TOBA_BOUNDS.maxLat - TOBA_BOUNDS.minLat);
+  const { lng, lat } = worldToLngLat(wx, wz);
   return Math.max(-1.53, worldToHeightY(sampleTobaElevationMeters(lng, lat)));
 }
 
@@ -374,12 +441,14 @@ function seedRand(i: number, salt: number): number {
 export function buildTobaDioramaGroup(): {
   group: THREE.Group;
   waterMesh: THREE.Mesh;
+  colliders: TerrainCollider[];
 } {
   const group = new THREE.Group();
-  const segX = 220;
-  const segZ = 256;
-  const w = TOBA_BOUNDS.worldWidth;
-  const d = TOBA_BOUNDS.worldDepth;
+  const colliders: TerrainCollider[] = [];
+  const segX = 320;
+  const segZ = 440;
+  const w = DIORAMA_BOUNDS.worldWidth;
+  const d = DIORAMA_BOUNDS.worldDepth;
 
   const terrainGeo = new THREE.PlaneGeometry(w, d, segX, segZ);
   terrainGeo.rotateX(-Math.PI / 2);
@@ -392,8 +461,7 @@ export function buildTobaDioramaGroup(): {
     const z = pos.getZ(i);
     const nx = x / w + 0.5;
     const nz = 0.5 - z / d;
-    const lng = TOBA_BOUNDS.minLng + nx * (TOBA_BOUNDS.maxLng - TOBA_BOUNDS.minLng);
-    const lat = TOBA_BOUNDS.minLat + nz * (TOBA_BOUNDS.maxLat - TOBA_BOUNDS.minLat);
+    const { lng, lat } = worldToLngLat(x, z);
 
     const elev = sampleTobaElevationMeters(lng, lat);
     const slope = sampleSlopeMagnitude(lng, lat);
@@ -401,14 +469,14 @@ export function buildTobaDioramaGroup(): {
 
     // Skirt halus di tepi lempeng diorama menyatu ke dasar sayatan strata (y = -2.05)
     const edgeFactor = Math.max(Math.abs(nx - 0.5) * 2, Math.abs(nz - 0.5) * 2);
-    if (edgeFactor > 0.96) {
-      const t = (edgeFactor - 0.96) / 0.04;
+    if (edgeFactor > 0.97) {
+      const t = (edgeFactor - 0.97) / 0.03;
       worldY = worldY * (1 - t) + -2.05 * t;
     }
 
     pos.setY(i, worldY);
     const isSamosir = lng > 98.71 && lng < 98.9 && lat > 2.44 && lat < 2.74;
-    const isWestCoast = lng < 98.58 && lat < 2.35;
+    const isWestCoast = lng < 99.18 && lat < 2.34;
     const c = elevationAndSlopeToColor(elev, slope, lng, lat, isSamosir, isWestCoast);
     colors[i * 3] = c.r;
     colors[i * 3 + 1] = c.g;
@@ -433,10 +501,11 @@ export function buildTobaDioramaGroup(): {
   terrainMesh.castShadow = true;
   group.add(terrainMesh);
 
-  // Permukaan Air Kaldera Danau Toba dengan Pewarnaan Kedalaman Batimetri + Riak Normal (resolusi tinggi agar tepi kanal halus)
-  const waterGeo = new THREE.PlaneGeometry(36, 38, 160, 160);
+  // Permukaan Air Kaldera Danau Toba skala 1:1 penuh (terpusat akurat di Cekungan Toba-Samosir-Porsea-Balige-Singkam)
+  const lakeCenter = lngLatToWorld(98.835, 2.61);
+  const waterGeo = new THREE.PlaneGeometry(54, 50, 230, 230);
   waterGeo.rotateX(-Math.PI / 2);
-  waterGeo.translate(0.5, 0, -6.2);
+  waterGeo.translate(lakeCenter.x, 0, lakeCenter.z);
   const wPos = waterGeo.attributes.position;
   const wColors = new Float32Array(wPos.count * 3);
 
@@ -447,14 +516,11 @@ export function buildTobaDioramaGroup(): {
   for (let i = 0; i < wPos.count; i++) {
     const wx = wPos.getX(i);
     const wz = wPos.getZ(i);
-    const nx = wx / w + 0.5;
-    const nz = 0.5 - wz / d;
-    const lng = TOBA_BOUNDS.minLng + nx * (TOBA_BOUNDS.maxLng - TOBA_BOUNDS.minLng);
-    const lat = TOBA_BOUNDS.minLat + nz * (TOBA_BOUNDS.maxLat - TOBA_BOUNDS.minLat);
-    // Seluruh permukaan Danau Toba & Terusan Tano Ponggol rata sempurna pada y=0 (hanya sudut barat daya ke Barus yang diturunkan di bawah tanah)
-    const inBarusWestCorner = lng < 98.56 && lat < 2.42;
-    if (inBarusWestCorner) {
-      wPos.setY(i, -2.25);
+    const { lng, lat } = worldToLngLat(wx, wz);
+    const sdfDeg = sampleLakeSdfDeg(lng, lat);
+    // Turunkan titik di luar cekungan danau agar riak air tidak pernah bocor keluar garis pantai
+    if (sdfDeg > 0.015) {
+      wPos.setY(i, -2.35);
     } else {
       wPos.setY(i, 0);
     }
@@ -491,7 +557,7 @@ export function buildTobaDioramaGroup(): {
 
   // Danau Sidihoni di atas dataran tinggi Samosir (~1.300 m)
   const sidihoniPos = lngLatToWorld(98.79, 2.59);
-  const sidihoniGeo = new THREE.CircleGeometry(0.46, 28);
+  const sidihoniGeo = new THREE.CircleGeometry(0.56, 28);
   sidihoniGeo.rotateX(-Math.PI / 2);
   const sidihoniMesh = new THREE.Mesh(
     sidihoniGeo,
@@ -508,30 +574,7 @@ export function buildTobaDioramaGroup(): {
   sidihoniMesh.position.set(sidihoniPos.x, sidihoniY, sidihoniPos.z);
   group.add(sidihoniMesh);
 
-  // Samudra Hindia di kaki pesisir barat Barus bergradien pantai dangkal -> laut dalam (tepi rata dengan sayatan blok)
-  const oceanGeo = new THREE.PlaneGeometry(3.4, 16.4, 24, 32);
-  oceanGeo.rotateX(-Math.PI / 2);
-  const oceanCenterX = -22.05;
-  const oceanCenterZ = 18.8;
-  const oPos = oceanGeo.attributes.position;
-  const oColors = new Float32Array(oPos.count * 3);
-  for (let i = 0; i < oPos.count; i++) {
-    const ox = oPos.getX(i); // -1.7 .. +1.7 (ke kanan mendekati pantai)
-    const wx = ox + oceanCenterX;
-    const wz = oPos.getZ(i) + oceanCenterZ;
-    const edgeFactor = Math.max(Math.abs((wx / w) * 2), Math.abs((wz / d) * 2));
-    if (edgeFactor > 0.96) {
-      const k = Math.min(1, (edgeFactor - 0.96) / 0.04);
-      oPos.setY(i, -0.5 * k);
-    }
-    const shoreT = Math.max(0, Math.min(1, (ox + 1.7) / 3.4));
-    const oc = deepCol.clone().lerp(shallowCol, Math.pow(shoreT, 1.5));
-    oColors[i * 3] = oc.r;
-    oColors[i * 3 + 1] = oc.g;
-    oColors[i * 3 + 2] = oc.b;
-  }
-  oceanGeo.setAttribute('color', new THREE.BufferAttribute(oColors, 3));
-  oceanGeo.computeVertexNormals();
+  // Samudra Hindia (Barus–Sibolga–Mursala–Natal) & Selat Malaka (sudut timur laut Deli/Asahan) tepat mengikuti DEM nyata
   const oceanMat = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color('#FFFFFF'),
     vertexColors: true,
@@ -541,9 +584,45 @@ export function buildTobaDioramaGroup(): {
     transparent: true,
     opacity: 0.93,
   });
-  const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
-  oceanMesh.position.set(oceanCenterX, -1.55, oceanCenterZ);
-  group.add(oceanMesh);
+  const createMaskedOceanPlane = (minLng: number, maxLng: number, minLat: number, maxLat: number, segU: number, segV: number) => {
+    const pMin = lngLatToWorld(minLng, maxLat);
+    const pMax = lngLatToWorld(maxLng, minLat);
+    const pw = Math.abs(pMax.x - pMin.x);
+    const pd = Math.abs(pMax.z - pMin.z);
+    const cx = (pMin.x + pMax.x) * 0.5;
+    const cz = (pMin.z + pMax.z) * 0.5;
+    const geo = new THREE.PlaneGeometry(pw, pd, segU, segV);
+    geo.rotateX(-Math.PI / 2);
+    geo.translate(cx, 0, cz);
+    const oPos = geo.attributes.position;
+    const oCols = new Float32Array(oPos.count * 3);
+    for (let i = 0; i < oPos.count; i++) {
+      const wx = oPos.getX(i);
+      const wz = oPos.getZ(i);
+      const { lng, lat } = worldToLngLat(wx, wz);
+      const rawDem = sampleDemMeters(lng, lat);
+      const edgeFactor = Math.max(Math.abs((wx / w) * 2), Math.abs((wz / d) * 2));
+      if (!isCoastalOcean(lng, lat, rawDem)) {
+        oPos.setY(i, -0.85);
+      } else if (edgeFactor > 0.97) {
+        const k = Math.min(1, (edgeFactor - 0.97) / 0.03);
+        oPos.setY(i, -0.5 * k);
+      }
+      const oc = deepCol.clone().lerp(shallowCol, rawDem > 0 ? 0.85 : 0.42);
+      oCols[i * 3] = oc.r;
+      oCols[i * 3 + 1] = oc.g;
+      oCols[i * 3 + 2] = oc.b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(oCols, 3));
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, oceanMat);
+    m.position.y = -1.55;
+    return m;
+  };
+  group.add(
+    createMaskedOceanPlane(98.205, 99.18, 0.55, 2.28, 120, 170), // Samudra Hindia Barat
+    createMaskedOceanPlane(99.18, 99.775, 2.95, 3.295, 56, 36), // Selat Malaka Timur Laut
+  );
 
   // 4 Sungai utama wilayah Toba-Silindung-Barus mengikuti kontur permukaan tanah secara rapat
   const riverMat = new THREE.MeshPhysicalMaterial({
@@ -599,10 +678,33 @@ export function buildTobaDioramaGroup(): {
       0.11,
       riverMat,
     ),
+    // Sungai Lau Biang mengalir dari dataran tinggi Karo menuju barat daya
+    createRiverRibbon(
+      [
+        [98.508, 3.165],
+        [98.47, 3.12],
+        [98.43, 3.07],
+        [98.395, 3.035],
+      ],
+      0.16,
+      riverMat,
+    ),
+    // Sungai Batang Gadis menuruni Lembah Mandailing melewati Panyabungan ke pantai barat
+    createRiverRibbon(
+      [
+        [99.63, 0.72],
+        [99.585, 0.81],
+        [99.535, 0.91],
+        [99.47, 1.015],
+        [99.41, 1.115],
+      ],
+      0.18,
+      riverMat,
+    ),
   );
 
-  // Hutan Pinus Sumatera (Tusam) bertingkat halus Instanced dengan variasi warna daun alami
-  const maxTrees = 240;
+  // Hutan Pinus Sumatera (Tusam) bertingkat halus Instanced di seluruh 6 Puak + pencatatan collider fisik (tanpa jaringan jalan penghubung antarsitus)
+  const maxTrees = 560;
   const trunkGeo = new THREE.CylinderGeometry(0.028, 0.048, 0.28, 10);
   const lowerCrownGeo = new THREE.ConeGeometry(0.21, 0.36, 14);
   const upperCrownGeo = new THREE.ConeGeometry(0.145, 0.32, 14);
@@ -621,23 +723,28 @@ export function buildTobaDioramaGroup(): {
   const treePalette = [new THREE.Color('#2E4F2F'), new THREE.Color('#395F36'), new THREE.Color('#476D3C')];
   const dummy = new THREE.Object3D();
   let placedTrees = 0;
-  for (let i = 0; i < 1100 && placedTrees < maxTrees; i++) {
-    const lng = TOBA_BOUNDS.minLng + 0.04 + seedRand(i, 1) * (TOBA_BOUNDS.maxLng - TOBA_BOUNDS.minLng - 0.08);
-    const lat = TOBA_BOUNDS.minLat + 0.04 + seedRand(i, 2) * (TOBA_BOUNDS.maxLat - TOBA_BOUNDS.minLat - 0.08);
+  const halfPlaceW = w * 0.455;
+  const halfPlaceD = d * 0.455;
+  for (let i = 0; i < 2400 && placedTrees < maxTrees; i++) {
+    const px = (seedRand(i, 1) * 2 - 1) * halfPlaceW;
+    const pz = (seedRand(i, 2) * 2 - 1) * halfPlaceD;
+    const { lng, lat } = worldToLngLat(px, pz);
     const elev = sampleTobaElevationMeters(lng, lat);
-    if (elev < WATER_LEVEL_M + 35 || elev > 1680) continue;
+    const lakeSdf = sampleLakeSdfDeg(lng, lat);
+    // Hanya di daratan hijau (di luar danau, di luar laut pesisir, & di bawah puncak gunung api)
+    if (lakeSdf <= 0.008 || elev < 65 || (elev > WATER_LEVEL_M - 30 && elev < WATER_LEVEL_M + 26) || elev > 1920) continue;
 
     // Hindari jarak dekat bangunan landmark
-    const posW = lngLatToWorld(lng, lat);
-    let nearLandmark = false;
+    const posW = { x: px, z: pz };
+    let blocked = false;
     for (const [lLng, lLat] of LANDMARK_COORDS) {
       const lp = lngLatToWorld(lLng, lLat);
-      if (Math.hypot(posW.x - lp.x, posW.z - lp.z) < 2.15) {
-        nearLandmark = true;
+      if (Math.hypot(posW.x - lp.x, posW.z - lp.z) < 2.2) {
+        blocked = true;
         break;
       }
     }
-    if (nearLandmark) continue;
+    if (blocked) continue;
 
     const scale = 0.74 + seedRand(i, 3) * 0.64;
     const baseY = worldToHeightY(elev);
@@ -659,6 +766,7 @@ export function buildTobaDioramaGroup(): {
     const tint = treePalette[Math.floor(seedRand(i, 5) * treePalette.length)];
     lowerCrownInstances.setColorAt(placedTrees, tint);
     upperCrownInstances.setColorAt(placedTrees, tint.clone().offsetHSL(0, 0.02, 0.04));
+    colliders.push({ x: posW.x, z: posW.z, radius: 0.17 * scale });
     placedTrees++;
   }
   trunkInstances.count = placedTrees;
@@ -671,8 +779,8 @@ export function buildTobaDioramaGroup(): {
   if (upperCrownInstances.instanceColor) upperCrownInstances.instanceColor.needsUpdate = true;
   group.add(trunkInstances, lowerCrownInstances, upperCrownInstances);
 
-  // Gugus Batu Vulkanik Halus Instanced di lereng Pusuk Buhit, ngarai Bakara, & punggung Samosir
-  const maxRocks = 72;
+  // Gugus Batu Vulkanik Halus Instanced + pencatatan collider fisik batu
+  const maxRocks = 90;
   const rockGeo = new THREE.IcosahedronGeometry(0.16, 1);
   const stoneTex = getStoneTextures();
   const rockMat = new THREE.MeshStandardMaterial({
@@ -687,14 +795,15 @@ export function buildTobaDioramaGroup(): {
 
   const rockPalette = [new THREE.Color('#7B7368'), new THREE.Color('#8E8578'), new THREE.Color('#6C655B')];
   let placedRocks = 0;
-  for (let i = 0; i < 700 && placedRocks < maxRocks; i++) {
-    const lng = TOBA_BOUNDS.minLng + 0.05 + seedRand(i, 11) * (TOBA_BOUNDS.maxLng - TOBA_BOUNDS.minLng - 0.1);
-    const lat = TOBA_BOUNDS.minLat + 0.05 + seedRand(i, 12) * (TOBA_BOUNDS.maxLat - TOBA_BOUNDS.minLat - 0.1);
+  for (let i = 0; i < 950 && placedRocks < maxRocks; i++) {
+    const px = (seedRand(i, 11) * 2 - 1) * halfPlaceW;
+    const pz = (seedRand(i, 12) * 2 - 1) * halfPlaceD;
+    const { lng, lat } = worldToLngLat(px, pz);
     const elev = sampleTobaElevationMeters(lng, lat);
     const slope = sampleSlopeMagnitude(lng, lat);
-    if (elev < WATER_LEVEL_M + 15 || (slope < 2200 && elev < 1460)) continue;
+    if (sampleLakeSdfDeg(lng, lat) <= 0.008 || elev < WATER_LEVEL_M + 15 || (slope < 2200 && elev < 1460)) continue;
 
-    const posW = lngLatToWorld(lng, lat);
+    const posW = { x: px, z: pz };
     let nearLandmark = false;
     for (const [lLng, lLat] of LANDMARK_COORDS) {
       const lp = lngLatToWorld(lLng, lLat);
@@ -712,6 +821,7 @@ export function buildTobaDioramaGroup(): {
     dummy.updateMatrix();
     rockInstances.setMatrixAt(placedRocks, dummy.matrix);
     rockInstances.setColorAt(placedRocks, rockPalette[Math.floor(seedRand(i, 17) * rockPalette.length)]);
+    colliders.push({ x: posW.x, z: posW.z, radius: 0.2 * s });
     placedRocks++;
   }
   rockInstances.count = placedRocks;
@@ -719,7 +829,7 @@ export function buildTobaDioramaGroup(): {
   if (rockInstances.instanceColor) rockInstances.instanceColor.needsUpdate = true;
   group.add(rockInstances);
 
-  // Dinding Sayatan Strata Geologi Toba (lapisan tanah -> tufa krem -> ignimbrit -> basal) di sekeliling diorama
+  // Dinding Sayatan Strata Geologi Toba (lapisan tanah -> tufa krem -> ignimbrit -> basal) di sekeliling diorama 60x72
   const strataTex = getStrataWallTexture();
   const strataGeo = new THREE.BoxGeometry(w + 0.04, 1.35, d + 0.04);
   const strataMat = new THREE.MeshStandardMaterial({
@@ -756,5 +866,5 @@ export function buildTobaDioramaGroup(): {
   trimMesh.position.y = -4.22;
   group.add(trimMesh);
 
-  return { group, waterMesh };
+  return { group, waterMesh, colliders };
 }

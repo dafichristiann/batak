@@ -8,25 +8,54 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  Award,
+  Bike,
   Compass,
+  Eye,
   Layers,
+  LogOut,
+  MapPin,
   Minus,
+  Moon,
   Move,
   Plus,
   RotateCcw,
+  Ship,
+  SlidersHorizontal,
+  Sun,
+  Sunrise,
+  Sunset,
+  User,
+  Volume2,
+  VolumeX,
+  Zap,
 } from 'lucide-react';
 import type { GuidedTourDTO, PlaceDTO, PuakDTO } from '@/lib/data';
-import { useMapStore } from '@/lib/store';
+import { useMapStore, type TimeOfDay } from '@/lib/store';
 import { CategoryIcon } from './CategoryIcon';
 import {
+  DIORAMA_BOUNDS,
   WATER_LEVEL_M,
   buildTobaDioramaGroup,
   lngLatToWorld,
   sampleTobaElevationMeters,
   worldToHeightY,
 } from '@/lib/toba-geology';
+import {
+  SAMOSIR_ISLAND_RING,
+  SIBANDANG_ISLAND_RING,
+  TOBA_OUTER_RING,
+  type LngLatPt,
+} from '@/lib/toba-geodata';
 import { createTobaLandmarkMesh } from '@/lib/toba-landmarks';
 import { buildTobaFaunaGroup } from '@/lib/toba-fauna';
+import {
+  buildTobaCharacterRig,
+  getSpawnCoordinatesForPlace,
+  type ExplorerControlInput,
+  type TobaCharacterRig,
+} from '@/lib/toba-character';
+import { createExplorerAudioController } from '@/lib/explorer-audio';
 
 interface MapCanvasProps {
   puakList: PuakDTO[];
@@ -43,11 +72,47 @@ interface ProjectedPin {
   compact: boolean;
 }
 
-const OVERVIEW_CAM_POS = new THREE.Vector3(14, 38, 44);
-const OVERVIEW_TARGET = new THREE.Vector3(0, 0.2, -9.5);
-const OVERVIEW_2D_POS = new THREE.Vector3(0, 48, 0.5);
+const OVERVIEW_LAKE_CENTER = lngLatToWorld(98.83, 2.61);
+const OVERVIEW_CAM_POS = new THREE.Vector3(OVERVIEW_LAKE_CENTER.x + 14, 48, OVERVIEW_LAKE_CENTER.z + 52);
+const OVERVIEW_TARGET = new THREE.Vector3(OVERVIEW_LAKE_CENTER.x, 0.2, OVERVIEW_LAKE_CENTER.z);
+const OVERVIEW_2D_POS = new THREE.Vector3(OVERVIEW_LAKE_CENTER.x, 82, OVERVIEW_LAKE_CENTER.z + 0.5);
 
-// Sudut pandang kamera hero per lokasi Toba agar muka arsitektur & perairan tampil jelas pada klik pertama
+function buildPuakView(lng: number, lat: number, offset: [number, number, number]): { camPos: THREE.Vector3; target: THREE.Vector3 } {
+  const pt = lngLatToWorld(lng, lat);
+  const y = worldToHeightY(sampleTobaElevationMeters(lng, lat));
+  const target = new THREE.Vector3(pt.x, Math.max(-1.0, y), pt.z);
+  return { camPos: new THREE.Vector3(pt.x + offset[0], offset[1], pt.z + offset[2]), target };
+}
+
+function ringToRadarPath(ring: readonly LngLatPt[]): string {
+  if (ring.length === 0) return '';
+  return (
+    ring
+      .map(([lng, lat], idx) => {
+        const wp = lngLatToWorld(lng, lat);
+        const rx = 48 + (wp.x / DIORAMA_BOUNDS.worldWidth) * 86;
+        const ry = 84 + (wp.z / DIORAMA_BOUNDS.worldDepth) * 150.5;
+        return `${idx === 0 ? 'M' : 'L'}${rx.toFixed(1)},${ry.toFixed(1)}`;
+      })
+      .join(' ') + ' Z'
+  );
+}
+
+const RADAR_LAKE_PATH = ringToRadarPath(TOBA_OUTER_RING);
+const RADAR_SAMOSIR_PATH = ringToRadarPath(SAMOSIR_ISLAND_RING);
+const RADAR_SIBANDANG_PATH = ringToRadarPath(SIBANDANG_ISLAND_RING);
+
+// Fokus kamera wilayah saat memilih salah satu dari 6 Puak di header (skala 1:1 penuh 112x196)
+const PUAK_CAMERA_VIEWS: Record<string, { camPos: THREE.Vector3; target: THREE.Vector3 }> = {
+  toba: { camPos: OVERVIEW_CAM_POS.clone(), target: OVERVIEW_TARGET.clone() },
+  karo: buildPuakView(98.50, 3.14, [7, 16, 14]),
+  simalungun: buildPuakView(98.84, 2.92, [9, 16, 15]),
+  pakpak: buildPuakView(98.32, 2.65, [11, 16, 13]),
+  angkola: buildPuakView(99.2725, 1.3775, [-7, 15, 16]),
+  mandailing: buildPuakView(99.59, 0.78, [-7, 16, 17]),
+};
+
+// Sudut pandang kamera hero per lokasi 23 situs lintas 6 Puak
 const SITE_CAMERA_OFFSETS: Record<string, THREE.Vector3> = {
   'danau-toba': new THREE.Vector3(9.5, 13.5, 14.5),
   'pulau-samosir': new THREE.Vector3(6.8, 8.2, 10.6),
@@ -61,7 +126,39 @@ const SITE_CAMERA_OFFSETS: Record<string, THREE.Vector3> = {
   muara: new THREE.Vector3(6.8, 8.8, 9.4),
   tarutung: new THREE.Vector3(5.4, 7.2, 8.6),
   barus: new THREE.Vector3(5.6, 8.2, 8.0),
+  berastagi: new THREE.Vector3(5.8, 7.2, 9.2),
+  'desa-lingga': new THREE.Vector3(-5.2, 6.8, 8.6),
+  'desa-dokan': new THREE.Vector3(5.6, 7.0, 8.8),
+  'pematang-purba': new THREE.Vector3(5.8, 7.4, 9.0),
+  'pematang-raya': new THREE.Vector3(5.6, 7.2, 8.8),
+  sidamanik: new THREE.Vector3(5.8, 7.2, 8.8),
+  sidikalang: new THREE.Vector3(6.4, 7.0, 8.4),
+  'salak-pakpak': new THREE.Vector3(6.2, 7.0, 8.2),
+  padangsidimpuan: new THREE.Vector3(-5.4, 7.4, 8.8),
+  panyabungan: new THREE.Vector3(-5.2, 7.2, 8.6),
+  'huta-godang': new THREE.Vector3(-5.4, 7.4, 8.6),
 };
+
+function headingToCompass(yaw: number): { deg: number; cardinal: string } {
+  const deg = Math.round(((((-yaw * 180) / Math.PI) % 360) + 360) % 360) % 360;
+  const dirs = ['U', 'TL', 'T', 'TG', 'S', 'BD', 'B', 'BL'];
+  const cardinal = dirs[Math.round(deg / 45) % 8];
+  return { deg, cardinal };
+}
+
+function getTimeLabel(t: TimeOfDay, isEn: boolean): string {
+  switch (t) {
+    case 'pagi':
+      return isEn ? 'Dawn' : 'Pagi';
+    case 'senja':
+      return isEn ? 'Dusk' : 'Senja';
+    case 'malam':
+      return isEn ? 'Night' : 'Malam';
+    case 'siang':
+    default:
+      return isEn ? 'Day' : 'Siang';
+  }
+}
 
 function getShortPinLabel(name: string): string {
   const noParen = name.replace(/\s*\([^)]*\)/g, '').trim();
@@ -86,6 +183,7 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
   const pinRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const mode = useMapStore((s) => s.mode);
+  const locale = useMapStore((s) => s.locale);
   const setMode = useMapStore((s) => s.setMode);
   const selectedPuakSlug = useMapStore((s) => s.selectedPuakSlug);
   const selectedPlaceSlug = useMapStore((s) => s.selectedPlaceSlug);
@@ -95,6 +193,21 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
   const selectPlace = useMapStore((s) => s.selectPlace);
   const resetOverview = useMapStore((s) => s.resetOverview);
   const announce = useMapStore((s) => s.announce);
+  const characterMode = useMapStore((s) => s.characterMode);
+  const characterView = useMapStore((s) => s.characterView);
+  const characterSpawnSlug = useMapStore((s) => s.characterSpawnSlug);
+  const characterTeleportSeq = useMapStore((s) => s.characterTeleportSeq);
+  const setCharacterMode = useMapStore((s) => s.setCharacterMode);
+  const toggleCharacterView = useMapStore((s) => s.toggleCharacterView);
+  const spawnCharacterAt = useMapStore((s) => s.spawnCharacterAt);
+  const timeOfDay = useMapStore((s) => s.timeOfDay);
+  const cycleTimeOfDay = useMapStore((s) => s.cycleTimeOfDay);
+  const explorerAudio = useMapStore((s) => s.explorerAudio);
+  const toggleExplorerAudio = useMapStore((s) => s.toggleExplorerAudio);
+  const fpsSensitivity = useMapStore((s) => s.fpsSensitivity);
+  const setFpsSensitivity = useMapStore((s) => s.setFpsSensitivity);
+  const visitedPlaceSlugs = useMapStore((s) => s.visitedPlaceSlugs);
+  const markPlaceVisited = useMapStore((s) => s.markPlaceVisited);
 
   const [mapReady, setMapReady] = useState(false);
   const [lowFpsAlert, setLowFpsAlert] = useState(false);
@@ -102,16 +215,45 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
   const [rovingIndex, setRovingIndex] = useState(0);
   const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
   const [panPadOpen, setPanPadOpen] = useState(false);
+  const [pointerLocked, setPointerLocked] = useState(false);
+  const [charSettingsOpen, setCharSettingsOpen] = useState(false);
+  const [joyKnob, setJoyKnob] = useState({ x: 0, y: 0 });
+  const [touchBoost, setTouchBoost] = useState(false);
+  const [explorerHud, setExplorerHud] = useState<{
+    vehicle: 'motor' | 'perahu';
+    speedKmh: number;
+    elevationMeters: number;
+    isBridgeDeck: boolean;
+    waterBody: string;
+    nearbySlug: string | null;
+    transformNotice: string | null;
+    x: number;
+    z: number;
+    yaw: number;
+  }>({
+    vehicle: 'motor',
+    speedKmh: 0,
+    elevationMeters: WATER_LEVEL_M,
+    isBridgeDeck: false,
+    waterBody: 'none',
+    nearbySlug: null,
+    transformNotice: null,
+    x: 0,
+    z: 0,
+    yaw: 0,
+  });
 
-  // Fokus eksklusif pada wilayah geologi Toba (12 titik Danau Toba, Samosir, Pusuk Buhit, Bakara, Balige, Silindung, dll.)
+  // Seluruh 23 titik budaya lintas 6 Puak di Sumatra Utara disaring aktif sesuai filter kategori
   const tobaPlaces = useMemo(
     () =>
       places.filter((p) => {
-        if (!p.puakSlugs.includes('toba')) return false;
+        if (selectedPuakSlug && !p.puakSlugs.includes(selectedPuakSlug) && !p.isCrossPuak) {
+          return false;
+        }
         if (p.contentTypes.length === 0) return true;
         return p.contentTypes.some((t) => activeLayers.includes(t));
       }),
-    [places, activeLayers],
+    [places, activeLayers, selectedPuakSlug],
   );
 
   // Refs untuk sinkronisasi Three.js loop tanpa re-init scene saat filter/pilihan berubah
@@ -125,15 +267,41 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
   hoveredSlugRef.current = hoveredSlug;
   const modeRef = useRef(mode);
   modeRef.current = mode;
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
+  const characterModeRef = useRef(characterMode);
+  characterModeRef.current = characterMode;
+  const characterViewRef = useRef(characterView);
+  characterViewRef.current = characterView;
+  const charSpawnRef = useRef(characterSpawnSlug);
+  charSpawnRef.current = characterSpawnSlug;
+  const timeOfDayRef = useRef(timeOfDay);
+  timeOfDayRef.current = timeOfDay;
+  const explorerAudioRef = useRef(explorerAudio);
+  explorerAudioRef.current = explorerAudio;
+  const fpsSensitivityRef = useRef(fpsSensitivity);
+  fpsSensitivityRef.current = fpsSensitivity;
+
+  const virtualDriveRef = useRef({ forward: 0, steer: 0, boost: false });
+  const lookDeltaRef = useRef({ yaw: 0, pitch: 0 });
+  const nearbySlugRef = useRef<string | null>(null);
+  const transformTimeoutRef = useRef<number | null>(null);
+  const audioCtrlRef = useRef<ReturnType<typeof createExplorerAudioController> | null>(null);
 
   const sceneRefs = useRef<{
     camera: THREE.PerspectiveCamera;
     controls: OrbitControls;
     landmarks: Map<string, { group: THREE.Group; anchor: THREE.Vector3 }>;
     tourGroup: THREE.Group;
+    characterRig: TobaCharacterRig;
+    rendererDom: HTMLCanvasElement;
+    applyAtmosphere: () => void;
     flyToTarget: { camPos: THREE.Vector3; target: THREE.Vector3; progress: number; startPos: THREE.Vector3; startTarget: THREE.Vector3 } | null;
   } | null>(null);
   const prevModeRef = useRef(mode);
+  const prevPuakRef = useRef(selectedPuakSlug);
+  const prevCharModeRef = useRef(characterMode);
+  const prevTeleportSeqRef = useRef(characterTeleportSeq);
 
   useEffect(() => {
     if (!checkWebGL2Supported()) {
@@ -149,7 +317,7 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
     const height = container.clientHeight || 620;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.5, 220);
+    const camera = new THREE.PerspectiveCamera(42, width / height, 0.5, 420);
     camera.position.copy(modeRef.current === '2d' ? OVERVIEW_2D_POS : OVERVIEW_CAM_POS);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -167,13 +335,13 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
     scene.add(hemiLight);
 
     const sunLight = new THREE.DirectionalLight('#FFF3DC', 1.85);
-    sunLight.position.set(28, 42, 22);
+    sunLight.position.set(42, 76, 35);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
     sunLight.shadow.radius = 2.4;
     sunLight.shadow.camera.near = 5;
-    sunLight.shadow.camera.far = 120;
-    const d = 34;
+    sunLight.shadow.camera.far = 260;
+    const d = 92;
     sunLight.shadow.camera.left = -d;
     sunLight.shadow.camera.right = d;
     sunLight.shadow.camera.top = d;
@@ -185,43 +353,34 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
     rimLight.position.set(-26, 18, -28);
     scene.add(rimLight);
 
-    const isDarkTheme = () => document.documentElement.getAttribute('data-theme') === 'dark';
-    const applyAtmosphere = () => {
-      const dark = isDarkTheme();
-      const skyHex = dark ? '#141923' : '#EFE6D5';
-      scene.background = new THREE.Color(skyHex);
-      scene.fog = new THREE.FogExp2(skyHex, dark ? 0.0072 : 0.0064);
-      hemiLight.color.set(dark ? '#8BA3C7' : '#FFF8EC');
-      hemiLight.groundColor.set(dark ? '#28221D' : '#6B5344');
-      hemiLight.intensity = dark ? 0.85 : 1.18;
-      sunLight.color.set(dark ? '#FFD8A6' : '#FFF3DC');
-      sunLight.intensity = dark ? 1.28 : 1.85;
-      rimLight.color.set(dark ? '#5584A3' : '#A6D1DC');
-      rimLight.intensity = dark ? 0.6 : 0.45;
-      renderer.toneMappingExposure = dark ? 0.96 : 1.04;
-    };
-    applyAtmosphere();
-
-    const themeObs = new MutationObserver(applyAtmosphere);
-    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-
-    // Geologi Tanah Toba + Air Danau Toba
-    const { group: dioramaGroup, waterMesh } = buildTobaDioramaGroup();
+    // Geologi 6 Puak Tanah Batak + Air Danau Toba & Samudra Hindia + Collider Pohon/Batu
+    const { group: dioramaGroup, waterMesh, colliders } = buildTobaDioramaGroup();
     scene.add(dioramaGroup);
 
     // Satwa Khas Toba: Burung Elang/Kuntul terbang & Horbo/Hoda/Rusa berkeliaran
     const faunaRig = buildTobaFaunaGroup();
     scene.add(faunaRig.group);
 
+    // Rig Karakter Penjelajah Amfibi (Motor di Daratan <-> Perahu Solu di Air + Collider Hutan/Batu)
+    const characterRig = buildTobaCharacterRig(colliders);
+    characterRig.group.visible = characterModeRef.current;
+    characterRig.vfxGroup.visible = characterModeRef.current;
+    scene.add(characterRig.group, characterRig.vfxGroup);
+
+    if (!audioCtrlRef.current) {
+      audioCtrlRef.current = createExplorerAudioController();
+    }
+
     const tourGroup = new THREE.Group();
     tourGroup.name = 'tour-route-group';
     scene.add(tourGroup);
 
-    // Bangunan & Landmark 3D Unik tiap lokasi Toba
+    // Bangunan & Landmark 3D Unik di seluruh 23 lokasi (Toba, Karo, Simalungun, Pakpak, Angkola, Mandailing)
     const landmarks = new Map<string, { group: THREE.Group; anchor: THREE.Vector3 }>();
     const clickableMeshes: THREE.Object3D[] = [];
+    const lanternMaterials: THREE.MeshStandardMaterial[] = [];
 
-    for (const pl of places.filter((p) => p.puakSlugs.includes('toba'))) {
+    for (const pl of places) {
       const { x, z } = lngLatToWorld(pl.lng, pl.lat);
       const sampledElev = sampleTobaElevationMeters(pl.lng, pl.lat);
       const groundY =
@@ -238,9 +397,93 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
         if ((child as THREE.Mesh).isMesh) {
           child.userData.placeSlug = pl.slug;
           clickableMeshes.push(child);
+          if (child.name === 'night-glow-accent') {
+            const mat = (child as THREE.Mesh).material as THREE.MeshStandardMaterial;
+            if (mat && !lanternMaterials.includes(mat)) {
+              lanternMaterials.push(mat);
+            }
+          }
         }
       });
     }
+
+    const isDarkTheme = () => document.documentElement.getAttribute('data-theme') === 'dark';
+    const applyAtmosphere = () => {
+      const dark = isDarkTheme();
+      const tod = timeOfDayRef.current;
+      let skyHex = dark ? '#141923' : '#EFE6D5';
+      let fogDensity = dark ? 0.0028 : 0.0018;
+      let hemiSky = dark ? '#8BA3C7' : '#FFF8EC';
+      let hemiGround = dark ? '#28221D' : '#6B5344';
+      let hemiInt = dark ? 0.85 : 1.18;
+      let sunColor = dark ? '#FFD8A6' : '#FFF3DC';
+      let sunInt = dark ? 1.28 : 1.85;
+      let sunPos: [number, number, number] = [42, 76, 35];
+      let rimColor = dark ? '#5584A3' : '#A6D1DC';
+      let rimInt = dark ? 0.6 : 0.45;
+      let exposure = dark ? 0.96 : 1.04;
+      let lanternGlow = dark ? 1.1 : 0.65;
+
+      if (tod === 'pagi') {
+        skyHex = '#F6DAC4';
+        fogDensity = 0.0024;
+        hemiSky = '#FFE2C7';
+        hemiGround = '#5F4B3D';
+        hemiInt = 1.02;
+        sunColor = '#FFB978';
+        sunInt = 1.68;
+        sunPos = [64, 28, 18];
+        rimColor = '#B6CBE8';
+        rimInt = 0.55;
+        exposure = 1.02;
+        lanternGlow = 0.75;
+      } else if (tod === 'senja') {
+        skyHex = '#D98562';
+        fogDensity = 0.0028;
+        hemiSky = '#F8AA7B';
+        hemiGround = '#3E2B26';
+        hemiInt = 0.92;
+        sunColor = '#FF7E42';
+        sunInt = 1.75;
+        sunPos = [-64, 22, -18];
+        rimColor = '#8474A8';
+        rimInt = 0.7;
+        exposure = 0.98;
+        lanternGlow = 1.55;
+      } else if (tod === 'malam') {
+        skyHex = '#0C1322';
+        fogDensity = 0.0032;
+        hemiSky = '#5A79AD';
+        hemiGround = '#1A1C24';
+        hemiInt = 0.68;
+        sunColor = '#C4D7FF';
+        sunInt = 0.85;
+        sunPos = [-22, 36, 26];
+        rimColor = '#3C6D8E';
+        rimInt = 0.72;
+        exposure = 0.92;
+        lanternGlow = 2.45;
+      }
+
+      scene.background = new THREE.Color(skyHex);
+      scene.fog = new THREE.FogExp2(skyHex, fogDensity);
+      hemiLight.color.set(hemiSky);
+      hemiLight.groundColor.set(hemiGround);
+      hemiLight.intensity = hemiInt;
+      sunLight.color.set(sunColor);
+      sunLight.intensity = sunInt;
+      sunLight.position.set(sunPos[0], sunPos[1], sunPos[2]);
+      rimLight.color.set(rimColor);
+      rimLight.intensity = rimInt;
+      renderer.toneMappingExposure = exposure;
+      for (const lm of lanternMaterials) {
+        lm.emissiveIntensity = lanternGlow;
+      }
+    };
+    applyAtmosphere();
+
+    const themeObs = new MutationObserver(applyAtmosphere);
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.copy(OVERVIEW_TARGET);
@@ -249,20 +492,36 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
     controls.rotateSpeed = 0.72;
     controls.zoomSpeed = 0.85;
     controls.minDistance = 8;
-    controls.maxDistance = 68;
+    controls.maxDistance = 240;
     controls.maxPolarAngle = modeRef.current === '2d' ? 0.05 : Math.PI * 0.42;
     controls.minPolarAngle = modeRef.current === '2d' ? 0.01 : 0.14;
     controls.update();
 
-    sceneRefs.current = { camera, controls, landmarks, tourGroup, flyToTarget: null };
+    sceneRefs.current = {
+      camera,
+      controls,
+      landmarks,
+      tourGroup,
+      characterRig,
+      rendererDom: renderer.domElement,
+      applyAtmosphere,
+      flyToTarget: null,
+    };
 
-    // Raycaster klik & hover langsung pada model 3D di atas peta
+    // Raycaster klik & hover langsung pada model 3D di atas peta + Kontrol FPS/Mouse-Look Karakter
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let pointerDownPos = { x: 0, y: 0 };
+    let isLookDragging = false;
+    let lastLookPos = { x: 0, y: 0 };
+    const pressedKeys = new Set<string>();
 
     const onPointerDown = (e: PointerEvent) => {
       pointerDownPos = { x: e.clientX, y: e.clientY };
+      if (characterModeRef.current) {
+        isLookDragging = true;
+        lastLookPos = { x: e.clientX, y: e.clientY };
+      }
     };
 
     const hitPlaceAt = (clientX: number, clientY: number): string | null => {
@@ -281,6 +540,27 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
     };
 
     const onPointerMove = (e: PointerEvent) => {
+      if (characterModeRef.current) {
+        const sens = fpsSensitivityRef.current;
+        if (document.pointerLockElement === renderer.domElement) {
+          lookDeltaRef.current.yaw -= e.movementX * 0.0032 * sens;
+          lookDeltaRef.current.pitch -= e.movementY * 0.0026 * sens;
+          renderer.domElement.style.cursor = 'none';
+          return;
+        }
+        if (isLookDragging) {
+          const dx = e.clientX - lastLookPos.x;
+          const dy = e.clientY - lastLookPos.y;
+          lookDeltaRef.current.yaw -= dx * 0.0042 * sens;
+          lookDeltaRef.current.pitch -= dy * 0.0032 * sens;
+          lastLookPos = { x: e.clientX, y: e.clientY };
+          renderer.domElement.style.cursor = 'grabbing';
+          return;
+        }
+        renderer.domElement.style.cursor = 'crosshair';
+        return;
+      }
+
       const slug = hitPlaceAt(e.clientX, e.clientY);
       renderer.domElement.style.cursor = slug ? 'pointer' : 'grab';
       if (slug !== hoveredSlugRef.current) {
@@ -290,6 +570,19 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
 
     const onPointerUp = (e: PointerEvent) => {
       const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (characterModeRef.current) {
+        isLookDragging = false;
+        if (dist <= 5 && document.pointerLockElement !== renderer.domElement) {
+          try {
+            const p = renderer.domElement.requestPointerLock?.() as unknown as Promise<void> | undefined;
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          } catch {
+            // Pointer lock fallback tetap bekerja melalui seret mouse & keyboard
+          }
+        }
+        return;
+      }
+
       if (dist > 6) return; // Abaikan jika drag orbit
       const slug = hitPlaceAt(e.clientX, e.clientY);
       if (slug) {
@@ -297,9 +590,53 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
       }
     };
 
+    const onPointerLockChange = () => {
+      setPointerLocked(document.pointerLockElement === renderer.domElement);
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!characterModeRef.current) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+        return;
+      }
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      pressedKeys.add(e.code);
+
+      if (!e.repeat) {
+        if (e.code === 'KeyV') {
+          toggleCharacterView();
+        } else if (e.code === 'KeyE' && nearbySlugRef.current) {
+          if (document.pointerLockElement) document.exitPointerLock?.();
+          selectPlace(nearbySlugRef.current);
+        } else if (e.code === 'KeyR') {
+          const sp = getSpawnCoordinatesForPlace(charSpawnRef.current);
+          characterRig.teleportTo(sp.x, sp.z, sp.yaw);
+          characterRig.resetCameraPitch();
+        } else if (e.code === 'KeyC') {
+          cycleTimeOfDay();
+        }
+      }
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      pressedKeys.delete(e.code);
+    };
+
+    const onWindowBlur = () => {
+      pressedKeys.clear();
+      isLookDragging = false;
+    };
+
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
     renderer.domElement.addEventListener('pointermove', onPointerMove);
     renderer.domElement.addEventListener('pointerup', onPointerUp);
+    document.addEventListener('pointerlockchange', onPointerLockChange);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onWindowBlur);
 
     // Resize observer + window resize
     const onResize = () => {
@@ -323,6 +660,7 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
     // Render loop + proyeksi HTML pin + FPS monitor saat kamera aktif bergerak
     let rafId = 0;
     let lastPinUpdate = 0;
+    let lastHudUpdate = 0;
     let activeFrames = 0;
     let fpsWindowStart = performance.now();
     let lowFpsAccum = 0;
@@ -530,19 +868,148 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
         }
       });
 
-      // Smooth delta-time FlyTo interpolation (independen terhadap refresh rate layar)
-      const fly = sceneRefs.current?.flyToTarget;
-      if (fly) {
-        fly.progress = Math.min(1, fly.progress + dt / 1.05);
-        const ease = 1 - Math.pow(1 - fly.progress, 3);
-        camera.position.lerpVectors(fly.startPos, fly.camPos, ease);
-        controls.target.lerpVectors(fly.startTarget, fly.target, ease);
-        if (fly.progress >= 1 && sceneRefs.current) {
-          sceneRefs.current.flyToTarget = null;
+      // Update Mode Karakter Penjelajah Amfibi (Motor <-> Perahu + FPP/TPP + Paspor & Audio)
+      const pushHudIfDue = (
+        vehicle: 'motor' | 'perahu',
+        speedKmh: number,
+        elevationMeters: number,
+        isBridgeDeck: boolean,
+        waterBody: string,
+        nearbySlug: string | null,
+        justTransformed: boolean,
+        tx: number,
+        tz: number,
+        tyaw: number,
+        newlyVisitedName: string | null,
+      ) => {
+        if (justTransformed || newlyVisitedName || now - lastHudUpdate > 85) {
+          lastHudUpdate = now;
+          const isEn = localeRef.current === 'en';
+          let notice: string | null | undefined;
+          if (justTransformed) {
+            notice =
+              vehicle === 'perahu'
+                ? isEn
+                  ? 'Transformed into Solu Boat on Water!'
+                  : 'Transformasi ke Perahu Solu di Perairan!'
+                : isEn
+                  ? 'Transformed into Motorcycle on Land!'
+                  : 'Transformasi ke Motor di Daratan!';
+            announce(notice);
+          } else if (newlyVisitedName) {
+            notice = isEn ? `Discovered: ${newlyVisitedName}!` : `Situs Baru Dikunjungi: ${newlyVisitedName}!`;
+            announce(notice);
+          }
+          if (notice) {
+            if (transformTimeoutRef.current) window.clearTimeout(transformTimeoutRef.current);
+            transformTimeoutRef.current = window.setTimeout(() => {
+              setExplorerHud((prev) => ({ ...prev, transformNotice: null }));
+            }, 2200);
+          }
+          setExplorerHud((prev) => ({
+            vehicle,
+            speedKmh,
+            elevationMeters,
+            isBridgeDeck,
+            waterBody,
+            nearbySlug,
+            x: tx,
+            z: tz,
+            yaw: tyaw,
+            transformNotice: notice !== undefined ? notice : prev.transformNotice,
+          }));
         }
+      };
+
+      if (characterModeRef.current) {
+        characterRig.group.visible = true;
+        characterRig.vfxGroup.visible = true;
+        controls.enabled = false;
+
+        const keyForward =
+          (pressedKeys.has('KeyW') || pressedKeys.has('ArrowUp') ? 1 : 0) -
+          (pressedKeys.has('KeyS') || pressedKeys.has('ArrowDown') ? 1 : 0);
+        const keySteer =
+          (pressedKeys.has('KeyA') || pressedKeys.has('ArrowLeft') ? 1 : 0) -
+          (pressedKeys.has('KeyD') || pressedKeys.has('ArrowRight') ? 1 : 0);
+        const keyBoost = pressedKeys.has('ShiftLeft') || pressedKeys.has('ShiftRight');
+        const keyBrake = pressedKeys.has('Space');
+        const headlightOn = timeOfDayRef.current === 'senja' || timeOfDayRef.current === 'malam';
+
+        const ctrlInput: ExplorerControlInput = {
+          forward: Math.max(-1, Math.min(1, keyForward + virtualDriveRef.current.forward)),
+          steer: Math.max(-1, Math.min(1, keySteer + virtualDriveRef.current.steer)),
+          boost: keyBoost || virtualDriveRef.current.boost,
+          brake: keyBrake,
+          headlightOn,
+          lookDeltaYaw: lookDeltaRef.current.yaw,
+          lookDeltaPitch: lookDeltaRef.current.pitch,
+        };
+        lookDeltaRef.current.yaw = 0;
+        lookDeltaRef.current.pitch = 0;
+
+        const tel = characterRig.update(dt, t, ctrlInput, characterViewRef.current, camera, reducedMotion);
+
+        // Deteksi lokasi budaya terdekat (radius 2.6 unit dunia) untuk info cepat [E] & stempel paspor
+        let closestSlug: string | null = null;
+        let closestDist = 2.6;
+        for (const [slug, entry] of landmarks.entries()) {
+          if (slug === 'danau-toba') continue;
+          const dist = Math.hypot(tel.x - entry.anchor.x, tel.z - entry.anchor.z);
+          if (dist < closestDist) {
+            closestDist = dist;
+            closestSlug = slug;
+          }
+        }
+        nearbySlugRef.current = closestSlug;
+
+        let newlyVisitedName: string | null = null;
+        if (closestSlug && markPlaceVisited(closestSlug)) {
+          const foundPl = places.find((p) => p.slug === closestSlug);
+          newlyVisitedName = foundPl ? getShortPinLabel(foundPl.name) : closestSlug;
+        }
+
+        audioCtrlRef.current?.update(
+          explorerAudioRef.current,
+          tel.vehicle,
+          tel.speedKmh,
+          tel.justTransformed,
+        );
+
+        pushHudIfDue(
+          tel.vehicle,
+          tel.speedKmh,
+          tel.elevationMeters,
+          tel.isBridgeDeck,
+          tel.waterBody,
+          closestSlug,
+          tel.justTransformed,
+          tel.x,
+          tel.z,
+          tel.yaw,
+          newlyVisitedName,
+        );
+      } else {
+        characterRig.group.visible = false;
+        characterRig.vfxGroup.visible = false;
+        controls.enabled = true;
+        audioCtrlRef.current?.update(false, 'motor', 0, false);
+
+        // Smooth delta-time FlyTo interpolation (independen terhadap refresh rate layar)
+        const fly = sceneRefs.current?.flyToTarget;
+        if (fly) {
+          fly.progress = Math.min(1, fly.progress + dt / 1.05);
+          const ease = 1 - Math.pow(1 - fly.progress, 3);
+          camera.position.lerpVectors(fly.startPos, fly.camPos, ease);
+          controls.target.lerpVectors(fly.startTarget, fly.target, ease);
+          if (fly.progress >= 1 && sceneRefs.current) {
+            sceneRefs.current.flyToTarget = null;
+          }
+        }
+
+        controls.update();
       }
 
-      controls.update();
       renderer.render(scene, camera);
 
       if (now - lastPinUpdate > 32) {
@@ -550,7 +1017,7 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
         lastPinUpdate = now;
       }
 
-      if (controlsChanging && !fly) {
+      if (controlsChanging && !characterModeRef.current && !sceneRefs.current?.flyToTarget) {
         activeFrames++;
         const elapsed = now - fpsWindowStart;
         if (elapsed >= 1000) {
@@ -573,9 +1040,17 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
 
     return () => {
       cancelAnimationFrame(rafId);
+      if (transformTimeoutRef.current) window.clearTimeout(transformTimeoutRef.current);
+      if (document.pointerLockElement === renderer.domElement) {
+        document.exitPointerLock?.();
+      }
       themeObs.disconnect();
       resizeObs?.disconnect();
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onWindowBlur);
+      document.removeEventListener('pointerlockchange', onPointerLockChange);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
@@ -589,10 +1064,17 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
         }
       });
       renderer.dispose();
+      audioCtrlRef.current?.dispose();
+      audioCtrlRef.current = null;
       sceneRefs.current = null;
       setMapReady(false);
     };
-  }, [places, selectPlace, announce, setMode]);
+  }, [places, selectPlace, announce, setMode, cycleTimeOfDay, markPlaceVisited, toggleCharacterView]);
+
+  // Sinkronisasi Atmosfer 4 Waktu (Pagi / Siang / Senja / Malam) secara instan tanpa re-init WebGL
+  useEffect(() => {
+    sceneRefs.current?.applyAtmosphere();
+  }, [timeOfDay, mapReady]);
 
   // Jalur visual Tur Terpandu di atas lanskap Toba
   useEffect(() => {
@@ -669,15 +1151,72 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
     }
   }, [activeTourSlug, tourStopIndex, mapReady, guidedTours, places]);
 
-  // Smooth flyTo saat tempat dipilih atau mode 2D <-> 3D berubah (tanpa rebuild WebGL)
+  // Sinkronisasi Mode Penjelajah Karakter (FOV 60°, near 0.05 FPP/TPP, & teleport lokasi)
   useEffect(() => {
     const sr = sceneRefs.current;
     if (!sr || !mapReady) return;
 
+    const entering = !prevCharModeRef.current && characterMode;
+    const exiting = prevCharModeRef.current && !characterMode;
+    const teleportChanged = prevTeleportSeqRef.current !== characterTeleportSeq;
+    prevCharModeRef.current = characterMode;
+    prevTeleportSeqRef.current = characterTeleportSeq;
+
+    if (characterMode) {
+      sr.flyToTarget = null;
+      sr.controls.enabled = false;
+      sr.camera.fov = 60;
+      sr.camera.near = 0.05;
+      sr.camera.updateProjectionMatrix();
+
+      if (entering || teleportChanged) {
+        const sp = getSpawnCoordinatesForPlace(characterSpawnSlug);
+        const tel = sr.characterRig.teleportTo(sp.x, sp.z, sp.yaw);
+        sr.characterRig.resetCameraPitch();
+        setExplorerHud((prev) => ({
+          ...prev,
+          vehicle: tel.vehicle,
+          speedKmh: 0,
+          elevationMeters: tel.elevationMeters,
+          isBridgeDeck: tel.isBridgeDeck,
+          waterBody: tel.waterBody,
+          x: tel.x,
+          z: tel.z,
+          yaw: tel.yaw,
+        }));
+      }
+    } else if (exiting) {
+      if (document.pointerLockElement === sr.rendererDom) {
+        document.exitPointerLock?.();
+      }
+      sr.camera.fov = 42;
+      sr.camera.near = 0.5;
+      sr.camera.updateProjectionMatrix();
+      sr.controls.enabled = true;
+      sr.rendererDom.style.cursor = 'grab';
+      if (!selectedPlaceSlug) {
+        sr.flyToTarget = {
+          startPos: sr.camera.position.clone(),
+          startTarget: sr.controls.target.clone(),
+          camPos: OVERVIEW_CAM_POS.clone(),
+          target: OVERVIEW_TARGET.clone(),
+          progress: 0,
+        };
+      }
+    }
+  }, [characterMode, characterSpawnSlug, characterTeleportSeq, mapReady, selectedPlaceSlug]);
+
+  // Smooth flyTo saat tempat dipilih, Puak dipilih, atau mode 2D <-> 3D berubah (tanpa rebuild WebGL)
+  useEffect(() => {
+    const sr = sceneRefs.current;
+    if (!sr || !mapReady || characterMode) return;
+
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const is2d = mode === '2d';
     const modeChanged = prevModeRef.current !== mode;
+    const puakChanged = prevPuakRef.current !== selectedPuakSlug;
     prevModeRef.current = mode;
+    prevPuakRef.current = selectedPuakSlug;
 
     sr.controls.maxPolarAngle = is2d ? 0.05 : Math.PI * 0.42;
     sr.controls.minPolarAngle = is2d ? 0.01 : 0.14;
@@ -702,7 +1241,7 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
       const entry = sr.landmarks.get(selectedPlaceSlug);
       if (entry) {
         const camOffset = is2d
-          ? new THREE.Vector3(0, 20, 0.35)
+          ? new THREE.Vector3(0, 22, 0.35)
           : (SITE_CAMERA_OFFSETS[selectedPlaceSlug] ?? new THREE.Vector3(7.2, 8.4, 10.6)).clone();
 
         // Geser target + posisi kamera sepanjang vektor kanan kamera agar subjek tetap di kiri drawer dari sudut mana pun
@@ -717,10 +1256,17 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
         const camPos = entry.anchor.clone().add(camOffset).add(shiftVec);
         scheduleFlyTo(camPos, target);
       }
-    } else if (modeChanged) {
+    } else if (puakChanged && selectedPuakSlug && PUAK_CAMERA_VIEWS[selectedPuakSlug]) {
+      const pv = PUAK_CAMERA_VIEWS[selectedPuakSlug];
+      if (is2d) {
+        scheduleFlyTo(new THREE.Vector3(pv.target.x, 28, pv.target.z + 0.5), pv.target.clone());
+      } else {
+        scheduleFlyTo(pv.camPos.clone(), pv.target.clone());
+      }
+    } else if (modeChanged || (puakChanged && !selectedPuakSlug)) {
       scheduleFlyTo(is2d ? OVERVIEW_2D_POS.clone() : OVERVIEW_CAM_POS.clone(), OVERVIEW_TARGET.clone());
     }
-  }, [selectedPlaceSlug, mapReady, mode]);
+  }, [selectedPlaceSlug, selectedPuakSlug, mapReady, mode, characterMode]);
 
   const moveCameraBy = (opts: { zoomFactor?: number; panX?: number; panZ?: number; rotateRad?: number; tilt2d?: boolean }) => {
     const sr = sceneRefs.current;
@@ -730,7 +1276,7 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
     if (opts.zoomFactor) {
       offset.multiplyScalar(opts.zoomFactor);
       const len = offset.length();
-      if (len >= 8 && len <= 68) {
+      if (len >= 8 && len <= 240) {
         sr.camera.position.copy(sr.controls.target).add(offset);
       }
     }
@@ -867,7 +1413,378 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
         </div>
       )}
 
+      {/* Retikel Halus FPS saat FPP aktif */}
+      {characterMode && characterView === 'fpp' && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            left: '50%',
+            top: '50%',
+            width: '10px',
+            height: '10px',
+            transform: 'translate(-50%, -50%)',
+            borderRadius: '999px',
+            border: '1.5px solid rgba(255, 255, 255, 0.85)',
+            boxShadow: '0 0 6px rgba(15, 23, 42, 0.55)',
+            pointerEvents: 'none',
+            zIndex: 14,
+          }}
+        />
+      )}
+
+      {/* Notifikasi Transformasi Motor <-> Perahu Solu & Paspor Eksplorasi */}
+      {characterMode && explorerHud.transformNotice && (
+        <div
+          role="status"
+          className="card-surface explorer-transform-toast"
+        >
+          {explorerHud.vehicle === 'perahu' ? <Ship size={15} aria-hidden="true" /> : <Bike size={15} aria-hidden="true" />}
+          <span>{explorerHud.transformNotice}</span>
+        </div>
+      )}
+
+      {/* Mini-Map Radar 6 Puak + Kompas Mata Angin + Progres Paspor */}
+      {characterMode && !activeTourSlug && (() => {
+        const compass = headingToCompass(explorerHud.yaw);
+        const px = 48 + (explorerHud.x / DIORAMA_BOUNDS.worldWidth) * 86;
+        const py = 84 + (explorerHud.z / DIORAMA_BOUNDS.worldDepth) * 150.5;
+
+        return (
+          <div className="explorer-radar card-surface" aria-label="Kompas dan Mini-Peta Radar 6 Puak">
+            <div className="explorer-radar-top">
+              <span className="explorer-compass-pill" title={`Arah hadap ${compass.deg}°`}>
+                <Compass size={12} aria-hidden="true" />
+                <strong>{compass.cardinal}</strong>
+                <span>{compass.deg}°</span>
+              </span>
+              <span
+                className="explorer-passport-pill"
+                title={`Paspor Eksplorasi: ${visitedPlaceSlugs.length} dari ${places.length} situs dikunjungi`}
+              >
+                <Award size={12} aria-hidden="true" />
+                <span>
+                  {visitedPlaceSlugs.length}/{places.length}
+                </span>
+              </span>
+            </div>
+
+            <svg viewBox="0 0 96 168" className="explorer-radar-svg" aria-hidden="true">
+              <rect x="4" y="4" width="88" height="160" rx="8" fill="#5D7D47" opacity="0.24" stroke="currentColor" strokeOpacity="0.16" />
+              {/* Siluet Kaldera Danau Toba, Pulau Samosir & Pulau Sibandang 1:1 OSM */}
+              <path d={RADAR_LAKE_PATH} fill="#277D8F" opacity="0.78" />
+              <path d={RADAR_SAMOSIR_PATH} fill="#7EA055" />
+              <path d={RADAR_SIBANDANG_PATH} fill="#7EA055" />
+
+              {places.map((pl) => {
+                const wp = lngLatToWorld(pl.lng, pl.lat);
+                const dx = 48 + (wp.x / DIORAMA_BOUNDS.worldWidth) * 86;
+                const dy = 84 + (wp.z / DIORAMA_BOUNDS.worldDepth) * 150.5;
+                const isVisited = visitedPlaceSlugs.includes(pl.slug);
+                const isNear = explorerHud.nearbySlug === pl.slug;
+                return (
+                  <g key={pl.id}>
+                    {isNear && <circle cx={dx} cy={dy} r="4.4" fill="none" stroke="#FFFFFF" strokeWidth="1.2" opacity="0.9" />}
+                    <circle
+                      cx={dx}
+                      cy={dy}
+                      r={pl.kind === 'hub' ? 2.4 : 1.7}
+                      fill={isVisited ? '#1F8A61' : '#E5B84B'}
+                      stroke="#1F1A17"
+                      strokeWidth="0.45"
+                    />
+                  </g>
+                );
+              })}
+
+              {/* Penanda Posisi & Arah Pandang Pemain */}
+              <g transform={`translate(${px}, ${py}) rotate(${compass.deg})`}>
+                <polygon points="0,-7.5 4.2,3.5 0,1.2 -4.2,3.5" fill={explorerHud.vehicle === 'perahu' ? '#2DB2C9' : '#C9342B'} stroke="#FFFFFF" strokeWidth="0.9" />
+              </g>
+            </svg>
+          </div>
+        );
+      })()}
+
+      {/* HUD Mode Penjelajah Karakter FPS/FPP & TPP Amfibi */}
+      {characterMode && (
+        <div
+          role="region"
+          aria-label={locale === 'en' ? 'Amphibious Character Explorer HUD' : 'Panel Jelajah Karakter Amfibi'}
+          className={hasSidePanel ? 'explorer-hud explorer-hud--with-drawer' : 'explorer-hud'}
+        >
+          {explorerHud.nearbySlug && (() => {
+            const nearbyPl = places.find((p) => p.slug === explorerHud.nearbySlug);
+            if (!nearbyPl) return null;
+            return (
+              <button
+                type="button"
+                onClick={() => {
+                  if (document.pointerLockElement) document.exitPointerLock?.();
+                  selectPlace(nearbyPl.slug);
+                }}
+                className="btn-topbar explorer-nearby-btn explorer-nearby-float"
+                title="Tekan E untuk membuka info budaya lokasi ini"
+              >
+                <MapPin size={14} aria-hidden="true" />
+                <span>{getShortPinLabel(nearbyPl.name)}</span>
+                <kbd className="map-kbd desktop-only-kbd">E</kbd>
+              </button>
+            );
+          })()}
+
+          {charSettingsOpen && (
+            <div className="explorer-settings-popover card-surface" role="dialog" aria-label="Pengaturan Penjelajah">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <strong style={{ fontSize: '0.76rem' }}>
+                  {locale === 'en' ? 'Explorer Controls' : 'Pengaturan Penjelajah'}
+                </strong>
+                <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-accent-primary)' }}>
+                  {visitedPlaceSlugs.length}/{places.length} {locale === 'en' ? 'Visited' : 'Situs'}
+                </span>
+              </div>
+              <label style={{ display: 'grid', gap: '4px', fontSize: '0.72rem' }}>
+                <span>
+                  {locale === 'en' ? 'FPS Mouse Sensitivity' : 'Sensitivitas Mouse FPS'}: <strong>{fpsSensitivity.toFixed(1)}x</strong>
+                </span>
+                <input
+                  type="range"
+                  min={0.4}
+                  max={2.2}
+                  step={0.1}
+                  value={fpsSensitivity}
+                  onChange={(e) => setFpsSensitivity(parseFloat(e.target.value))}
+                />
+              </label>
+            </div>
+          )}
+
+          <div className="explorer-hud-card card-surface">
+            <div className="explorer-hud-row">
+              <span
+                className={`explorer-vehicle-badge ${explorerHud.vehicle === 'perahu' ? 'explorer-vehicle-badge--boat' : 'explorer-vehicle-badge--bike'}`}
+              >
+                {explorerHud.vehicle === 'perahu' ? <Ship size={14} aria-hidden="true" /> : <Bike size={14} aria-hidden="true" />}
+                <span>
+                  {explorerHud.vehicle === 'perahu'
+                    ? locale === 'en'
+                      ? 'Solu Boat (Water)'
+                      : 'Perahu Solu (Air)'
+                    : explorerHud.isBridgeDeck
+                      ? locale === 'en'
+                        ? 'Motorcycle (Bridge)'
+                        : 'Motor (Jembatan)'
+                      : locale === 'en'
+                        ? 'Motorcycle (Land)'
+                        : 'Motor (Daratan)'}
+                </span>
+              </span>
+
+              <span className="explorer-stat-pill">{explorerHud.speedKmh} km/j</span>
+              <span className="explorer-stat-pill">{explorerHud.elevationMeters} mdpl</span>
+
+              <button
+                type="button"
+                onClick={toggleCharacterView}
+                aria-label={locale === 'en' ? 'Switch FPP or TPP camera view' : 'Ganti sudut pandang FPP atau TPP'}
+                className="btn-topbar btn-topbar--bordered explorer-action-btn"
+                title="Tekan V untuk ganti FPP / TPP"
+              >
+                <Eye size={14} aria-hidden="true" />
+                <span>{characterView === 'fpp' ? 'FPP' : 'TPP'}</span>
+                <kbd className="map-kbd desktop-only-kbd">V</kbd>
+              </button>
+
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem' }}>
+                <span className="visually-hidden">Pindah titik mulai karakter</span>
+                <select
+                  aria-label={locale === 'en' ? 'Jump character to location' : 'Pindahkan karakter ke lokasi'}
+                  value={characterSpawnSlug ?? 'pangururan'}
+                  onChange={(e) => spawnCharacterAt(e.target.value)}
+                  className="explorer-spawn-select"
+                >
+                  <optgroup label="Puak Toba">
+                    <option value="pangururan">Pangururan (Jembatan)</option>
+                    <option value="danau-toba">Danau Toba (Air)</option>
+                    <option value="tomok">Tomok</option>
+                    <option value="ambarita">Ambarita</option>
+                    <option value="pulau-samosir">Pulau Samosir</option>
+                    <option value="pusuk-buhit">Pusuk Buhit</option>
+                    <option value="bakara">Bakara</option>
+                    <option value="balige">Balige</option>
+                    <option value="laguboti">Laguboti</option>
+                    <option value="muara">Muara</option>
+                    <option value="tarutung">Tarutung</option>
+                    <option value="barus">Barus (Pantai)</option>
+                  </optgroup>
+                  <optgroup label="Puak Karo">
+                    <option value="berastagi">Berastagi (Karo)</option>
+                    <option value="desa-lingga">Desa Lingga</option>
+                    <option value="desa-dokan">Desa Dokan</option>
+                  </optgroup>
+                  <optgroup label="Puak Simalungun">
+                    <option value="pematang-purba">Pematang Purba</option>
+                    <option value="pematang-raya">Pematang Raya</option>
+                    <option value="sidamanik">Sidamanik</option>
+                  </optgroup>
+                  <optgroup label="Puak Pakpak">
+                    <option value="sidikalang">Sidikalang</option>
+                    <option value="salak-pakpak">Salak (Pakpak)</option>
+                  </optgroup>
+                  <optgroup label="Angkola & Mandailing">
+                    <option value="padangsidimpuan">Padangsidimpuan</option>
+                    <option value="panyabungan">Panyabungan</option>
+                    <option value="huta-godang">Huta Godang</option>
+                  </optgroup>
+                </select>
+              </label>
+
+              <button
+                type="button"
+                aria-pressed={explorerAudio}
+                aria-label={locale === 'en' ? 'Toggle vehicle & boat audio' : 'Nyalakan/Matikan suara motor & perahu'}
+                title={locale === 'en' ? 'Vehicle & Water Audio' : 'Suara Motor & Air Perahu'}
+                onClick={toggleExplorerAudio}
+                className={`btn-topbar btn-topbar--bordered explorer-icon-btn ${explorerAudio ? 'btn-topbar--active' : ''}`}
+              >
+                {explorerAudio ? <Volume2 size={14} aria-hidden="true" /> : <VolumeX size={14} aria-hidden="true" />}
+              </button>
+
+              <button
+                type="button"
+                aria-label={locale === 'en' ? 'Cycle atmosphere time of day' : 'Ganti suasana waktu (Pagi/Siang/Senja/Malam)'}
+                title={`Waktu [C]: ${getTimeLabel(timeOfDay, locale === 'en')}`}
+                onClick={cycleTimeOfDay}
+                className="btn-topbar btn-topbar--bordered explorer-action-btn"
+              >
+                {timeOfDay === 'pagi' ? (
+                  <Sunrise size={14} aria-hidden="true" />
+                ) : timeOfDay === 'senja' ? (
+                  <Sunset size={14} aria-hidden="true" />
+                ) : timeOfDay === 'malam' ? (
+                  <Moon size={14} aria-hidden="true" />
+                ) : (
+                  <Sun size={14} aria-hidden="true" />
+                )}
+                <span className="desktop-only-label">{getTimeLabel(timeOfDay, locale === 'en')}</span>
+              </button>
+
+              <button
+                type="button"
+                aria-expanded={charSettingsOpen}
+                aria-label={locale === 'en' ? 'Explorer settings' : 'Pengaturan penjelajah'}
+                title="Sensitivitas FPS & Paspor"
+                onClick={() => setCharSettingsOpen((v) => !v)}
+                className={`btn-topbar btn-topbar--bordered explorer-icon-btn ${charSettingsOpen ? 'btn-topbar--active' : ''}`}
+              >
+                <SlidersHorizontal size={14} aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setCharacterMode(false)}
+                aria-label={locale === 'en' ? 'Exit Character Mode' : 'Keluar Mode Karakter'}
+                className="btn-topbar btn-topbar--bordered explorer-exit-btn"
+              >
+                <LogOut size={14} aria-hidden="true" />
+                <span>{locale === 'en' ? 'Exit' : 'Keluar'}</span>
+              </button>
+            </div>
+
+            <div className="explorer-hint-line">
+              <span>
+                {pointerLocked
+                  ? locale === 'en'
+                    ? 'FPS Mouse Look active (Esc release cursor) · WASD Move · Space Brake · Shift Boost · V FPP/TPP · C Time · R Reset'
+                    : 'Bidik Mouse FPS aktif (Esc lepas kursor) · WASD/Panah Jalan · Spasi Rem · Shift Ngebut · V FPP/TPP · C Waktu · R Reset'
+                  : locale === 'en'
+                    ? 'WASD/Arrows: Drive · Click/Drag map: Aim FPS · Shift: Boost · V: FPP/TPP · C: Day/Dusk/Night · Auto Motor ⇄ Boat!'
+                    : 'WASD/Panah: Jalan · Klik/Seret peta: Arah FPS · Spasi: Rem · V: FPP/TPP · C: Pagi/Siang/Senja/Malam · Motor ⇄ Perahu!'}
+              </span>
+            </div>
+          </div>
+
+          {/* Joystick Analog Sentuh + Tombol Turbo (Bawah Kanan saat Mode Karakter) */}
+          <div
+            className={hasSidePanel ? 'explorer-touch-pad explorer-touch-pad--with-drawer' : 'explorer-touch-pad'}
+            role="group"
+            aria-label="Joystick analog penjelajah karakter"
+          >
+            <div
+              className="explorer-joystick-base"
+              role="application"
+              aria-label="Tuas analog arah karakter"
+              onPointerDown={(e) => {
+                (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+                const rect = e.currentTarget.getBoundingClientRect();
+                const dx = e.clientX - (rect.left + rect.width * 0.5);
+                const dy = e.clientY - (rect.top + rect.height * 0.5);
+                const maxR = rect.width * 0.36;
+                const dist = Math.hypot(dx, dy) || 1;
+                const clamp = Math.min(1, dist / maxR);
+                const nx = (dx / dist) * clamp;
+                const ny = (dy / dist) * clamp;
+                setJoyKnob({ x: nx * maxR, y: ny * maxR });
+                virtualDriveRef.current.forward = -ny;
+                virtualDriveRef.current.steer = -nx;
+              }}
+              onPointerMove={(e) => {
+                if (e.buttons === 0 && e.pointerType === 'mouse') return;
+                if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+                const rect = e.currentTarget.getBoundingClientRect();
+                const dx = e.clientX - (rect.left + rect.width * 0.5);
+                const dy = e.clientY - (rect.top + rect.height * 0.5);
+                const maxR = rect.width * 0.36;
+                const dist = Math.hypot(dx, dy) || 1;
+                const clamp = Math.min(1, dist / maxR);
+                const nx = (dx / dist) * clamp;
+                const ny = (dy / dist) * clamp;
+                setJoyKnob({ x: nx * maxR, y: ny * maxR });
+                virtualDriveRef.current.forward = -ny;
+                virtualDriveRef.current.steer = -nx;
+              }}
+              onPointerUp={(e) => {
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                  e.currentTarget.releasePointerCapture(e.pointerId);
+                }
+                setJoyKnob({ x: 0, y: 0 });
+                virtualDriveRef.current.forward = 0;
+                virtualDriveRef.current.steer = 0;
+              }}
+              onPointerCancel={() => {
+                setJoyKnob({ x: 0, y: 0 });
+                virtualDriveRef.current.forward = 0;
+                virtualDriveRef.current.steer = 0;
+              }}
+            >
+              <div
+                className="explorer-joystick-knob"
+                style={{ transform: `translate(${joyKnob.x}px, ${joyKnob.y}px)` }}
+              />
+            </div>
+
+            <button
+              type="button"
+              aria-pressed={touchBoost}
+              aria-label={locale === 'en' ? 'Toggle turbo boost' : 'Aktifkan/Matikan mode cepat Turbo'}
+              title="Turbo (Shift)"
+              onClick={() => {
+                setTouchBoost((prev) => {
+                  const next = !prev;
+                  virtualDriveRef.current.boost = next;
+                  return next;
+                });
+              }}
+              className={`map-camera-btn explorer-turbo-btn ${touchBoost ? 'map-camera-btn--active' : ''}`}
+            >
+              <Zap size={14} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* HUD Kontrol Kamera Ringkas Non-Drag (WCAG 2.2 SC 2.5.7) */}
+      {!characterMode && (
       <div
         role="group"
         aria-label="Kontrol kamera diorama 3D non-drag"
@@ -924,6 +1841,16 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
         )}
 
         <div className="map-camera-dock">
+          <button
+            type="button"
+            title="Jelajahi Peta dengan Karakter (Motor ⇄ Perahu)"
+            aria-label="Masuk Mode Penjelajah Karakter FPS/FPP"
+            onClick={() => setCharacterMode(true, selectedPlaceSlug ?? 'pangururan')}
+            className="map-camera-btn"
+            style={{ color: 'var(--color-accent-primary)' }}
+          >
+            <User size={16} aria-hidden="true" />
+          </button>
           <button
             type="button"
             title="Perbesar"
@@ -992,6 +1919,7 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
           </button>
         </div>
       </div>
+      )}
     </div>
   );
 }

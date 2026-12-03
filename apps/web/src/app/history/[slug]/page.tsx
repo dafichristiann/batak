@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getServerSeedBundle } from '@/lib/data';
 import { SiteHeader } from '@/components/SiteHeader';
+import { CulturalImage } from '@/components/CulturalImage';
 
 export async function generateMetadata({
   params,
@@ -33,13 +34,24 @@ export default async function HistoryDetailPage({
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
           <Link href="/history" className="btn-secondary">← Linimasa Sejarah</Link>
           {h.placeSlugs[0] && (
-            <Link href={`/?place=${h.placeSlugs[0]}&tab=history_event`} className="btn-primary">
+            <Link href={`/peta?place=${h.placeSlugs[0]}&tab=history_event`} className="btn-primary">
               Lihat di Peta 3D
             </Link>
           )}
         </div>
 
         <article className="card-surface" style={{ padding: '28px' }}>
+          {h.imageUrl && (
+            <CulturalImage
+              src={h.imageUrl}
+              alt={h.imageAlt ?? h.title}
+              credit={h.imageCredit}
+              license={h.imageLicense}
+              objectPosition={h.imageObjectPosition}
+              objectFit={h.imageObjectFit}
+              variant="hero"
+            />
+          )}
           <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-accent-secondary)' }}>
             {h.eraLabel} {h.eventDate ? `· ${h.eventDate}` : ''}
           </div>

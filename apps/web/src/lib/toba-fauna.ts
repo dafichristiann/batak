@@ -369,11 +369,11 @@ export function buildTobaFaunaGroup(): TobaFaunaRig {
     { species: 'horbo', cLng: 99.06, cLat: 2.275, rLng: 0.02, rLat: 0.016, speed: 0.023, phase: 3.2 },
     { species: 'horbo', cLng: 98.748, cLat: 2.295, rLng: 0.016, rLat: 0.014, speed: 0.021, phase: 4.5 },
 
-    // Hoda Batak (Kuda Batak) di dataran tinggi Samosir, Lembah Silindung, dataran tinggi Toba tenggara, & perbukitan Barus
+    // Hoda Batak (Kuda Batak) di dataran tinggi Samosir, Lembah Silindung, dataran tinggi Toba tenggara, & lembah Bakara selatan
     { species: 'hoda', cLng: 98.765, cLat: 2.568, rLng: 0.012, rLat: 0.01, speed: 0.032, phase: 0.8 },
     { species: 'hoda', cLng: 99.01, cLat: 2.045, rLng: 0.02, rLat: 0.017, speed: 0.034, phase: 2.4 },
     { species: 'hoda', cLng: 99.13, cLat: 2.295, rLng: 0.018, rLat: 0.016, speed: 0.03, phase: 3.9 },
-    { species: 'hoda', cLng: 98.545, cLat: 2.04, rLng: 0.017, rLat: 0.014, speed: 0.031, phase: 5.1 },
+    { species: 'hoda', cLng: 98.78, cLat: 2.24, rLng: 0.017, rLat: 0.014, speed: 0.031, phase: 5.1 },
 
     // Rusa Sambar di lereng hijau Pusuk Buhit, punggung Samosir, utara Silindung, & timur Toba
     { species: 'rusa', cLng: 98.645, cLat: 2.535, rLng: 0.017, rLat: 0.015, speed: 0.038, phase: 1.2 },

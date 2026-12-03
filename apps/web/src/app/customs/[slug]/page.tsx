@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { AlertTriangle } from 'lucide-react';
 import { getServerSeedBundle } from '@/lib/data';
 import { SiteHeader } from '@/components/SiteHeader';
+import { CulturalImage } from '@/components/CulturalImage';
 
 export async function generateMetadata({
   params,
@@ -34,13 +35,24 @@ export default async function CustomDetailPage({
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
           <Link href="/customs" className="btn-secondary">← Daftar Adat</Link>
           {cu.placeSlugs[0] && (
-            <Link href={`/?place=${cu.placeSlugs[0]}&tab=custom`} className="btn-primary">
+            <Link href={`/peta?place=${cu.placeSlugs[0]}&tab=custom`} className="btn-primary">
               Lihat di Peta 3D
             </Link>
           )}
         </div>
 
         <article className="card-surface" style={{ padding: '28px' }}>
+          {cu.imageUrl && (
+            <CulturalImage
+              src={cu.imageUrl}
+              alt={cu.imageAlt ?? cu.title}
+              credit={cu.imageCredit}
+              license={cu.imageLicense}
+              objectPosition={cu.imageObjectPosition}
+              objectFit={cu.imageObjectFit}
+              variant="hero"
+            />
+          )}
           {cu.sensitivity === 'sacred_restricted' && (
             <div
               role="note"
