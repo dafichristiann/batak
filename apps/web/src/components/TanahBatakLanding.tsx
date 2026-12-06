@@ -139,6 +139,8 @@ export function TanahBatakLanding({
   const mediaCount = counts?.mediaGallery ?? bundle.mediaGallery.length;
   const quizCount = counts?.quizQuestions ?? Math.max(6, bundle.quizQuestions.length);
 
+  const themeHydratedRef = useRef(false);
+
   // Hydrate saved theme preference on mount
   useEffect(() => {
     try {
@@ -146,16 +148,27 @@ export function TanahBatakLanding({
       if (savedTheme === 'dark') setDarkMode(true);
     } catch {
       // ignore storage errors
+    } finally {
+      themeHydratedRef.current = true;
     }
   }, []);
 
-  // Sync theme and language to document + storage + URL query
+  // Sync theme only after hydration so navigating from dark-mode subpages never flashes light
   useEffect(() => {
+    if (!themeHydratedRef.current) return;
     const nextTheme = darkMode ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', nextTheme);
-    document.documentElement.setAttribute('lang', lang);
     try {
       window.localStorage.setItem('tanah_batak_theme', nextTheme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [darkMode]);
+
+  // Sync language to document + storage + URL query
+  useEffect(() => {
+    document.documentElement.setAttribute('lang', lang);
+    try {
       window.localStorage.setItem('tanah_batak_lang', lang);
     } catch {
       // ignore storage errors
@@ -164,7 +177,7 @@ export function TanahBatakLanding({
     if (lang === 'en') url.searchParams.set('lang', 'en');
     else url.searchParams.delete('lang');
     window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
-  }, [darkMode, lang]);
+  }, [lang]);
 
   useEffect(() => {
     let lastY = window.scrollY;

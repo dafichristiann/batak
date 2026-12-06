@@ -98,12 +98,16 @@ export function BatakMapExplorer({
   const [darkMode, setDarkMode] = useState(false);
   const [openPopover, setOpenPopover] = useState<PopoverKind>('none');
 
+  const themeHydratedRef = useRef(false);
+
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem('tanah_batak_theme');
       if (saved === 'dark') setDarkMode(true);
     } catch {
       // ignore
+    } finally {
+      themeHydratedRef.current = true;
     }
   }, []);
   const topbarRef = useRef<HTMLDivElement | null>(null);
@@ -266,15 +270,24 @@ export function BatakMapExplorer({
   }, [locale, selectedPuakSlug, selectedPlaceSlug, activeTab, activeLayers]);
 
   useEffect(() => {
+    document.documentElement.setAttribute('lang', locale);
+    try {
+      window.localStorage.setItem('tanah_batak_lang', locale);
+    } catch {
+      // ignore
+    }
+  }, [locale]);
+
+  useEffect(() => {
+    if (!themeHydratedRef.current) return;
     const nextTheme = darkMode ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', nextTheme);
-    document.documentElement.setAttribute('lang', locale);
     try {
       window.localStorage.setItem('tanah_batak_theme', nextTheme);
     } catch {
       // ignore
     }
-  }, [darkMode, locale]);
+  }, [darkMode]);
 
   const activePuak = bundle.puak.find((p) => p.slug === selectedPuakSlug) ?? null;
   const activePlace = bundle.places.find((pl) => pl.slug === selectedPlaceSlug) ?? null;
@@ -334,7 +347,7 @@ export function BatakMapExplorer({
         >
           <header className="map-topbar">
             <div className="map-topbar-island map-topbar-left">
-              <Link href="/" className="map-brand" style={{ textDecoration: 'none', color: 'inherit' }}>
+              <Link href={locale === 'en' ? '/?lang=en' : '/'} className="map-brand" style={{ textDecoration: 'none', color: 'inherit' }}>
                 <span className="map-brand-dot" aria-hidden="true" />
                 <span>Tanah Batak</span>
               </Link>
@@ -1373,6 +1386,7 @@ export function BatakMapExplorer({
         <BatakArchiveDirectory
           bundleId={bundleId}
           bundleEn={bundleEn}
+          initialLang={locale}
           onFocusPuak={(slug) => {
             selectPuak(slug);
             setMode('3d');
@@ -1384,7 +1398,7 @@ export function BatakMapExplorer({
         />
       )}
 
-      <SearchModal bundle={bundle} />
+      <SearchModal bundle={bundle} lang={locale} />
       <CorrectionModal />
     </div>
   );

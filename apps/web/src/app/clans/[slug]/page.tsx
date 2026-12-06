@@ -115,7 +115,7 @@ export default async function ClanDetailPage({
             )}
           </dl>
 
-          <ClanTreeDiagram target={clan} parent={parent} siblings={siblings} childrenClans={children} />
+          <ClanTreeDiagram target={clan} parent={parent} siblings={siblings} childrenClans={children} lang={lang} />
 
           <footer style={{ marginTop: '18px', paddingTop: '12px', borderTop: '1px solid var(--color-border-subtle)', fontSize: '0.74rem', color: 'var(--color-text-secondary)' }}>
             {lang === 'en' ? 'Reference:' : 'Sumber rujukan:'} {bundle.sources[0]?.citation}

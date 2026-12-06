@@ -1,16 +1,19 @@
 import Link from 'next/link';
 import type { ClanDTO } from '@/lib/data';
+import { type AppLocale, withLang } from '@/lib/locale';
 
 export function ClanTreeDiagram({
   target,
   parent,
   siblings,
   childrenClans,
+  lang = 'id',
 }: {
   target: ClanDTO;
   parent: ClanDTO | null;
   siblings: ClanDTO[];
   childrenClans: ClanDTO[];
+  lang?: AppLocale;
 }) {
   return (
     <section
@@ -20,14 +23,16 @@ export function ClanTreeDiagram({
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
         <h2 id="heading-clan-tree" style={{ margin: 0, fontSize: '1.15rem' }}>
-          Pohon Silsilah &amp; Rumpun Marga (F-16)
+          {lang === 'en' ? 'Clan Genealogy & Lineage Tree' : 'Pohon Silsilah & Rumpun Marga'}
         </h2>
-        <Link href={`/kinship?from=${target.slug}`} className="btn-secondary" style={{ minHeight: '36px', fontSize: '0.8rem' }}>
-          Cek Kekerabatan dengan Marga Lain →
+        <Link href={withLang(`/kinship?from=${target.slug}`, lang)} className="btn-secondary" style={{ minHeight: '36px', fontSize: '0.8rem' }}>
+          {lang === 'en' ? 'Check Kinship with Another Clan →' : 'Cek Kekerabatan dengan Marga Lain →'}
         </Link>
       </div>
       <p style={{ margin: '6px 0 16px', fontSize: '0.82rem', color: 'var(--color-text-secondary)' }}>
-        Graf hanya menampilkan garis induk historis &amp; rumpun marga tradisional (bukan data silsilah individu hidup).
+        {lang === 'en'
+          ? 'Displays historical clan roots and ancestral branches only (never private living family trees).'
+          : 'Graf hanya menampilkan garis induk historis & rumpun marga tradisional (bukan data silsilah individu hidup).'}
       </p>
 
       {/* Visualisasi Hirarki Berbasis SVG + Tautan Semantik */}
@@ -35,7 +40,7 @@ export function ClanTreeDiagram({
         {parent ? (
           <>
             <Link
-              href={`/clans/${parent.slug}`}
+              href={withLang(`/clans/${parent.slug}`, lang)}
               style={{
                 padding: '8px 18px',
                 borderRadius: '10px',
@@ -46,7 +51,7 @@ export function ClanTreeDiagram({
                 textDecoration: 'none',
               }}
             >
-              Induk: {parent.name}
+              {lang === 'en' ? 'Origin Line' : 'Induk'}: {parent.name}
             </Link>
             <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
               <line x1="12" y1="0" x2="12" y2="24" stroke="currentColor" strokeWidth="2" />
@@ -54,7 +59,7 @@ export function ClanTreeDiagram({
           </>
         ) : (
           <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--color-accent-secondary)' }}>
-            Akar Garis Induk ({target.puakSlugs.join(', ')})
+            {lang === 'en' ? 'Foundational Root Line' : 'Akar Garis Induk'} ({target.puakSlugs.join(', ')})
           </div>
         )}
 
@@ -84,7 +89,7 @@ export function ClanTreeDiagram({
           {siblings.map((sib) => (
             <Link
               key={sib.slug}
-              href={`/clans/${sib.slug}`}
+              href={withLang(`/clans/${sib.slug}`, lang)}
               style={{
                 padding: '8px 14px',
                 borderRadius: '10px',
@@ -96,7 +101,7 @@ export function ClanTreeDiagram({
                 textDecoration: 'none',
               }}
             >
-              Serumpun: {sib.name}
+              {lang === 'en' ? 'Kindred' : 'Serumpun'}: {sib.name}
             </Link>
           ))}
         </div>
@@ -110,7 +115,7 @@ export function ClanTreeDiagram({
               {childrenClans.map((ch) => (
                 <Link
                   key={ch.slug}
-                  href={`/clans/${ch.slug}`}
+                  href={withLang(`/clans/${ch.slug}`, lang)}
                   style={{
                     padding: '8px 16px',
                     borderRadius: '10px',
@@ -122,7 +127,7 @@ export function ClanTreeDiagram({
                     textDecoration: 'none',
                   }}
                 >
-                  Cabang: {ch.name}
+                  {lang === 'en' ? 'Branch' : 'Cabang'}: {ch.name}
                 </Link>
               ))}
             </div>

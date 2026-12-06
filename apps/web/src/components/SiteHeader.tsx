@@ -261,6 +261,14 @@ export function SiteHeader({ active, lang = 'id' }: { active?: string; lang?: Ap
         </nav>
 
         <div className="site-nav-mobile-actions">
+          <Link
+            href={link('/arsip#cari-arsip')}
+            className="site-nav-mobile-btn"
+            aria-label={lang === 'en' ? 'Search archive directory' : 'Cari di daftar isi arsip'}
+            title={lang === 'en' ? 'Search archive' : 'Cari arsip'}
+          >
+            <Search size={14} aria-hidden="true" />
+          </Link>
           <button
             type="button"
             onClick={toggleLanguage}
