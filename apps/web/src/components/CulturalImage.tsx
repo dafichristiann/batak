@@ -1,4 +1,5 @@
 import React from 'react';
+import Image from 'next/image';
 
 export interface CulturalImageProps {
   src?: string;
@@ -9,11 +10,20 @@ export interface CulturalImageProps {
   objectFit?: 'cover' | 'contain';
   variant?: 'card' | 'hero' | 'thumb' | 'drawer';
   className?: string;
+  priority?: boolean;
 }
+
+const VARIANT_SIZES: Record<NonNullable<CulturalImageProps['variant']>, string> = {
+  hero: '(max-width: 900px) 100vw, 820px',
+  card: '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 360px',
+  drawer: '76px',
+  thumb: '68px',
+};
 
 /**
  * Renders a curated cultural photograph or archival illustration with
- * consistent aspect framing, lazy loading, and optional attribution caption.
+ * consistent aspect framing, Next Image optimization (WebP/AVIF + responsive srcset),
+ * and optional attribution caption.
  */
 export function CulturalImage({
   src,
@@ -24,6 +34,7 @@ export function CulturalImage({
   objectFit = 'cover',
   variant = 'card',
   className = '',
+  priority = false,
 }: CulturalImageProps) {
   if (!src) return null;
 
@@ -37,11 +48,12 @@ export function CulturalImage({
     return (
       <figure className={`cultural-hero-figure ${className}`.trim()}>
         <div className="cultural-hero-frame">
-          <img
+          <Image
             src={src}
             alt={alt}
-            loading="eager"
-            decoding="async"
+            fill
+            sizes={VARIANT_SIZES.hero}
+            priority={priority}
             className="cultural-media-img"
             style={imgStyle}
           />
@@ -59,11 +71,12 @@ export function CulturalImage({
 
   return (
     <div className={`cultural-media cultural-media--${variant} ${className}`.trim()}>
-      <img
+      <Image
         src={src}
         alt={alt}
-        loading="lazy"
-        decoding="async"
+        fill
+        sizes={VARIANT_SIZES[variant]}
+        priority={priority}
         className="cultural-media-img"
         style={imgStyle}
       />

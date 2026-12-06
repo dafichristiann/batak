@@ -2,19 +2,23 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getServerSeedBundle } from '@/lib/data';
+import { resolveLocale, withLang } from '@/lib/locale';
 import { SiteHeader } from '@/components/SiteHeader';
 import { CulturalImage } from '@/components/CulturalImage';
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ lang?: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
-  const bundle = getServerSeedBundle();
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
+  const lang = resolveLocale(sp.lang);
+  const bundle = getServerSeedBundle(lang);
   const item = bundle.houses.find((h) => h.slug === slug);
-  if (!item) return { title: 'Rumah Adat Tidak Ditemukan' };
-  return { title: item.name, description: item.description };
+  if (!item) return { title: lang === 'en' ? 'House Not Found' : 'Rumah Adat Tidak Ditemukan' };
+  return { title: `${item.name} · Tanah Batak`, description: item.description };
 }
 
 export default async function HouseDetailPage({
@@ -25,21 +29,22 @@ export default async function HouseDetailPage({
   searchParams: Promise<{ lang?: string }>;
 }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
-  const lang = sp.lang === 'en' ? 'en' : 'id';
+  const lang = resolveLocale(sp.lang);
   const bundle = getServerSeedBundle(lang);
   const item = bundle.houses.find((h) => h.slug === slug);
   if (!item) notFound();
+  const puakName = bundle.puak.find((p) => p.slug === item.puakSlug)?.name ?? item.puakSlug;
 
   return (
     <>
       <SiteHeader active="houses" lang={lang} />
       <main id="main-content" style={{ maxWidth: '860px', margin: '0 auto', padding: '32px 16px 64px' }}>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
-          <Link href="/houses" className="btn-secondary">
+          <Link href={withLang('/houses', lang)} className="btn-secondary">
             ← {lang === 'en' ? 'All Traditional Houses' : 'Daftar Rumah Adat'}
           </Link>
           {item.placeSlugs[0] && (
-            <Link href={`/peta?place=${item.placeSlugs[0]}&tab=house`} className="btn-primary">
+            <Link href={withLang(`/peta?place=${item.placeSlugs[0]}&tab=house`, lang)} className="btn-primary">
               {lang === 'en' ? 'Open on 3D Map' : 'Lihat di Peta 3D'}
             </Link>
           )}
@@ -55,10 +60,11 @@ export default async function HouseDetailPage({
               objectPosition={item.imageObjectPosition}
               objectFit={item.imageObjectFit}
               variant="hero"
+              priority
             />
           )}
           <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-accent-secondary)' }}>
-            Puak {item.puakSlug} · {item.architectureStyle}
+            {puakName} · {item.architectureStyle}
           </div>
           <h1 style={{ margin: '6px 0 12px' }}>{item.name}</h1>
           <p style={{ fontSize: '1.05rem' }}>{item.description}</p>
@@ -81,7 +87,7 @@ export default async function HouseDetailPage({
             {item.placeSlugs.map((ps, i) => (
               <span key={ps}>
                 {i > 0 ? ', ' : ''}
-                <Link href={`/places/${ps}`}>{ps}</Link>
+                <Link href={withLang(`/places/${ps}`, lang)}>{bundle.places.find((p) => p.slug === ps)?.name ?? ps}</Link>
               </span>
             ))}
           </footer>

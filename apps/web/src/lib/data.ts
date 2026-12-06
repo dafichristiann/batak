@@ -202,6 +202,26 @@ export interface SourceDTO {
   year?: number;
 }
 
+export interface SeedEntityCounts {
+  sources: number;
+  puak: number;
+  places: number;
+  clans: number;
+  customs: number;
+  songs: number;
+  historyEvents: number;
+  ulos: number;
+  dishes: number;
+  tourismRoutes: number;
+  figures: number;
+  houses: number;
+  glossaryTerms: number;
+  guidedTours: number;
+  quizQuestions: number;
+  mediaGallery: number;
+  puakSiteCounts?: Record<string, number>;
+}
+
 export interface SeedBundle {
   locale: SupportedLocale;
   sources: SourceDTO[];
@@ -220,6 +240,7 @@ export interface SeedBundle {
   guidedTours: GuidedTourDTO[];
   quizQuestions: QuizQuestionDTO[];
   mediaGallery: MediaGalleryDTO[];
+  entityCounts?: SeedEntityCounts;
 }
 
 function pickLoc(val: { id: string; en?: string } | string | undefined, lang: SupportedLocale): string {
@@ -241,7 +262,12 @@ function pickImageMeta(rawImage: any, lang: SupportedLocale): WithImageMeta {
   };
 }
 
-export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
+const seedBundleCache = new Map<SupportedLocale, SeedBundle>();
+let cachedRawFiles: { raw: any; fase2: any; fase3: any } | null = null;
+let cachedPuakGeo: any | undefined;
+
+function loadRawSeedFiles() {
+  if (cachedRawFiles) return cachedRawFiles;
   const candidates = [
     path.resolve(process.cwd(), 'infra/seed/mvp-seed.json'),
     path.resolve(process.cwd(), '../../infra/seed/mvp-seed.json'),
@@ -255,6 +281,15 @@ export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
   const fase3Path = path.join(path.dirname(file), 'fase3-seed.json');
   const fase2 = fs.existsSync(fase2Path) ? JSON.parse(fs.readFileSync(fase2Path, 'utf8')) : {};
   const fase3 = fs.existsSync(fase3Path) ? JSON.parse(fs.readFileSync(fase3Path, 'utf8')) : {};
+  cachedRawFiles = { raw, fase2, fase3 };
+  return cachedRawFiles;
+}
+
+export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
+  const existing = seedBundleCache.get(lang);
+  if (existing) return existing;
+
+  const { raw, fase2, fase3 } = loadRawSeedFiles();
 
   const puak: PuakDTO[] = raw.puak.map((p: any) => ({
     id: p.id,
@@ -328,7 +363,7 @@ export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
       puakSlugs: c.puakSlugs ?? [],
       originPlace: c.originPlace,
       parentSlug: c.parentSlug ?? null,
-      story: c.story,
+      story: pickLoc(c.story, lang),
       ...derivedMeta,
     };
   });
@@ -354,7 +389,7 @@ export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
     copyrightStatus: s.copyrightStatus,
     officialUrl: s.officialUrl,
     placeSlugs: s.placeSlugs ?? [],
-    desc: s.desc,
+    desc: pickLoc(s.desc, lang),
     ...pickImageMeta(s.image, lang),
   }));
 
@@ -423,9 +458,9 @@ export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
     puakSlug: h.puakSlug,
     placeSlugs: h.placeSlugs,
     name: pickLoc(h.name, lang),
-    architectureStyle: h.architectureStyle,
+    architectureStyle: pickLoc(h.architectureStyle, lang),
     description: pickLoc(h.description, lang),
-    parts: h.parts ?? [],
+    parts: (h.parts ?? []).map((pt: any) => pickLoc(pt, lang)),
     ...pickImageMeta(h.image, lang),
   }));
 
@@ -438,7 +473,7 @@ export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
     definition: pickLoc(g.definition, lang),
   }));
 
-  return {
+  const result = {
     locale: lang,
     sources: raw.sources,
     puak,
@@ -502,14 +537,146 @@ export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
       imageUrl: m.imageUrl,
     })),
   };
+
+  const puakSiteCounts: Record<string, number> = {};
+  for (const p of result.puak) {
+    puakSiteCounts[p.slug] = result.places.filter((pl) => pl.puakSlugs.includes(p.slug)).length;
+  }
+
+  const bundleWithCounts: SeedBundle = {
+    ...result,
+    entityCounts: {
+      sources: result.sources.length,
+      puak: result.puak.length,
+      places: result.places.length,
+      clans: result.clans.length,
+      customs: result.customs.length,
+      songs: result.songs.length,
+      historyEvents: result.historyEvents.length,
+      ulos: result.ulos.length,
+      dishes: result.dishes.length,
+      tourismRoutes: result.tourismRoutes.length,
+      figures: result.figures.length,
+      houses: result.houses.length,
+      glossaryTerms: result.glossaryTerms.length,
+      guidedTours: result.guidedTours.length,
+      quizQuestions: result.quizQuestions.length,
+      mediaGallery: result.mediaGallery.length,
+      puakSiteCounts,
+    },
+  };
+  seedBundleCache.set(lang, bundleWithCounts);
+  return bundleWithCounts;
+}
+
+/**
+ * Projects a SeedBundle down to only what the Landing Page renders on initial load
+ * while preserving exact entityCounts for all counters and letting SearchModal fetch full data lazily.
+ */
+export function projectLandingBundle(bundle: SeedBundle): SeedBundle {
+  const featuredSlugs = new Set(['pusuk-buhit', 'desa-lingga', 'pematang-purba']);
+  return {
+    locale: bundle.locale,
+    sources: bundle.sources.slice(0, 6),
+    puak: bundle.puak,
+    places: bundle.places.filter((pl) => featuredSlugs.has(pl.slug)),
+    clans: [],
+    customs: [],
+    songs: [],
+    historyEvents: [],
+    ulos: bundle.ulos.slice(0, 3),
+    dishes: [],
+    tourismRoutes: [],
+    figures: [],
+    houses: bundle.houses.slice(0, 3),
+    glossaryTerms: [],
+    guidedTours: [],
+    quizQuestions: [],
+    mediaGallery: bundle.mediaGallery,
+    entityCounts: bundle.entityCounts ?? {
+      sources: bundle.sources.length,
+      puak: bundle.puak.length,
+      places: bundle.places.length,
+      clans: bundle.clans.length,
+      customs: bundle.customs.length,
+      songs: bundle.songs.length,
+      historyEvents: bundle.historyEvents.length,
+      ulos: bundle.ulos.length,
+      dishes: bundle.dishes.length,
+      tourismRoutes: bundle.tourismRoutes.length,
+      figures: bundle.figures.length,
+      houses: bundle.houses.length,
+      glossaryTerms: bundle.glossaryTerms.length,
+      guidedTours: bundle.guidedTours.length,
+      quizQuestions: bundle.quizQuestions.length,
+      mediaGallery: bundle.mediaGallery.length,
+      puakSiteCounts: bundle.puak.reduce<Record<string, number>>((acc, p) => {
+        acc[p.slug] = bundle.places.filter((pl) => pl.puakSlugs.includes(p.slug)).length;
+        return acc;
+      }, {}),
+    },
+  };
+}
+
+/**
+ * Projects a SeedBundle for /arsip so unused heavyweight arrays (sources, guidedTours,
+ * and card bodies of index-only categories) aren't serialized over RSC Flight.
+ */
+export function projectArchiveBundle(bundle: SeedBundle): SeedBundle {
+  return {
+    locale: bundle.locale,
+    sources: [],
+    puak: bundle.puak,
+    places: bundle.places,
+    clans: [],
+    customs: bundle.customs,
+    songs: [],
+    historyEvents: bundle.historyEvents,
+    ulos: bundle.ulos,
+    dishes: bundle.dishes,
+    tourismRoutes: bundle.tourismRoutes,
+    figures: bundle.figures,
+    houses: bundle.houses,
+    glossaryTerms: [],
+    guidedTours: [],
+    quizQuestions: [],
+    mediaGallery: [],
+    entityCounts: bundle.entityCounts ?? {
+      sources: bundle.sources.length,
+      puak: bundle.puak.length,
+      places: bundle.places.length,
+      clans: bundle.clans.length,
+      customs: bundle.customs.length,
+      songs: bundle.songs.length,
+      historyEvents: bundle.historyEvents.length,
+      ulos: bundle.ulos.length,
+      dishes: bundle.dishes.length,
+      tourismRoutes: bundle.tourismRoutes.length,
+      figures: bundle.figures.length,
+      houses: bundle.houses.length,
+      glossaryTerms: bundle.glossaryTerms.length,
+      guidedTours: bundle.guidedTours.length,
+      quizQuestions: bundle.quizQuestions.length,
+      mediaGallery: bundle.mediaGallery.length,
+      puakSiteCounts: bundle.puak.reduce<Record<string, number>>((acc, p) => {
+        acc[p.slug] = bundle.places.filter((pl) => pl.puakSlugs.includes(p.slug)).length;
+        return acc;
+      }, {}),
+    },
+  };
 }
 
 export function getPuakGeoJson() {
+  if (cachedPuakGeo !== undefined) return cachedPuakGeo;
   const candidates = [
     path.resolve(process.cwd(), 'services/geodata-cli/raw/puak-boundaries.geojson'),
     path.resolve(process.cwd(), '../../services/geodata-cli/raw/puak-boundaries.geojson'),
   ];
   const file = candidates.find((c) => fs.existsSync(c));
-  if (!file) return null;
-  return JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!file) {
+    cachedPuakGeo = null;
+    return null;
+  }
+  cachedPuakGeo = JSON.parse(fs.readFileSync(file, 'utf8'));
+  return cachedPuakGeo;
 }

@@ -2,12 +2,13 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import '../app/landing.css';
 import {
   ArrowRight,
   ArrowUp,
   ArrowUpRight,
+  BookOpen,
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Compass,
@@ -17,14 +18,18 @@ import {
   Moon,
   Music,
   ScrollText,
-  Sparkles,
+  Search,
   Sun,
   Users,
 } from 'lucide-react';
-import type { SeedBundle } from '@/lib/data';
+import type { SeedBundle } from '../lib/data';
+import { useMapStore } from '../lib/store';
+import { GreetingPill } from './GreetingPill';
 import { HeroParticleWordmark } from './HeroParticleWordmark';
 import { GorgaParticlePlayground } from './GorgaParticlePlayground';
 import { CulturalImage } from './CulturalImage';
+import { GalleryAudioPreview } from './GalleryAudioPreview';
+import { SearchModal } from './SearchModal';
 
 const BATK_SPECIMENS: Array<{
   variant: string;
@@ -45,18 +50,18 @@ const BATK_SPECIMENS: Array<{
   {
     variant: 'Karo',
     lang: 'btx-Batk',
-    script: 'ᯠᯒᯨ ᯔᯩᯒ᯲ᯎ',
+    script: 'ᯂᯒᯭ ᯔᯩᯒ᯳ᯎ',
     latin: 'Karo Merga',
-    noteId: 'Memakai Panongonan (U+1BF3) khas tradisi Karo.',
+    noteId: 'Memakai Panongonan (U+1BF3) khas tradisi Surat Karo.',
     noteEn: 'Uses Panongonan (U+1BF3) characteristic of Karo script.',
   },
   {
     variant: 'Simalungun',
     lang: 'bts-Batk',
-    script: 'ᯙᯮᯅᯮᯰ ᯀᯗᯄ᯲',
-    latin: 'Habonaron Do Bona',
-    noteId: 'Bentuk huruf miring & aksara ha/sa khas Simalungun.',
-    noteEn: 'Features Simalungun glyph variants and diagonal strokes.',
+    script: 'ᯃᯅᯬᯉᯓᯬᯉ᯳',
+    latin: 'Habonaron',
+    noteId: 'Bentuk huruf Surat Timur & Panongonan (U+1BF3) khas Simalungun.',
+    noteEn: 'Features Simalungun glyph forms and Panongonan (U+1BF3).',
   },
   {
     variant: 'Pakpak',
@@ -69,12 +74,29 @@ const BATK_SPECIMENS: Array<{
   {
     variant: 'Mandailing',
     lang: 'btm-Batk',
-    script: 'ᯑᯞᯪᯂᯉ᯲ ᯉ ᯖᯬᯞᯮ',
-    latin: 'Dalihan Na Tolu',
-    noteId: 'Memakai tanda Tompi (U+1BE6) untuk membedakan bunyi konsonan.',
-    noteEn: 'Uses Tompi diacritic (U+1BE6) for consonant distinction.',
+    script: 'ᯄ᯦ᯩᯄ᯦ᯩᯒᯅᯖᯊ᯲',
+    latin: 'Kekerabatan',
+    noteId: 'Memakai tanda Tompi (U+1BE6) untuk membedakan bunyi konsonan k.',
+    noteEn: 'Uses Tompi diacritic (U+1BE6) to mark the k consonant sound.',
   },
 ];
+
+function formatLicenseLabel(raw: string, lang: 'id' | 'en'): string {
+  switch (raw.toLowerCase()) {
+    case 'cc_by_sa':
+      return 'CC BY-SA 4.0';
+    case 'cc_by':
+      return 'CC BY 4.0';
+    case 'public_domain':
+      return lang === 'en' ? 'Public Domain' : 'Domain Publik';
+    case 'written_permission':
+      return lang === 'en' ? 'Written Permission' : 'Izin Tertulis';
+    case 'own':
+      return lang === 'en' ? 'EBT Archive' : 'Arsip EBT';
+    default:
+      return raw.toUpperCase();
+  }
+}
 
 export function TanahBatakLanding({
   bundleId,
@@ -87,81 +109,92 @@ export function TanahBatakLanding({
 }) {
   const [lang, setLang] = useState<'id' | 'en'>(initialLang);
   const [darkMode, setDarkMode] = useState(false);
+  const [galleryMode, setGalleryMode] = useState<'puak' | 'media' | 'heritage'>('puak');
   const [activeSlide, setActiveSlide] = useState(0);
   const [activeBatkIdx, setActiveBatkIdx] = useState(0);
-  const [expandedPillar, setExpandedPillar] = useState<number | null>(0);
+  const [activePillar, setActivePillar] = useState<number>(0);
+  const [mapStageMode, setMapStageMode] = useState<'3d' | '2d' | 'list'>('3d');
+  const [triadNode, setTriadNode] = useState<number>(0);
   const [pathMode, setPathMode] = useState<'map' | 'archive'>('map');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [navHidden, setNavHidden] = useState(false);
 
-  // Draggable selection subtitle state (inspired by ohhmydesign's phSub)
+  const setSearchOpen = useMapStore((s) => s.setSearchOpen);
+
+  // Draggable selection subtitle state
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDraggingSub, setIsDraggingSub] = useState(false);
   const [dragNote, setDragNote] = useState<string | null>(null);
   const dragOriginRef = useRef<{ sx: number; sy: number; moved: boolean } | null>(null);
 
-  const footerCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const landingRef = useRef<HTMLDivElement | null>(null);
+  const carouselGridRef = useRef<HTMLDivElement | null>(null);
 
   const bundle = lang === 'en' ? bundleEn : bundleId;
+  const counts = bundle.entityCounts;
+  const puakCount = counts?.puak ?? bundle.puak.length;
+  const placesCount = counts?.places ?? bundle.places.length;
+  const clansCount = counts?.clans ?? bundle.clans.length;
+  const songsCount = counts?.songs ?? bundle.songs.length;
+  const mediaCount = counts?.mediaGallery ?? bundle.mediaGallery.length;
+  const quizCount = counts?.quizQuestions ?? Math.max(6, bundle.quizQuestions.length);
 
+  // Hydrate saved theme preference on mount
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+    try {
+      const savedTheme = window.localStorage.getItem('tanah_batak_theme');
+      if (savedTheme === 'dark') setDarkMode(true);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  // Sync theme and language to document + storage + URL query
+  useEffect(() => {
+    const nextTheme = darkMode ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', nextTheme);
     document.documentElement.setAttribute('lang', lang);
+    try {
+      window.localStorage.setItem('tanah_batak_theme', nextTheme);
+      window.localStorage.setItem('tanah_batak_lang', lang);
+    } catch {
+      // ignore storage errors
+    }
+    const url = new URL(window.location.href);
+    if (lang === 'en') url.searchParams.set('lang', 'en');
+    else url.searchParams.delete('lang');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
   }, [darkMode, lang]);
 
   useEffect(() => {
     let lastY = window.scrollY;
+    let frameId = 0;
     const onScroll = () => {
-      const y = window.scrollY;
-      if (y > 140 && y > lastY + 8) {
-        setNavHidden(true);
-      } else if (y < lastY - 6 || y < 100) {
-        setNavHidden(false);
-      }
-      lastY = y;
+      if (frameId) return;
+      frameId = window.requestAnimationFrame(() => {
+        frameId = 0;
+        const y = window.scrollY;
+        if (y > 140 && y > lastY + 8) {
+          setNavHidden(true);
+        } else if (y < lastY - 6 || y < 100) {
+          setNavHidden(false);
+        }
+        lastY = y;
+      });
     };
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  // Footer dot-grid canvas
-  useEffect(() => {
-    const cv = footerCanvasRef.current;
-    if (!cv) return;
-    const ctx = cv.getContext('2d');
-    if (!ctx) return;
-
-    const draw = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = cv.clientWidth || 1200;
-      const h = cv.clientHeight || 520;
-      cv.width = Math.round(w * dpr);
-      cv.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      const gap = 26;
-      for (let y = gap; y < h; y += gap) {
-        for (let x = gap; x < w; x += gap) {
-          ctx.fillStyle = 'rgba(251, 247, 240, 0.12)';
-          ctx.beginPath();
-          ctx.arc(x, y, 1.15, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (frameId) window.cancelAnimationFrame(frameId);
     };
-
-    draw();
-    window.addEventListener('resize', draw);
-    return () => window.removeEventListener('resize', draw);
   }, []);
 
-  // Build 6 showcase slides from real 6 Puak + Media Gallery + Ulos + Houses
+  // Build 6 showcase slides from real 6 Puak + verified regional photos
   const gallerySlides = useMemo(() => {
     return bundle.puak.map((p, idx) => {
       const media = bundle.mediaGallery.find((m) => m.puakSlug === p.slug) ?? bundle.mediaGallery[idx % bundle.mediaGallery.length];
-      const house = bundle.houses.find((h) => h.puakSlug === p.slug);
-      const ulos = bundle.ulos.find((u) => u.puakSlug === p.slug);
-      const placeCount = bundle.places.filter((pl) => pl.puakSlugs.includes(p.slug)).length;
+      const placeCount =
+        counts?.puakSiteCounts?.[p.slug] ?? bundle.places.filter((pl) => pl.puakSlugs.includes(p.slug)).length;
       const accent = darkMode ? p.colorDarkHex : p.colorLightHex;
       return {
         slug: p.slug,
@@ -172,20 +205,57 @@ export function TanahBatakLanding({
         scriptLabel: p.scriptLabel,
         summary: p.summary,
         placeCount,
-        mediaTitle: media?.title ?? p.name,
-        license: media?.licenseType.toUpperCase() ?? 'CC BY-SA',
+        license: p.imageLicense ? p.imageLicense : formatLicenseLabel(media?.licenseType ?? 'cc_by_sa', lang),
         palette: media?.accentPalette ?? [p.colorLightHex, '#C89B3C', '#235E6E'],
-        highlightLabel: house?.name ?? ulos?.title ?? p.scriptLabel,
         imageUrl: p.imageUrl,
-        imageAlt: p.imageAlt,
+        imageAlt: p.imageAlt ?? `Puak ${p.name}`,
         specimen: BATK_SPECIMENS.find((b) => b.variant.toLowerCase() === p.slug) ?? BATK_SPECIMENS[0],
       };
     });
-  }, [bundle, darkMode]);
+  }, [bundle, counts, darkMode, lang]);
 
-  const currentSlide = gallerySlides[activeSlide] ?? gallerySlides[0];
-  const prevSlide = () => setActiveSlide((i) => (i - 1 + gallerySlides.length) % gallerySlides.length);
-  const nextSlide = () => setActiveSlide((i) => (i + 1) % gallerySlides.length);
+  // Curated Houses + Ulos cards using updated regional photos
+  const heritageShowcase = useMemo(() => {
+    const houseItems = bundle.houses.slice(0, 3).map((h) => ({
+      key: `house-${h.slug}`,
+      kind: lang === 'en' ? 'Traditional House' : 'Rumah Adat',
+      puakSlug: h.puakSlug,
+      title: h.name,
+      subtitle: h.architectureStyle,
+      desc: h.description,
+      imageUrl: h.imageUrl,
+      imageAlt: h.imageAlt ?? h.name,
+      license: h.imageLicense ?? 'CC BY-SA 4.0',
+      href: `/houses/${h.slug}`,
+    }));
+    const ulosItems = bundle.ulos.slice(0, 3).map((u) => ({
+      key: `ulos-${u.slug}`,
+      kind: u.localTerm,
+      puakSlug: u.puakSlug,
+      title: u.title,
+      subtitle: u.motif,
+      desc: u.meaning,
+      imageUrl: u.imageUrl,
+      imageAlt: u.imageAlt ?? u.title,
+      license: u.imageLicense ?? 'CC BY-SA 4.0',
+      href: `/ulos/${u.slug}`,
+    }));
+    return [...houseItems, ...ulosItems];
+  }, [bundle.houses, bundle.ulos, lang]);
+
+  const selectSlide = (nextIdx: number) => {
+    setActiveSlide(nextIdx);
+    const grid = carouselGridRef.current;
+    const card = grid?.children[nextIdx] as HTMLElement | undefined;
+    if (grid && card && grid.scrollWidth > grid.clientWidth + 4) {
+      grid.scrollTo({
+        left: Math.max(0, card.offsetLeft - (grid.clientWidth - card.clientWidth) / 2),
+        behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      });
+    }
+  };
+  const prevSlide = () => selectSlide((activeSlide - 1 + gallerySlides.length) % gallerySlides.length);
+  const nextSlide = () => selectSlide((activeSlide + 1) % gallerySlides.length);
 
   const featuredPlaces = useMemo(() => {
     const wanted = ['pusuk-buhit', 'desa-lingga', 'pematang-purba'];
@@ -197,21 +267,23 @@ export function TanahBatakLanding({
   const qs = lang === 'en' ? '?lang=en' : '';
 
   const categories = [
-    { href: `/clans${qs}`, label: lang === 'en' ? 'Clans' : 'Marga', count: bundle.clans.length },
-    { href: `/customs${qs}`, label: lang === 'en' ? 'Customs' : 'Adat', count: bundle.customs.length },
-    { href: `/songs${qs}`, label: lang === 'en' ? 'Songs' : 'Lagu', count: bundle.songs.length },
-    { href: `/history${qs}`, label: lang === 'en' ? 'History' : 'Sejarah', count: bundle.historyEvents.length },
-    { href: `/ulos${qs}`, label: 'Ulos', count: bundle.ulos.length },
-    { href: `/dishes${qs}`, label: lang === 'en' ? 'Cuisine' : 'Kuliner', count: bundle.dishes.length },
-    { href: `/tourism${qs}`, label: lang === 'en' ? 'Tourism' : 'Wisata', count: bundle.tourismRoutes.length },
-    { href: `/figures${qs}`, label: lang === 'en' ? 'Figures' : 'Tokoh', count: bundle.figures.length },
-    { href: `/houses${qs}`, label: lang === 'en' ? 'Houses' : 'Rumah Adat', count: bundle.houses.length },
+    { href: `/clans${qs}`, label: lang === 'en' ? 'Clans' : 'Marga', count: clansCount },
+    { href: `/customs${qs}`, label: lang === 'en' ? 'Customs' : 'Adat', count: counts?.customs ?? bundle.customs.length },
+    { href: `/songs${qs}`, label: lang === 'en' ? 'Songs' : 'Lagu', count: songsCount },
+    { href: `/history${qs}`, label: lang === 'en' ? 'History' : 'Sejarah', count: counts?.historyEvents ?? bundle.historyEvents.length },
+    { href: `/ulos${qs}`, label: 'Ulos', count: counts?.ulos ?? bundle.ulos.length },
+    { href: `/dishes${qs}`, label: lang === 'en' ? 'Cuisine' : 'Kuliner', count: counts?.dishes ?? bundle.dishes.length },
+    { href: `/tourism${qs}`, label: lang === 'en' ? 'Tourism' : 'Wisata', count: counts?.tourismRoutes ?? bundle.tourismRoutes.length },
+    { href: `/figures${qs}`, label: lang === 'en' ? 'Figures' : 'Tokoh', count: counts?.figures ?? bundle.figures.length },
+    { href: `/houses${qs}`, label: lang === 'en' ? 'Houses' : 'Rumah Adat', count: counts?.houses ?? bundle.houses.length },
   ];
 
   const pillars = [
     {
       num: '01',
-      tag: 'peta-3d-kaldera',
+      kicker: lang === 'en' ? 'GATEWAY 01 · GEOSPATIAL' : 'GERBANG 01 · GEOSPASIAL',
+      shortLabel: lang === 'en' ? '3D Caldera Map' : 'Peta 3D Kaldera',
+      shortMeta: lang === 'en' ? `${puakCount} Regions · ${placesCount} Sites` : `${puakCount} Puak · ${placesCount} Situs`,
       title: lang === 'en' ? '3D Caldera & 6 Puak Map' : 'Peta 3D Kaldera & 6 Puak',
       subtitle:
         lang === 'en'
@@ -221,16 +293,30 @@ export function TanahBatakLanding({
         lang === 'en'
           ? 'Switch seamlessly between 3D diorama mode, 2D top-down view, and an accessible directory list with full keyboard navigation.'
           : 'Berpindah mulus antara peta diorama 3D, tampilan 2D datar, dan mode daftar aksesibel dengan kontrol penuh keyboard tanpa wajib drag.',
-      deliverables:
+      features:
         lang === 'en'
-          ? ['23 Geotagged Sites', '6 Puak Boundaries', '3 Guided Tours', '2D & List Fallback', '9 Category Pins', 'Amphibious Explorer']
-          : ['23 Situs Geospasial', 'Batas 6 Puak', '3 Tur Terpandu', 'Mode 2D & Daftar', '9 Kategori Marker', 'Penjelajah Darat/Perahu'],
+          ? [
+              { label: '3D & 2D Diorama', detail: 'Terrain caldera relief + lightweight flat view' },
+              { label: '23 Sites & 6 Puak', detail: 'Geotagged landmarks from Karo to Mandailing' },
+              { label: '3 Guided Tours', detail: 'Curated trails for history, geology & clans' },
+              { label: 'Accessible List Mode', detail: 'Keyboard-first controls without mouse drag' },
+            ]
+          : [
+              { label: 'Diorama 3D & 2D Datar', detail: 'Relief kaldera interaktif + mode ringan bebas lag' },
+              { label: '23 Situs & Batas 6 Puak', detail: 'Koordinat asli lintas Karo hingga Mandailing' },
+              { label: '3 Tur Terpandu', detail: 'Rute tematik sejarah, geologi kaldera & marga' },
+              { label: 'Mode Daftar Aksesibel', detail: 'Navigasi penuh keyboard tanpa wajib drag' },
+            ],
       href: `/peta${qs}`,
       cta: lang === 'en' ? 'Open 3D Map' : 'Buka Peta 3D',
+      secondaryHref: `/puak${qs}`,
+      secondaryCta: lang === 'en' ? '6 Puak Directory' : 'Direktori 6 Puak',
     },
     {
       num: '02',
-      tag: 'surat-batak-tutur',
+      kicker: lang === 'en' ? 'GATEWAY 02 · SCRIPT & KINSHIP' : 'GERBANG 02 · AKSARA & TUTUR',
+      shortLabel: lang === 'en' ? 'Script & Kinship' : 'Surat Batak & Tutur',
+      shortMeta: lang === 'en' ? '5 scripts · 41+ clans' : '5 varian · 41+ marga',
       title: lang === 'en' ? 'Surat Batak & Kinship' : 'Surat Batak & Kekerabatan',
       subtitle:
         lang === 'en'
@@ -240,16 +326,30 @@ export function TanahBatakLanding({
         lang === 'en'
           ? 'Transliterate Latin text into logical-order Unicode Batak script (U+1BC0–U+1BFF) and trace kinship terms across 41+ clans.'
           : 'Konversi teks Latin ke Surat Batak Unicode (U+1BC0–U+1BFF) beserta Pangolat/Panongonan/Tompi, serta cek hubungan tutur antar marga.',
-      deliverables:
+      features:
         lang === 'en'
-          ? ['5 Script Variants', 'BCP-47 Language Tags', '41+ Marga Tree', 'Kinship Checker', '14 Glossary Terms', 'Cultural Quiz']
-          : ['5 Varian Aksara', 'Tag BCP-47 Resmi', 'Silsilah 41+ Marga', 'Cek Tutur Adat', '14 Entri Glosarium', 'Kuis Budaya'],
+          ? [
+              { label: '5 Regional Scripts', detail: 'Toba, Karo, Simalungun, Pakpak & Mandailing' },
+              { label: 'Unicode + BCP-47', detail: 'Authentic Pangolat, Panongonan & Tompi rules' },
+              { label: '41+ Marga Lineage', detail: 'Origin sites, clan roots & ancestral branches' },
+              { label: 'Kinship Calculator', detail: 'Check Hula-hula, Dongan Tubu & Boru ties' },
+            ]
+          : [
+              { label: '5 Varian Aksara', detail: 'Toba, Karo, Simalungun, Pakpak, dan Mandailing' },
+              { label: 'Unicode + Tag BCP-47', detail: 'Aturan Pangolat, Panongonan & Tompi presisi' },
+              { label: 'Silsilah 41+ Marga', detail: 'Telusuri tarombo, induk marga & wilayah asal' },
+              { label: 'Cek Tutur Adat', detail: 'Hitung relasi Hula-hula, Dongan Tubu & Boru' },
+            ],
       href: `/script${qs}`,
       cta: lang === 'en' ? 'Try Script Converter' : 'Coba Konverter Aksara',
+      secondaryHref: `/kinship${qs}`,
+      secondaryCta: lang === 'en' ? 'Kinship Checker' : 'Cek Tutur Marga',
     },
     {
       num: '03',
-      tag: 'arsip-galeri-terbuka',
+      kicker: lang === 'en' ? 'GATEWAY 03 · ARCHIVE & GALLERY' : 'GERBANG 03 · ARSIP & GALERI',
+      shortLabel: lang === 'en' ? 'Archive & Gallery' : 'Ensiklopedia & Galeri',
+      shortMeta: 'Ulos · Ruma · Gondang',
       title: lang === 'en' ? 'Cultural Archive & Gallery' : 'Ensiklopedia & Galeri Budaya',
       subtitle:
         lang === 'en'
@@ -259,19 +359,82 @@ export function TanahBatakLanding({
         lang === 'en'
           ? 'Every media card and cultural profile carries explicit licensing, regional context, and sensitivity notices for sacred traditions.'
           : 'Setiap profil budaya dan kartu galeri mencantumkan atribusi sumber, status lisensi terbuka, serta penandaan adat sakral yang jelas.',
-      deliverables:
+      features:
         lang === 'en'
-          ? ['Licensed Media Gallery', 'Traditional Houses', 'Ulos & Weaving', 'Folk Song Lyrics', 'Sacred Content Guard', 'Bilingual ID/EN']
-          : ['Galeri Berlisensi', 'Rumah Adat 6 Puak', 'Filosofi Ulos', 'Lirik & Audio Lagu', 'Penanda Konten Sakral', 'Dwibahasa ID/EN'],
+          ? [
+              { label: 'Ulos & Weaving Craft', detail: 'Ragi Hotang, Ragidup, Sadum to Beka Buluh' },
+              { label: '6 Puak Architecture', detail: 'Ruma Bolon, Siwaluh Jabu & Bagas Godang' },
+              { label: 'Songs, Dishes & Figures', detail: 'Full lyrics, gondang audio & heritage recipes' },
+              { label: 'Open Licenses & Ethics', detail: 'Source attribution & sacred heritage notices' },
+            ]
+          : [
+              { label: 'Filosofi Ulos & Tenun', detail: 'Ragi Hotang, Ragidup, Sadum hingga Beka Buluh' },
+              { label: 'Rumah Adat 6 Puak', detail: 'Ruma Bolon, Siwaluh Jabu & Bagas Godang' },
+              { label: 'Kuliner, Tokoh & Lagu', detail: 'Lirik lengkap, audio gondang & resep daerah' },
+              { label: 'Lisensi & Etika Adat', detail: 'Atribusi sumber terbuka & penanda konten sakral' },
+            ],
       href: `/gallery${qs}`,
       cta: lang === 'en' ? 'Explore Gallery' : 'Jelajahi Galeri',
+      secondaryHref: `/arsip${qs}`,
+      secondaryCta: lang === 'en' ? 'Full Archive Index' : 'Buka Indeks Arsip',
     },
   ];
+
+  const dalihanNodes = [
+    {
+      role: 'Hula-hula',
+      maxim: 'Somba marhula-hula',
+      note:
+        lang === 'en'
+          ? 'Wife-giving lineage respected as a source of blessing, counsel, and ceremonial honor.'
+          : 'Pihak pemberi istri yang dihormati sebagai sumber pasupasu (berkat) dan penasihat adat.',
+    },
+    {
+      role: 'Dongan Tubu',
+      maxim: 'Manat mardongan tubu',
+      note:
+        lang === 'en'
+          ? 'Patrilineal clan kin bound by prudence, mutual counsel, and shared ceremonial duty.'
+          : 'Sesama semarga yang menjaga keharmonisan, musyawarah, dan tanggung jawab adat bersama.',
+    },
+    {
+      role: 'Boru',
+      maxim: 'Elek marboru',
+      note:
+        lang === 'en'
+          ? 'Wife-receiving lineage embraced with affection and entrusted as the ceremonial organizers.'
+          : 'Pihak penerima putri yang dikasihi sekaligus menjadi tulang punggung pelaksanaan pesta adat.',
+    },
+  ];
+
+  const mapModePreviews: Record<'3d' | '2d' | 'list', { badge: string; desc: string }> = {
+    '3d': {
+      badge: lang === 'en' ? 'Caldera Relief + Boat Explorer' : 'Relief Kaldera + Penjelajah Perahu',
+      desc:
+        lang === 'en'
+          ? 'Orbit Lake Toba elevation, trigger cinematic camera flies, or sail across Samosir landmarks.'
+          : 'Putar topografi Danau Toba, aktifkan kamera sinematik, atau jelajahi tepian Samosir.',
+    },
+    '2d': {
+      badge: lang === 'en' ? 'Clean Top-Down Map View' : 'Peta Datar Ringan Bebas WebGL',
+      desc:
+        lang === 'en'
+          ? 'Fast vector boundary view covering all 6 Puak territories without GPU load.'
+          : 'Tampilan wilayah 6 Puak yang ringan, responsif, dan cepat di perangkat apa pun.',
+    },
+    list: {
+      badge: lang === 'en' ? '23 Indexed Site Cards' : 'Direktori 23 Situs Terstruktur',
+      desc:
+        lang === 'en'
+          ? 'Screen-reader friendly list with coordinates, categories, and direct site profile links.'
+          : 'Daftar aksesibel ramah pembaca layar lengkap dengan koordinat & tautan profil situs.',
+    },
+  };
 
   const faqs = [
     {
       id: '01',
-      frame: 'tentang-platform.frame',
+      frame: lang === 'en' ? 'about-platform.frame' : 'tentang-platform.frame',
       q: lang === 'en' ? 'What is the Tanah Batak platform?' : 'Apa itu platform arsip Tanah Batak?',
       a:
         lang === 'en'
@@ -280,7 +443,7 @@ export function TanahBatakLanding({
     },
     {
       id: '02',
-      frame: 'enam-puak.frame',
+      frame: lang === 'en' ? 'six-puak.frame' : 'enam-puak.frame',
       q: lang === 'en' ? 'How are the 6 Batak Puak organized?' : 'Bagaimana pembagian 6 Puak di sini?',
       a:
         lang === 'en'
@@ -289,7 +452,7 @@ export function TanahBatakLanding({
     },
     {
       id: '03',
-      frame: 'surat-batak.frame',
+      frame: lang === 'en' ? 'surat-batak.frame' : 'surat-batak.frame',
       q: lang === 'en' ? 'Does the Surat Batak tool support all 5 variants?' : 'Apakah Surat Batak mendukung 5 varian daerah?',
       a:
         lang === 'en'
@@ -298,7 +461,7 @@ export function TanahBatakLanding({
     },
     {
       id: '04',
-      frame: 'aksesibilitas-peta.frame',
+      frame: lang === 'en' ? 'map-accessibility.frame' : 'aksesibilitas-peta.frame',
       q: lang === 'en' ? 'Can I explore without dragging the 3D map?' : 'Bisakah menjelajah peta tanpa drag mouse atau WebGL?',
       a:
         lang === 'en'
@@ -307,7 +470,7 @@ export function TanahBatakLanding({
     },
     {
       id: '05',
-      frame: 'lisensi-galeri.frame',
+      frame: lang === 'en' ? 'gallery-licenses.frame' : 'lisensi-galeri.frame',
       q: lang === 'en' ? 'How are gallery media and cultural sources attributed?' : 'Bagaimana atribusi sumber dan lisensi pada Galeri?',
       a:
         lang === 'en'
@@ -349,7 +512,7 @@ export function TanahBatakLanding({
     if (origin?.moved) {
       setDragNote(
         lang === 'en'
-          ? 'Coordinate locked back to Toba archive grid.'
+          ? 'Coordinate frame locked back to Lake Toba archive.'
           : 'Bingkai dikembalikan ke titik arsip Kaldera Toba.',
       );
       window.setTimeout(() => setDragNote(null), 2200);
@@ -357,23 +520,78 @@ export function TanahBatakLanding({
     setDragOffset({ x: 0, y: 0 });
   };
 
+  const handleBackToTop = () => {
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
+  };
+
+  // One-shot IntersectionObserver scroll reveals (skipped if reduced-motion or unsupported)
+  useEffect(() => {
+    const root = landingRef.current;
+    if (!root || typeof IntersectionObserver === 'undefined') return;
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    const selector = [
+      '.tb-sec-head',
+      '.tb-carousel-stage',
+      '.tb-bento',
+      '.tb-thread-card',
+      '.tb-pillars-track',
+      '.tb-spotlight-box',
+      '.tb-window',
+      '.tb-places-row',
+      '.tb-sources-strip',
+      '.tb-lever-card',
+      '.tb-faq-list',
+      '.tb-dropfun-card',
+    ].join(', ');
+
+    const targets = Array.from(root.querySelectorAll<HTMLElement>(selector));
+    if (targets.length === 0) return;
+
+    const foldCutoff = window.innerHeight * 0.96;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.setAttribute('data-visible', 'true');
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -48px 0px' },
+    );
+
+    for (const el of targets) {
+      el.setAttribute('data-reveal', 'true');
+      const rect = el.getBoundingClientRect();
+      if (rect.top <= foldCutoff) {
+        el.setAttribute('data-visible', 'true');
+      } else {
+        observer.observe(el);
+      }
+    }
+
+    root.setAttribute('data-reveal-ready', 'true');
+
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
   return (
-    <div className="tb-landing">
+    <div ref={landingRef} className="tb-landing">
       {/* Subtle archival background */}
       <div className="tb-atmosphere" aria-hidden="true" />
       <div className="tb-ulos-grid" aria-hidden="true" />
 
-      {/* Floating Pill Topbar (NO top ruler bar!) */}
+      {/* Global Search Modal (Ctrl+K or Topbar Search button) */}
+      <SearchModal bundle={bundle} navigateOnFlyTo lang={lang} />
+
+      {/* Floating Pill Topbar (3-Pill Minimalis, NO top ruler bar) */}
       <header className={`tb-topbar ${navHidden ? 'tb-topbar--hidden' : ''}`}>
-        <Link href={`/peta${qs}`} className="tb-pill tb-status-pill">
-          <span className="tb-status-dot" aria-hidden="true" />
-          <span>{lang === 'en' ? '6 Regions · 23 Sites' : '6 Puak · 23 Situs'}</span>
-          <span className="tb-pill-sep" aria-hidden="true" />
-          <strong className="tb-status-cta">
-            {lang === 'en' ? 'Explore 3D Map' : 'Jelajah Peta 3D'}
-            <ArrowRight size={13} aria-hidden="true" />
-          </strong>
-        </Link>
+        <GreetingPill lang={lang} />
 
         <nav aria-label={lang === 'en' ? 'Landing Navigation' : 'Navigasi Halaman Utama'} className="tb-pill tb-nav-pill">
           <a href="#top" className="tb-nav-link">
@@ -388,42 +606,53 @@ export function TanahBatakLanding({
           <a href="#jelajah" className="tb-nav-link">
             {lang === 'en' ? 'Pillars' : 'Pilar'}
           </a>
-          <a href="#jalur" className="tb-nav-link">
-            {lang === 'en' ? 'Paths' : 'Jalur'}
-          </a>
-          <a href="#faq" className="tb-nav-link">
-            FAQ
-          </a>
-          <Link href={`/peta${qs}`} className="tb-nav-cta">
-            {lang === 'en' ? 'Open Map' : 'Peta 3D'}
+          <Link href={`/arsip${qs}`} className="tb-nav-link">
+            {lang === 'en' ? 'Directory' : 'Daftar Isi'}
           </Link>
         </nav>
 
         <div className="tb-pill tb-utility-pill">
           <button
             type="button"
-            onClick={() => setLang((l) => (l === 'id' ? 'en' : 'id'))}
+            onClick={() => setSearchOpen(true)}
             className="tb-util-btn"
-            aria-label={lang === 'en' ? 'Switch to Indonesian' : 'Ganti ke Bahasa Inggris'}
+            aria-label={lang === 'en' ? 'Open global search (Ctrl+K)' : 'Buka pencarian global (Ctrl+K)'}
+            title="Ctrl+K"
           >
-            <Globe size={14} aria-hidden="true" />
-            <span>{lang.toUpperCase()}</span>
+            <Search size={14} aria-hidden="true" />
+            <span className="tb-util-search-label">{lang === 'en' ? 'Search' : 'Cari'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setLang((l) => (l === 'id' ? 'en' : 'id'))}
+            className="tb-util-btn tb-util-icon-btn"
+            aria-label={lang === 'en' ? 'Switch to Indonesian' : 'Ganti ke Bahasa Inggris'}
+            title={lang.toUpperCase()}
+          >
+            <Globe size={15} aria-hidden="true" />
           </button>
           <span className="tb-pill-sep" aria-hidden="true" />
           <button
             type="button"
             onClick={() => setDarkMode((d) => !d)}
-            className="tb-util-btn"
-            aria-label={darkMode ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+            className="tb-util-btn tb-util-icon-btn"
+            aria-label={
+              darkMode
+                ? lang === 'en'
+                  ? 'Switch to Light Mode'
+                  : 'Ganti ke Mode Terang'
+                : lang === 'en'
+                  ? 'Switch to Dark Mode'
+                  : 'Ganti ke Mode Gelap'
+            }
           >
-            {darkMode ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}
+            {darkMode ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
           </button>
-          <span className="tb-pill-sep" aria-hidden="true" />
           <Link href={`/script${qs}`} className="tb-util-link">
-            <span lang="bbc-Batk" className="tb-util-batk">
-              ᯖᯉᯂ᯲
-            </span>
             <span>{lang === 'en' ? 'Script' : 'Aksara'}</span>
+          </Link>
+          <Link href={`/peta${qs}`} className="tb-nav-cta">
+            {lang === 'en' ? '3D Map' : 'Peta 3D'}
           </Link>
         </div>
       </header>
@@ -431,37 +660,7 @@ export function TanahBatakLanding({
       <main id="main-content">
         {/* 1. HERO CANVAS */}
         <section id="top" className="tb-hero" aria-label="Tanah Batak Hero">
-          <div className="tb-hero-corner tb-hero-corner--bl">
-            <span>KALDERA TOBA · 2.60° LU, 98.80° BT</span>
-            <span className="tb-corner-soft">
-              {lang === 'en' ? 'North Sumatra Cultural Atlas' : 'Atlas Budaya & Geografi Sumatera Utara'}
-            </span>
-          </div>
-          <div className="tb-hero-corner tb-hero-corner--br">
-            <span>6 PUAK · 9 LAPISAN BUDAYA</span>
-            <span className="tb-corner-soft">
-              {lang === 'en' ? 'Verified Archive & 3D Terrain' : 'Arsip Terverifikasi & Diorama 3D'}
-            </span>
-          </div>
-
           <div className="tb-hero-col">
-            {/* Selection Badge */}
-            <div className="tb-sel-badge" role="note">
-              <i className="tb-h tl" aria-hidden="true" />
-              <i className="tb-h tr" aria-hidden="true" />
-              <i className="tb-h bl" aria-hidden="true" />
-              <i className="tb-h br" aria-hidden="true" />
-              <span lang="bbc-Batk" className="tb-badge-batk">
-                ᯖᯉᯂ᯲ ᯅᯖᯂ᯲
-              </span>
-              <span className="tb-badge-sep" aria-hidden="true" />
-              <span>
-                {lang === 'en'
-                  ? '6 Batak Puak · 23 Cultural Sites'
-                  : '6 Puak Batak · 23 Situs Budaya & Geografi'}
-              </span>
-            </div>
-
             {/* Centerpiece Interactive Particle Wordmark: TANAH BATAK */}
             <HeroParticleWordmark darkMode={darkMode} />
 
@@ -476,7 +675,7 @@ export function TanahBatakLanding({
               className={`tb-hero-sub ${isDraggingSub ? 'is-dragging' : ''}`}
               style={{
                 transform: `translate(${dragOffset.x}px, ${dragOffset.y}px)`,
-                transition: isDraggingSub ? 'none' : 'transform 480ms cubic-bezier(0.22, 1, 0.36, 1)',
+                transition: isDraggingSub ? 'none' : 'transform 480ms var(--ease-out)',
               }}
               onPointerDown={onSubPointerDown}
               onPointerMove={onSubPointerMove}
@@ -529,120 +728,246 @@ export function TanahBatakLanding({
               </span>
               <h2 id="tb-galeri-heading" className="tb-section-title">
                 {lang === 'en'
-                  ? 'Six regions around one volcanic highlands'
-                  : 'Enam puak dalam satu lanskap budaya'}
+                  ? 'Six regions and curated visual heritage'
+                  : 'Enam puak dan arsip visual terkurasi'}
               </h2>
+
+              {/* Gallery Mode Switcher */}
+              <div className="tb-gallery-tabs" role="tablist" aria-label={lang === 'en' ? 'Gallery category' : 'Kategori galeri'}>
+                <button
+                  type="button"
+                  role="tab"
+                  id="gal-tab-puak"
+                  aria-selected={galleryMode === 'puak'}
+                  aria-controls="gal-panel"
+                  onClick={() => setGalleryMode('puak')}
+                  className={`tb-gal-tab ${galleryMode === 'puak' ? 'is-active' : ''}`}
+                >
+                  {lang === 'en' ? '6 Batak Puak' : '6 Puak Batak'}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id="gal-tab-media"
+                  aria-selected={galleryMode === 'media'}
+                  aria-controls="gal-panel"
+                  onClick={() => setGalleryMode('media')}
+                  className={`tb-gal-tab ${galleryMode === 'media' ? 'is-active' : ''}`}
+                >
+                  {lang === 'en' ? `Media & Audio (${mediaCount})` : `Galeri Foto & Audio (${mediaCount})`}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id="gal-tab-heritage"
+                  aria-selected={galleryMode === 'heritage'}
+                  aria-controls="gal-panel"
+                  onClick={() => setGalleryMode('heritage')}
+                  className={`tb-gal-tab ${galleryMode === 'heritage' ? 'is-active' : ''}`}
+                >
+                  {lang === 'en' ? 'Houses & Ulos' : 'Rumah Adat & Ulos'}
+                </button>
+              </div>
             </div>
 
-            <div className="tb-carousel-stage">
-              <div className="tb-carousel-grid">
-                {gallerySlides.map((slide, idx) => {
-                  const isActive = idx === activeSlide;
-                  return (
-                    <article
-                      key={slide.slug}
-                      className={`tb-slide-card ${isActive ? 'is-active' : ''}`}
-                      style={{ '--slide-accent': slide.accent } as React.CSSProperties}
-                    >
-                      {isActive && (
-                        <>
-                          <span className="tb-slide-slug">{slide.slug}</span>
-                          <i className="tb-h tl" aria-hidden="true" />
-                          <i className="tb-h tr" aria-hidden="true" />
-                          <i className="tb-h bl" aria-hidden="true" />
-                          <i className="tb-h br" aria-hidden="true" />
-                        </>
-                      )}
-
-                      <div
-                        className="tb-slide-art"
-                        style={
-                          slide.imageUrl
-                            ? {
-                                backgroundImage: `linear-gradient(180deg, rgba(20, 18, 16, 0.42) 0%, rgba(20, 18, 16, 0.28) 45%, rgba(20, 18, 16, 0.78) 100%), url(${slide.imageUrl})`,
-                                backgroundSize: 'cover',
-                                backgroundPosition: 'center',
-                              }
-                            : {
-                                background: `linear-gradient(135deg, ${slide.palette[0]} 0%, ${slide.palette[1] ?? slide.accent} 58%, ${slide.palette[2] ?? '#235E6E'} 100%)`,
-                              }
-                        }
+            <div
+              id="gal-panel"
+              role="tabpanel"
+              aria-labelledby={`gal-tab-${galleryMode}`}
+              key={galleryMode}
+              className="tb-gallery-panel"
+            >
+            {galleryMode === 'puak' && (
+              <div className="tb-carousel-stage">
+                <div ref={carouselGridRef} className="tb-carousel-grid">
+                  {gallerySlides.map((slide, idx) => {
+                    const isActive = idx === activeSlide;
+                    const siteLabel =
+                      lang === 'en'
+                        ? `${slide.placeCount} ${slide.placeCount === 1 ? 'site' : 'sites'}`
+                        : `${slide.placeCount} situs`;
+                    return (
+                      <article
+                        key={slide.slug}
+                        className={`tb-slide-card ${isActive ? 'is-active' : ''}`}
+                        style={{ '--slide-accent': slide.accent } as React.CSSProperties}
                       >
-                        <div className="tb-slide-art-top">
-                          <span className="tb-slide-puak-pill">Puak {slide.name}</span>
-                          <Link
-                            href={`/puak/${slide.slug}${qs}`}
-                            className="tb-slide-jump"
-                            aria-label={`Buka profil Puak ${slide.name}`}
-                          >
-                            <ArrowUpRight size={16} aria-hidden="true" />
-                          </Link>
+                        {isActive && (
+                          <>
+                            <span className="tb-slide-slug">{slide.slug}</span>
+                            <i className="tb-h tl" aria-hidden="true" />
+                            <i className="tb-h tr" aria-hidden="true" />
+                            <i className="tb-h bl" aria-hidden="true" />
+                            <i className="tb-h br" aria-hidden="true" />
+                          </>
+                        )}
+
+                        <div
+                          className="tb-slide-art"
+                          style={
+                            slide.imageUrl
+                              ? {
+                                  backgroundImage: `linear-gradient(180deg, rgba(16, 14, 12, 0.56) 0%, rgba(16, 14, 12, 0.38) 45%, rgba(16, 14, 12, 0.88) 100%), url(${slide.imageUrl})`,
+                                  backgroundSize: 'cover',
+                                  backgroundPosition: 'center',
+                                }
+                              : {
+                                  background: `linear-gradient(135deg, ${slide.palette[0]} 0%, ${slide.palette[1] ?? slide.accent} 58%, ${slide.palette[2] ?? '#235E6E'} 100%)`,
+                                }
+                          }
+                        >
+                          <div className="tb-slide-art-top">
+                            <span className="tb-slide-puak-pill">Puak {slide.name}</span>
+                            <Link
+                              href={`/puak/${slide.slug}${qs}`}
+                              className="tb-slide-jump"
+                              aria-label={lang === 'en' ? `Open Puak ${slide.name} profile` : `Buka profil Puak ${slide.name}`}
+                            >
+                              <ArrowUpRight size={16} aria-hidden="true" />
+                            </Link>
+                          </div>
+
+                          <div className="tb-slide-art-center">
+                            <span lang={slide.specimen.lang} className="tb-slide-batk">
+                              {slide.specimen.script}
+                            </span>
+                            <span className="tb-slide-highlight">{slide.kinshipSystem}</span>
+                          </div>
+
+                          <div className="tb-slide-art-foot">
+                            <span>{siteLabel}</span>
+                            <span>{slide.license}</span>
+                          </div>
                         </div>
 
-                        <div className="tb-slide-art-center">
-                          <span lang={slide.specimen.lang} className="tb-slide-batk">
-                            {slide.specimen.script}
-                          </span>
-                          <span className="tb-slide-highlight">{slide.highlightLabel}</span>
+                        <div className="tb-slide-body">
+                          <div className="tb-slide-head">
+                            <h3>Puak {slide.name}</h3>
+                            <span className="tb-slide-meta">{slide.clanTerm}</span>
+                          </div>
+                          <p className="tb-slide-summary">{slide.summary}</p>
+                          <div className="tb-slide-tags">
+                            <Link href={`/puak/${slide.slug}${qs}`} className="tb-tag-chip">
+                              {lang === 'en' ? 'Region Profile' : 'Profil Puak'}
+                            </Link>
+                            <Link href={`/peta?puak=${slide.slug}${lang === 'en' ? '&lang=en' : ''}`} className="tb-tag-chip tb-tag-chip--accent">
+                              {lang === 'en' ? 'Pin on Map' : 'Lihat di Peta'}
+                            </Link>
+                          </div>
                         </div>
-
-                        <div className="tb-slide-art-foot">
-                          <span>{slide.placeCount} {lang === 'en' ? 'sites' : 'situs'}</span>
-                          <span>{slide.license}</span>
-                        </div>
-                      </div>
-
-                      <div className="tb-slide-body">
-                        <div className="tb-slide-head">
-                          <h3>Puak {slide.name}</h3>
-                          <span className="tb-slide-meta">{slide.clanTerm}</span>
-                        </div>
-                        <p className="tb-slide-summary">{slide.summary}</p>
-                        <div className="tb-slide-tags">
-                          <Link href={`/puak/${slide.slug}${qs}`} className="tb-tag-chip">
-                            {lang === 'en' ? 'Region Profile' : 'Profil Puak'}
-                          </Link>
-                          <Link href={`/peta?puak=${slide.slug}${lang === 'en' ? '&lang=en' : ''}`} className="tb-tag-chip tb-tag-chip--accent">
-                            {lang === 'en' ? 'Pin on Map' : 'Lihat di Peta'}
-                          </Link>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-
-              <div className="tb-carousel-controls">
-                <button
-                  type="button"
-                  onClick={prevSlide}
-                  className="tb-ctrl-btn"
-                  aria-label={lang === 'en' ? 'Previous puak card' : 'Kartu puak sebelumnya'}
-                >
-                  <ChevronLeft size={18} aria-hidden="true" />
-                </button>
-                <div className="tb-carousel-dots" role="tablist" aria-label="Pilih Puak">
-                  {gallerySlides.map((s, idx) => (
-                    <button
-                      key={s.slug}
-                      type="button"
-                      role="tab"
-                      aria-selected={idx === activeSlide}
-                      aria-label={`Puak ${s.name}`}
-                      onClick={() => setActiveSlide(idx)}
-                      className={`tb-dot-dash ${idx === activeSlide ? 'is-active' : ''}`}
-                    />
-                  ))}
+                      </article>
+                    );
+                  })}
                 </div>
-                <button
-                  type="button"
-                  onClick={nextSlide}
-                  className="tb-ctrl-btn"
-                  aria-label={lang === 'en' ? 'Next puak card' : 'Kartu puak berikutnya'}
-                >
-                  <ChevronRight size={18} aria-hidden="true" />
-                </button>
+
+                <div className="tb-carousel-controls">
+                  <button
+                    type="button"
+                    onClick={prevSlide}
+                    className="tb-ctrl-btn"
+                    aria-label={lang === 'en' ? 'Previous puak card' : 'Kartu puak sebelumnya'}
+                  >
+                    <ChevronLeft size={18} aria-hidden="true" />
+                  </button>
+                  <div className="tb-carousel-dots" role="tablist" aria-label={lang === 'en' ? 'Select Puak card' : 'Pilih kartu Puak'}>
+                    {gallerySlides.map((s, idx) => (
+                      <button
+                        key={s.slug}
+                        type="button"
+                        role="tab"
+                        aria-selected={idx === activeSlide}
+                        aria-label={`Puak ${s.name}`}
+                        onClick={() => selectSlide(idx)}
+                        className={`tb-dot-dash ${idx === activeSlide ? 'is-active' : ''}`}
+                      />
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={nextSlide}
+                    className="tb-ctrl-btn"
+                    aria-label={lang === 'en' ? 'Next puak card' : 'Kartu puak berikutnya'}
+                  >
+                    <ChevronRight size={18} aria-hidden="true" />
+                  </button>
+                </div>
               </div>
+            )}
+
+            {galleryMode === 'media' && (
+              <div className="tb-media-grid">
+                {bundle.mediaGallery.map((m) => (
+                  <article key={m.id} className="tb-place-card tb-place-card--media">
+                    {m.imageUrl && (
+                      <CulturalImage src={m.imageUrl} alt={m.altText} variant="card" />
+                    )}
+                    <div className="tb-place-inner">
+                      <div className="tb-place-top">
+                        <span className="tb-verified-pill">
+                          {m.mediaType === 'audio'
+                            ? lang === 'en'
+                              ? 'Audio Study'
+                              : 'Studi Audio'
+                            : lang === 'en'
+                              ? 'Visual Heritage'
+                              : 'Arsip Visual'}{' '}
+                          · {m.puakSlug}
+                        </span>
+                        <span className="tb-coord-pill">{formatLicenseLabel(m.licenseType, lang)}</span>
+                      </div>
+                      <h3>{m.title}</h3>
+                      <p>{m.caption}</p>
+                      <p className="tb-media-attr">{m.attribution}</p>
+                      <div className="tb-place-actions">
+                        {m.mediaType === 'audio' ? (
+                          <GalleryAudioPreview label={lang === 'en' ? 'Play Rhythm Study' : 'Putar Studi Ritme'} />
+                        ) : (
+                          <Link
+                            href={m.placeSlug ? `/places/${m.placeSlug}${qs}` : `/puak/${m.puakSlug}${qs}`}
+                            className="tb-inline-link"
+                          >
+                            {lang === 'en' ? 'View Linked Site' : 'Buka Lokasi Terkait'}
+                          </Link>
+                        )}
+                        <Link href={`/gallery${qs}`} className="tb-inline-link tb-inline-link--accent">
+                          {lang === 'en' ? 'Full Gallery' : 'Semua Galeri'}
+                          <ArrowUpRight size={14} aria-hidden="true" />
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+
+            {galleryMode === 'heritage' && (
+              <div className="tb-media-grid">
+                {heritageShowcase.map((item) => (
+                  <article key={item.key} className="tb-place-card tb-place-card--media">
+                    {item.imageUrl && (
+                      <CulturalImage src={item.imageUrl} alt={item.imageAlt} variant="card" />
+                    )}
+                    <div className="tb-place-inner">
+                      <div className="tb-place-top">
+                        <span className="tb-verified-pill">
+                          {item.kind} · {item.puakSlug}
+                        </span>
+                        <span className="tb-coord-pill">{item.license}</span>
+                      </div>
+                      <h3>{item.title}</h3>
+                      <p className="tb-heritage-sub">{item.subtitle}</p>
+                      <p>{item.desc}</p>
+                      <div className="tb-place-actions">
+                        <Link href={`${item.href}${qs}`} className="tb-inline-link tb-inline-link--accent">
+                          {lang === 'en' ? 'Read Full Entry' : 'Baca Detail Lengkap'}
+                          <ArrowUpRight size={14} aria-hidden="true" />
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
             </div>
           </div>
         </section>
@@ -662,7 +987,7 @@ export function TanahBatakLanding({
             <div className="tb-bento">
               {/* Row 1 Left: Statement */}
               <div className="tb-cell tb-cell--stmt">
-                <span className="tb-cell-label">ARSIP.BATK</span>
+                <span className="tb-cell-label">{lang === 'en' ? 'CURATED ARCHIVE' : 'ARSIP TERKURASI'}</span>
                 <i className="tb-h tl" aria-hidden="true" />
                 <i className="tb-h tr" aria-hidden="true" />
                 <i className="tb-h bl" aria-hidden="true" />
@@ -678,28 +1003,28 @@ export function TanahBatakLanding({
                     : 'Alih-alih catatan yang terpisah, Tanah Batak memadukan topografi Kaldera Toba dengan arsip kekerabatan, aksara, tenun Ulos, dan rumah adat.'}
                 </p>
                 <div className="tb-stmt-foot">
-                  <span>TANAH BATAK · SUMATERA UTARA</span>
+                  <span>{lang === 'en' ? 'TANAH BATAK · NORTH SUMATRA' : 'TANAH BATAK · SUMATERA UTARA'}</span>
                   <span className="tb-live-pill">
                     <i aria-hidden="true" />
-                    {lang === 'en' ? 'Verified Seed Ready' : 'Arsip Aktif'}
+                    {lang === 'en' ? 'Curated Archive Ready' : 'Arsip Terkurasi Aktif'}
                   </span>
                 </div>
               </div>
 
               {/* Row 1 Right Top: Dark Metrics */}
               <div className="tb-cell tb-cell--metrics">
-                <span className="tb-cell-label">STATISTIK</span>
+                <span className="tb-cell-label">{lang === 'en' ? 'ARCHIVE STATS' : 'STATISTIK'}</span>
                 <div className="tb-metrics-grid">
                   <div className="tb-metric-row">
-                    <span className="tb-metric-num">{bundle.puak.length}</span>
+                    <span className="tb-metric-num">{puakCount}</span>
                     <span className="tb-metric-cap">{lang === 'en' ? 'Batak Puak' : 'Puak Batak'}</span>
                   </div>
                   <div className="tb-metric-row">
-                    <span className="tb-metric-num">{bundle.places.length}</span>
+                    <span className="tb-metric-num">{placesCount}</span>
                     <span className="tb-metric-cap">{lang === 'en' ? 'Geospatial Sites' : 'Situs Budaya'}</span>
                   </div>
                   <div className="tb-metric-row">
-                    <span className="tb-metric-num">{bundle.clans.length}+</span>
+                    <span className="tb-metric-num">{clansCount}+</span>
                     <span className="tb-metric-cap">{lang === 'en' ? 'Clans & Merga' : 'Marga & Merga'}</span>
                   </div>
                   <div className="tb-metric-row">
@@ -725,7 +1050,7 @@ export function TanahBatakLanding({
               {/* Row 2 Card 1: Live Surat Batak */}
               <div className="tb-cell tb-cell--script">
                 <span className="tb-cell-label">SURAT BATAK</span>
-                <div className="tb-script-tabs" role="tablist" aria-label="Pilih varian Surat Batak">
+                <div className="tb-script-tabs" role="tablist" aria-label={lang === 'en' ? 'Select Surat Batak variant' : 'Pilih varian Surat Batak'}>
                   {BATK_SPECIMENS.map((item, idx) => (
                     <button
                       key={item.variant}
@@ -739,7 +1064,7 @@ export function TanahBatakLanding({
                     </button>
                   ))}
                 </div>
-                <div className="tb-script-preview">
+                <div key={activeBatkIdx} className="tb-script-preview">
                   <span lang={BATK_SPECIMENS[activeBatkIdx].lang} className="tb-script-glyph">
                     {BATK_SPECIMENS[activeBatkIdx].script}
                   </span>
@@ -756,7 +1081,7 @@ export function TanahBatakLanding({
 
               {/* Row 2 Card 2: Audio & Gallery */}
               <div className="tb-cell tb-cell--music">
-                <span className="tb-cell-label">GONDANG & GALERI</span>
+                <span className="tb-cell-label">{lang === 'en' ? 'GONDANG & GALLERY' : 'GONDANG & GALERI'}</span>
                 <div className="tb-eq-bars" aria-hidden="true">
                   <span />
                   <span />
@@ -766,14 +1091,17 @@ export function TanahBatakLanding({
                 </div>
                 <h3 className="tb-cell-title">
                   {lang === 'en'
-                    ? `${bundle.songs.length} Folk Songs & ${bundle.mediaGallery.length} Licensed Media`
-                    : `${bundle.songs.length} Lagu Daerah & ${bundle.mediaGallery.length} Media Berlisensi`}
+                    ? `${songsCount} Folk Songs & ${mediaCount} Licensed Media`
+                    : `${songsCount} Lagu Daerah & ${mediaCount} Media Berlisensi`}
                 </h3>
                 <p className="tb-cell-desc">
                   {lang === 'en'
                     ? 'Complete with creator attribution, copyright classification, and bilingual lyrics.'
                     : 'Lengkap dengan atribusi pencipta, status hak cipta, dan transkrip lirik dwibahasa.'}
                 </p>
+                <div className="tb-music-preview-row">
+                  <GalleryAudioPreview label={lang === 'en' ? 'Play Rhythm Study' : 'Putar Studi Ritme'} />
+                </div>
                 <div className="tb-cell-links">
                   <Link href={`/songs${qs}`} className="tb-inline-link">
                     <Music size={14} aria-hidden="true" />
@@ -787,7 +1115,7 @@ export function TanahBatakLanding({
 
               {/* Row 2 Card 3: Dalihan Na Tolu */}
               <div className="tb-cell tb-cell--quote">
-                <span className="tb-cell-label">FALSAFAH ADAT</span>
+                <span className="tb-cell-label">{lang === 'en' ? 'KINSHIP PHILOSOPHY' : 'FALSAFAH ADAT'}</span>
                 <blockquote className="tb-quote-text">
                   “Somba marhula-hula, manat mardongan tubu, elek marboru.”
                 </blockquote>
@@ -821,7 +1149,7 @@ export function TanahBatakLanding({
               <div className="tb-thread-header">
                 <div className="tb-thread-title">
                   <span className="tb-thread-hash">#</span>
-                  <strong>eksplorasi-tanah-batak</strong>
+                  <strong>{lang === 'en' ? 'explore-tanah-batak' : 'eksplorasi-tanah-batak'}</strong>
                 </div>
                 <span className="tb-thread-meta">
                   {lang === 'en' ? '4 guided stages · 23 sites' : '4 tahap jelajah · 23 situs'}
@@ -838,7 +1166,7 @@ export function TanahBatakLanding({
                         : 'Mulai dari salah satu dari 6 puak Batak: Toba, Karo, Simalungun, Pakpak, Angkola, atau Mandailing.'}
                     </p>
                     <Link href={`/puak${qs}`} className="tb-thread-file">
-                      puak-directory.json · 6 wilayah
+                      {lang === 'en' ? '6 Puak Regions Directory' : 'Direktori 6 Wilayah Puak'}
                     </Link>
                   </div>
                 </div>
@@ -852,7 +1180,7 @@ export function TanahBatakLanding({
                         : 'Telusuri Pusuk Buhit (1.972 mdpl), Pulau Samosir, Desa Lingga, hingga Bagas Godang dalam mode 3D, 2D, atau Daftar.'}
                     </p>
                     <Link href={`/peta${qs}`} className="tb-thread-file">
-                      peta-kaldera-toba.3d · 23 titik
+                      {lang === 'en' ? 'Lake Toba 3D Map · 23 sites' : 'Peta 3D Kaldera Toba · 23 titik'}
                     </Link>
                   </div>
                 </div>
@@ -866,8 +1194,12 @@ export function TanahBatakLanding({
                         : 'Ubah kata ke Surat Batak 5 varian dan telusuri garis asal marga serta tutur kekerabatan.'}
                     </p>
                     <div className="tb-thread-links">
-                      <Link href={`/script${qs}`} className="tb-thread-file">surat-batak.batk</Link>
-                      <Link href={`/kinship${qs}`} className="tb-thread-file">tutur-marga.tree</Link>
+                      <Link href={`/script${qs}`} className="tb-thread-file">
+                        {lang === 'en' ? 'Surat Batak Converter' : 'Konverter Surat Batak'}
+                      </Link>
+                      <Link href={`/kinship${qs}`} className="tb-thread-file">
+                        {lang === 'en' ? 'Clan Kinship Tree' : 'Cek Tutur & Marga'}
+                      </Link>
                     </div>
                   </div>
                 </div>
@@ -881,8 +1213,12 @@ export function TanahBatakLanding({
                         : 'Uji pemahaman lewat kuis bersumber dan telusuri galeri foto serta rekaman gondang berlisensi.'}
                     </p>
                     <div className="tb-thread-links">
-                      <Link href={`/quiz${qs}`} className="tb-thread-file">kuis-budaya.json</Link>
-                      <Link href={`/gallery${qs}`} className="tb-thread-file">galeri-berlisensi.media</Link>
+                      <Link href={`/quiz${qs}`} className="tb-thread-file">
+                        {lang === 'en' ? 'Cultural Quiz' : 'Kuis Budaya'}
+                      </Link>
+                      <Link href={`/gallery${qs}`} className="tb-thread-file">
+                        {lang === 'en' ? 'Licensed Gallery' : 'Galeri Berlisensi'}
+                      </Link>
                     </div>
                   </div>
                 </div>
@@ -891,99 +1227,215 @@ export function TanahBatakLanding({
           </div>
         </section>
 
-        {/* 5. TIGA PILAR UTAMA (HORIZONTAL / EXPANDABLE CARDS) */}
+        {/* 5. TIGA PILAR UTAMA — GERBANG INTERAKTIF */}
         <section id="jelajah" className="tb-pillars" aria-labelledby="tb-pillars-heading">
           <div className="tb-wrap">
             <div className="tb-sec-head">
               <span className="tb-eyebrow">{lang === 'en' ? 'Core Modules' : 'Pilar Utama Platform'}</span>
               <h2 id="tb-pillars-heading" className="tb-section-title">
-                {lang === 'en' ? 'Three ways into Tanah Batak' : 'Tiga gerbang menuju arsip Tanah Batak'}
+                {lang === 'en' ? 'Three gateways into Tanah Batak' : 'Tiga gerbang menuju arsip Tanah Batak'}
               </h2>
             </div>
 
             <div className="tb-pillars-track">
-              {pillars.map((pillar, idx) => {
-                const isOpen = expandedPillar === idx;
-                return (
-                  <article key={pillar.num} className="tb-pillar-card">
-                    <div className="tb-pillar-frame-tag">
-                      <span>{pillar.num} · {pillar.tag}</span>
-                    </div>
+              {/* Interactive Gateway Dock */}
+              <div
+                className="tb-gate-rail"
+                role="tablist"
+                aria-label={lang === 'en' ? 'Platform Gateways' : 'Pilih Gerbang Platform'}
+              >
+                {pillars.map((pillar, idx) => {
+                  const isActive = activePillar === idx;
+                  const GateIcon = idx === 0 ? Compass : idx === 1 ? ScrollText : Layers;
+                  return (
+                    <button
+                      key={pillar.num}
+                      type="button"
+                      role="tab"
+                      id={`gate-tab-${pillar.num}`}
+                      aria-selected={isActive}
+                      aria-controls={`gate-panel-${pillar.num}`}
+                      onClick={() => setActivePillar(idx)}
+                      className={`tb-gate-tab ${isActive ? 'is-active' : ''}`}
+                    >
+                      <span className="tb-gate-icon" aria-hidden="true">
+                        <GateIcon size={18} />
+                      </span>
+                      <span className="tb-gate-tab-copy">
+                        <span className="tb-gate-tab-meta">
+                          {pillar.num} · {pillar.shortMeta}
+                        </span>
+                        <strong>{pillar.shortLabel}</strong>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
 
-                    <div className="tb-pillar-top">
-                      <div className="tb-pillar-copy">
-                        <span className="tb-pillar-num">{pillar.num}</span>
-                        <h3>{pillar.title}</h3>
-                        <p className="tb-pillar-sub">{pillar.subtitle}</p>
-                        <p className="tb-pillar-desc">{pillar.description}</p>
+              {/* Active Interactive Stage */}
+              {(() => {
+                const pillar = pillars[activePillar];
+                return (
+                  <div
+                    key={pillar.num}
+                    id={`gate-panel-${pillar.num}`}
+                    role="tabpanel"
+                    aria-labelledby={`gate-tab-${pillar.num}`}
+                    className="tb-gate-panel"
+                  >
+                    <div className="tb-gate-copy">
+                      <span className="tb-gate-kicker">{pillar.kicker}</span>
+                      <h3>{pillar.title}</h3>
+                      <p className="tb-gate-sub">{pillar.subtitle}</p>
+                      <p className="tb-gate-desc">{pillar.description}</p>
+
+                      <div className="tb-gate-highlights">
+                        {pillar.features.map((feat) => (
+                          <div key={feat.label} className="tb-gate-feat">
+                            <span className="tb-gate-feat-title">
+                              <Check size={14} aria-hidden="true" />
+                              {feat.label}
+                            </span>
+                            <span className="tb-gate-feat-detail">{feat.detail}</span>
+                          </div>
+                        ))}
                       </div>
 
-                      <div className="tb-pillar-preview" aria-hidden="true">
-                        <div className="tb-browser-chrome">
-                          <span />
-                          <span />
-                          <span />
-                        </div>
-                        <div className="tb-preview-body">
-                          <div className="tb-preview-pill">{pillar.tag}</div>
-                          <div className="tb-preview-grid">
-                            {pillar.deliverables.slice(0, 4).map((d) => (
-                              <span key={d} className="tb-preview-tile">
-                                {d}
-                              </span>
-                            ))}
+                      <div className="tb-gate-actions">
+                        <Link href={pillar.href} className="btn-primary tb-pillar-cta">
+                          <span>{pillar.cta}</span>
+                          <ArrowRight size={15} aria-hidden="true" />
+                        </Link>
+                        <Link href={pillar.secondaryHref} className="tb-gate-secondary">
+                          <span>{pillar.secondaryCta}</span>
+                          <ArrowUpRight size={14} aria-hidden="true" />
+                        </Link>
+                      </div>
+                    </div>
+
+                    {/* Bespoke Visual Stage per Gateway */}
+                    <div className="tb-gate-visual">
+                      {activePillar === 0 && (
+                        <div className="tb-stage-map">
+                          <div className="tb-stage-photo-wrap">
+                            <CulturalImage
+                              src="/images/toba/danau-toba.jpg"
+                              alt={
+                                lang === 'en'
+                                  ? 'Lake Toba Caldera panorama'
+                                  : 'Panorama Kaldera Danau Toba'
+                              }
+                              variant="card"
+                            />
+                            <div className="tb-stage-overlay-top">
+                              <span className="tb-stage-chip">2.60° N · 98.80° E · 905 m</span>
+                              <span className="tb-stage-chip tb-stage-chip--accent">6 Puak · 23 Situs</span>
+                            </div>
+                          </div>
+                          <div className="tb-stage-map-bar">
+                            <div className="tb-stage-mode-pills" role="group" aria-label={lang === 'en' ? 'Map view mode preview' : 'Pratinjau mode peta'}>
+                              {(['3d', '2d', 'list'] as const).map((m) => (
+                                <button
+                                  key={m}
+                                  type="button"
+                                  aria-pressed={mapStageMode === m}
+                                  onClick={() => setMapStageMode(m)}
+                                  className={`tb-stage-mode-btn ${mapStageMode === m ? 'is-active' : ''}`}
+                                >
+                                  {m === '3d' ? '3D Diorama' : m === '2d' ? (lang === 'en' ? '2D Flat' : '2D Datar') : (lang === 'en' ? 'List Mode' : 'Mode Daftar')}
+                                </button>
+                              ))}
+                            </div>
+                            <p className="tb-stage-mode-note">
+                              <strong>{mapModePreviews[mapStageMode].badge}:</strong>{' '}
+                              {mapModePreviews[mapStageMode].desc}
+                            </p>
                           </div>
                         </div>
-                      </div>
-                    </div>
+                      )}
 
-                    <div className="tb-pillar-actions">
-                      <button
-                        type="button"
-                        aria-expanded={isOpen}
-                        onClick={() => setExpandedPillar(isOpen ? null : idx)}
-                        className="tb-expand-btn"
-                      >
-                        <span>
-                          {lang === 'en' ? 'See modules & coverage' : 'Lihat cakupan & fitur'}
-                        </span>
-                        <ChevronDown
-                          size={16}
-                          aria-hidden="true"
-                          style={{
-                            transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-                            transition: 'transform 180ms ease',
-                          }}
-                        />
-                      </button>
+                      {activePillar === 1 && (
+                        <div className="tb-stage-script">
+                          <div className="tb-stage-script-top">
+                            <span className="tb-stage-unicode-tag">UNICODE U+1BC0–U+1BFF</span>
+                            <div lang="bbc-Batk" className="tb-stage-batk-hero">
+                              ᯖᯉᯂ᯲ ᯅᯖᯂ᯲
+                            </div>
+                            <div className="tb-stage-batk-sub">
+                              <span lang="bbc-Batk">ᯑᯞᯪᯂᯉ᯲ ᯉ ᯖᯬᯞᯮ</span>
+                              <span>· Dalihan Na Tolu</span>
+                            </div>
+                          </div>
 
-                      <Link href={pillar.href} className="btn-primary tb-pillar-cta">
-                        <span>{pillar.cta}</span>
-                        <ArrowRight size={15} aria-hidden="true" />
-                      </Link>
-                    </div>
-
-                    {isOpen && (
-                      <div className="tb-pillar-drawer">
-                        <div className="tb-deliverable-pills">
-                          {pillar.deliverables.map((item) => (
-                            <span key={item} className="tb-deliv-chip">
-                              <Check size={13} aria-hidden="true" />
-                              {item}
-                            </span>
-                          ))}
+                          <div className="tb-stage-triad">
+                            <div className="tb-triad-pills" role="group" aria-label="Dalihan Na Tolu">
+                              {dalihanNodes.map((node, nIdx) => (
+                                <button
+                                  key={node.role}
+                                  type="button"
+                                  aria-pressed={triadNode === nIdx}
+                                  onClick={() => setTriadNode(nIdx)}
+                                  className={`tb-triad-btn ${triadNode === nIdx ? 'is-active' : ''}`}
+                                >
+                                  {node.role}
+                                </button>
+                              ))}
+                            </div>
+                            <div className="tb-triad-card">
+                              <span className="tb-triad-maxim">{dalihanNodes[triadNode].maxim}</span>
+                              <p>{dalihanNodes[triadNode].note}</p>
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    )}
-                  </article>
+                      )}
+
+                      {activePillar === 2 && (
+                        <div className="tb-stage-mosaic">
+                          <Link href={`/ulos/ulos-ragi-hotang${qs}`} className="tb-mosaic-tile tb-mosaic-tile--tall">
+                            <CulturalImage
+                              src="/images/toba/ulos-ragi-hotang.jpg"
+                              alt="Ulos Ragi Hotang"
+                              variant="card"
+                            />
+                            <div className="tb-mosaic-cap">
+                              <span>{lang === 'en' ? 'Weaving' : 'Tenun Ulos'}</span>
+                              <strong>Ragi Hotang</strong>
+                            </div>
+                          </Link>
+                          <Link href={`/houses/ruma-bolon-toba${qs}`} className="tb-mosaic-tile">
+                            <CulturalImage
+                              src="/images/toba/ruma-bolon-toba.jpg"
+                              alt="Ruma Bolon Toba"
+                              variant="card"
+                            />
+                            <div className="tb-mosaic-cap">
+                              <span>{lang === 'en' ? 'Architecture' : 'Rumah Adat'}</span>
+                              <strong>Ruma Bolon</strong>
+                            </div>
+                          </Link>
+                          <Link href={`/houses/bagas-godang-mandailing${qs}`} className="tb-mosaic-tile">
+                            <CulturalImage
+                              src="/images/regions/bagas-godang.jpg"
+                              alt="Bagas Godang Mandailing"
+                              variant="card"
+                            />
+                            <div className="tb-mosaic-cap">
+                              <span>Mandailing</span>
+                              <strong>Bagas Godang</strong>
+                            </div>
+                          </Link>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 );
-              })}
+              })()}
             </div>
           </div>
         </section>
 
         {/* 6. SOROTAN AKSARA & KUIS */}
-        <section className="tb-spotlight" aria-labelledby="tb-spotlight-heading">
+        <section id="sorotan" className="tb-spotlight" aria-labelledby="tb-spotlight-heading">
           <div className="tb-wrap">
             <div className="tb-spotlight-box">
               <div className="tb-spotlight-copy">
@@ -997,8 +1449,8 @@ export function TanahBatakLanding({
                 </h2>
                 <p>
                   {lang === 'en'
-                    ? 'Write any Batak word, compare all five regional orthographies, or take the 6-question curated quiz with source explanations.'
-                    : 'Ketik kata apa saja untuk melihat bentuk Surat Batak di lima puak, atau ikuti kuis budaya lengkap dengan penjelasan sumber rujukan.'}
+                    ? `Write any Batak word, compare all five regional orthographies, or take the ${quizCount}-question curated quiz with source explanations.`
+                    : `Ketik kata apa saja untuk melihat bentuk Surat Batak di lima puak, atau ikuti ${quizCount} soal kuis budaya lengkap dengan penjelasan sumber rujukan.`}
                 </p>
                 <div className="tb-spotlight-ctas">
                   <Link href={`/script${qs}`} className="btn-primary">
@@ -1014,11 +1466,11 @@ export function TanahBatakLanding({
               <div className="tb-spotlight-stack" aria-hidden="true">
                 <div className="tb-stack-card tb-stack-card--back">
                   <span>Ulos Ragidup · Toba</span>
-                  <strong>Simbol restu & kehidupan</strong>
+                  <strong>{lang === 'en' ? 'Symbol of blessing & life' : 'Simbol restu & kehidupan'}</strong>
                 </div>
                 <div className="tb-stack-card tb-stack-card--mid">
                   <span>Rumah Bolon & Siwaluh Jabu</span>
-                  <strong>Arsitektur tanpa paku besi</strong>
+                  <strong>{lang === 'en' ? 'Timber joinery without iron nails' : 'Arsitektur tanpa paku besi'}</strong>
                 </div>
                 <div className="tb-stack-card tb-stack-card--front">
                   <span lang="bbc-Batk" className="tb-stack-batk">
@@ -1045,7 +1497,9 @@ export function TanahBatakLanding({
 
             <div className="tb-window">
               <div className="tb-window-bar">
-                <span className="tb-window-file">eksplorasi-tanah-batak.batk</span>
+                <span className="tb-window-file">
+                  {lang === 'en' ? 'Exploration Modes' : 'Mode Eksplorasi'}
+                </span>
                 <span className="tb-window-meta">WCAG 2.2 AA · SSR + WebGL</span>
               </div>
 
@@ -1056,7 +1510,7 @@ export function TanahBatakLanding({
                     <span className="tb-mode-badge">{lang === 'en' ? 'TEXT-FIRST' : 'CEPAT & SEO'}</span>
                   </div>
                   <ul>
-                    <li><Check size={15} aria-hidden="true" /> {lang === 'en' ? '15+ dedicated category routes' : '15+ rute kategori khusus (Marga, Adat, Ulos, dll.)'}</li>
+                    <li><Check size={15} aria-hidden="true" /> {lang === 'en' ? '14+ dedicated category routes' : '14+ rute kategori khusus (Marga, Adat, Ulos, dll.)'}</li>
                     <li><Check size={15} aria-hidden="true" /> {lang === 'en' ? 'Instant loading without WebGL' : 'Muat instan tanpa membutuhkan WebGL'}</li>
                     <li><Check size={15} aria-hidden="true" /> {lang === 'en' ? 'Screen-reader & citation friendly' : 'Ramah pembaca layar dengan tag BCP-47'}</li>
                     <li><Check size={15} aria-hidden="true" /> {lang === 'en' ? 'Interactive kinship & script tools' : 'Alat cek tutur & konverter Surat Batak'}</li>
@@ -1095,8 +1549,8 @@ export function TanahBatakLanding({
           </div>
         </section>
 
-        {/* 8. SOROTAN SITUS & CATATAN BUDAYA */}
-        <section className="tb-places-sec" aria-labelledby="tb-places-heading">
+        {/* 8. SOROTAN SITUS & PUSTAKA TERVERIFIKASI */}
+        <section id="suara" className="tb-places-sec" aria-labelledby="tb-places-heading">
           <div className="tb-wrap">
             <div className="tb-sec-head tb-sec-head--center">
               <span className="tb-eyebrow">{lang === 'en' ? 'Featured Heritage Sites' : 'Sorotan Situs Budaya'}</span>
@@ -1109,8 +1563,7 @@ export function TanahBatakLanding({
               {featuredPlaces.map((pl) => (
                 <article
                   key={pl.slug}
-                  className="tb-place-card"
-                  style={pl.imageUrl ? { padding: 0, overflow: 'hidden', gap: 0 } : undefined}
+                  className={`tb-place-card ${pl.imageUrl ? 'tb-place-card--media' : ''}`}
                 >
                   {pl.imageUrl && (
                     <CulturalImage
@@ -1119,10 +1572,14 @@ export function TanahBatakLanding({
                       variant="card"
                     />
                   )}
-                  <div style={pl.imageUrl ? { padding: '18px 22px 22px', display: 'flex', flexDirection: 'column', gap: '10px', flex: 1 } : { display: 'flex', flexDirection: 'column', gap: '10px', flex: 1 }}>
+                  <div className={pl.imageUrl ? 'tb-place-inner' : 'tb-place-inner tb-place-inner--plain'}>
                     <div className="tb-place-top">
                       <span className="tb-verified-pill">
-                        {pl.elevationM ? `${pl.elevationM} mdpl` : 'Situs Adat'}
+                        {pl.elevationM
+                          ? `${pl.elevationM} ${lang === 'en' ? 'm asl' : 'mdpl'}`
+                          : lang === 'en'
+                            ? 'Heritage Site'
+                            : 'Situs Adat'}
                       </span>
                       <span className="tb-coord-pill">
                         {pl.lat.toFixed(2)}°N, {pl.lng.toFixed(2)}°E
@@ -1143,6 +1600,32 @@ export function TanahBatakLanding({
                 </article>
               ))}
             </div>
+
+            {/* Verified Academic & Archival Bibliography Strip */}
+            <div className="tb-sources-strip" aria-labelledby="tb-sources-title">
+              <div className="tb-sources-head">
+                <span className="tb-sources-badge">
+                  <BookOpen size={15} aria-hidden="true" />
+                  <span>{lang === 'en' ? `Verified Bibliography (${bundle.sources.length})` : `Rujukan Pustaka Terverifikasi (${bundle.sources.length})`}</span>
+                </span>
+                <h3 id="tb-sources-title">
+                  {lang === 'en'
+                    ? 'Grounded in ethnography, linguistics, and regional archives'
+                    : 'Bersumber dari literatur etnografi, aksara, dan sejarah daerah'}
+                </h3>
+              </div>
+              <div className="tb-sources-grid">
+                {bundle.sources.slice(0, 6).map((src) => (
+                  <div key={src.id} className="tb-source-item">
+                    <div className="tb-source-meta">
+                      <strong>{src.author ?? 'Archive'}</strong>
+                      {src.year && <span>{src.year}</span>}
+                    </div>
+                    <p>{src.citation}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </section>
 
@@ -1159,7 +1642,9 @@ export function TanahBatakLanding({
             <div className="tb-lever-card">
               <div className="tb-lever-banner">
                 <div>
-                  <span className="tb-frame-pill">jalur-eksplorasi.batk</span>
+                  <span className="tb-frame-pill">
+                    {lang === 'en' ? 'EXPLORATION MODE' : 'JALUR EKSPLORASI'}
+                  </span>
                   <div className="tb-lever-headline">
                     <strong>
                       {pathMode === 'map'
@@ -1176,13 +1661,13 @@ export function TanahBatakLanding({
                           ? 'Interactive terrain, 6 puak polygons & guided tours'
                           : 'Topografi Kaldera Toba, 6 batas puak & tur terpandu'
                         : lang === 'en'
-                          ? 'All 15+ SSR archives, script converter & kinship tree'
-                          : 'Semua 15+ direktori SSR, aksara & kalkulator tutur'}
+                          ? 'All 14+ SSR archives, script converter & kinship tree'
+                          : 'Semua 14+ direktori SSR, aksara & kalkulator tutur'}
                     </span>
                   </div>
                 </div>
-                <div className="tb-lever-stats">
-                  <span>{pathMode === 'map' ? '23' : `${bundle.clans.length}+`}</span>
+                <div key={pathMode} className="tb-lever-stats">
+                  <span>{pathMode === 'map' ? String(placesCount) : `${clansCount}+`}</span>
                   <small>
                     {pathMode === 'map'
                       ? lang === 'en'
@@ -1196,9 +1681,14 @@ export function TanahBatakLanding({
               </div>
 
               {/* Interactive Lever Toggle */}
-              <div className="tb-lever-switch" role="group" aria-label="Pilih jalur eksplorasi">
+              <div
+                className="tb-lever-switch"
+                role="group"
+                aria-label={lang === 'en' ? 'Choose exploration path' : 'Pilih jalur eksplorasi'}
+              >
                 <button
                   type="button"
+                  aria-pressed={pathMode === 'map'}
                   onClick={() => setPathMode('map')}
                   className={`tb-lever-opt ${pathMode === 'map' ? 'is-active' : ''}`}
                 >
@@ -1207,6 +1697,7 @@ export function TanahBatakLanding({
                 </button>
                 <button
                   type="button"
+                  aria-pressed={pathMode === 'archive'}
                   onClick={() => setPathMode('archive')}
                   className={`tb-lever-opt ${pathMode === 'archive' ? 'is-active' : ''}`}
                 >
@@ -1220,17 +1711,17 @@ export function TanahBatakLanding({
 
               <div className="tb-lever-cols">
                 <div className="tb-lever-list">
-                  <h4>{lang === 'en' ? 'Core Exploration' : 'Akses Inti'}</h4>
+                  <h3>{lang === 'en' ? 'Core Exploration' : 'Akses Inti'}</h3>
                   <ul>
-                    <li><Check size={15} aria-hidden="true" /> {lang === 'en' ? '6 Batak Puak profiles' : 'Profil lengkap 6 Puak Batak'}</li>
-                    <li><Check size={15} aria-hidden="true" /> {lang === 'en' ? '23 verified cultural locations' : '23 lokasi geografis terverifikasi'}</li>
+                    <li><Check size={15} aria-hidden="true" /> {lang === 'en' ? `${puakCount} Batak Puak profiles` : `Profil lengkap ${puakCount} Puak Batak`}</li>
+                    <li><Check size={15} aria-hidden="true" /> {lang === 'en' ? `${placesCount} verified cultural locations` : `${placesCount} lokasi geografis terverifikasi`}</li>
                     <li><Check size={15} aria-hidden="true" /> {lang === 'en' ? 'Light & Dark WCAG AA theme' : 'Tema Terang & Gelap WCAG 2.2 AA'}</li>
                     <li><Check size={15} aria-hidden="true" /> {lang === 'en' ? 'Bilingual ID / EN support' : 'Dukungan dwibahasa Indonesia / Inggris'}</li>
                   </ul>
                 </div>
 
                 <div className={`tb-lever-list ${pathMode === 'archive' ? 'is-highlighted' : ''}`}>
-                  <h4>
+                  <h3>
                     {pathMode === 'map'
                       ? lang === 'en'
                         ? '3D Map Capabilities'
@@ -1238,7 +1729,7 @@ export function TanahBatakLanding({
                       : lang === 'en'
                         ? 'Research & Learning Tools'
                         : 'Alat Riset & Pembelajaran'}
-                  </h4>
+                  </h3>
                   <ul>
                     {pathMode === 'map' ? (
                       <>
@@ -1293,9 +1784,9 @@ export function TanahBatakLanding({
             <div className="tb-faq-list">
               {faqs.map((item, idx) => {
                 const isOpen = openFaq === idx;
+                const panelId = `faq-panel-${item.id}`;
                 return (
                   <div key={item.id} className={`tb-faq-item ${isOpen ? 'is-open' : ''}`}>
-                    <span className="tb-faq-tab">{item.frame}</span>
                     {isOpen && (
                       <>
                         <i className="tb-h tl" aria-hidden="true" />
@@ -1307,6 +1798,7 @@ export function TanahBatakLanding({
                     <button
                       type="button"
                       aria-expanded={isOpen}
+                      aria-controls={panelId}
                       onClick={() => setOpenFaq(isOpen ? null : idx)}
                       className="tb-faq-head"
                     >
@@ -1319,9 +1811,8 @@ export function TanahBatakLanding({
                       </span>
                     </button>
                     {isOpen && (
-                      <div className="tb-faq-body">
+                      <div id={panelId} className="tb-faq-body">
                         <p>{item.a}</p>
-                        <span className="tb-faq-dim">880 × auto</span>
                       </div>
                     )}
                   </div>
@@ -1337,10 +1828,9 @@ export function TanahBatakLanding({
 
       {/* 12. DARK ROUNDED FOOTER */}
       <footer className="tb-foot">
-        <canvas ref={footerCanvasRef} className="tb-foot-canvas" aria-hidden="true" />
         <button
           type="button"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          onClick={handleBackToTop}
           className="tb-foot-totop"
           aria-label={lang === 'en' ? 'Back to top' : 'Kembali ke atas'}
         >
@@ -1364,22 +1854,23 @@ export function TanahBatakLanding({
                 </Link>
                 <span className="tb-foot-live">
                   <i aria-hidden="true" />
-                  {lang === 'en' ? '6 Puak · 23 Sites' : '6 Puak · 23 Situs Aktif'}
+                  {lang === 'en' ? `${puakCount} Puak · ${placesCount} Sites` : `${puakCount} Puak · ${placesCount} Situs Aktif`}
                 </span>
               </div>
             </div>
 
             <div className="tb-foot-nav">
               <div className="tb-fcol">
-                <h4>{lang === 'en' ? 'Explore' : 'Eksplorasi'}</h4>
+                <h3>{lang === 'en' ? 'Explore' : 'Eksplorasi'}</h3>
                 <Link href={`/peta${qs}`}>{lang === 'en' ? '3D Map' : 'Peta 3D'}</Link>
+                <Link href={`/arsip${qs}`}>{lang === 'en' ? 'Full Directory' : 'Daftar Isi Arsip'}</Link>
                 <Link href={`/puak${qs}`}>{lang === 'en' ? '6 Regions' : '6 Puak'}</Link>
                 <Link href={`/clans${qs}`}>{lang === 'en' ? 'Clans' : 'Marga'}</Link>
                 <Link href={`/customs${qs}`}>{lang === 'en' ? 'Customs' : 'Adat'}</Link>
                 <Link href={`/history${qs}`}>{lang === 'en' ? 'History' : 'Sejarah'}</Link>
               </div>
               <div className="tb-fcol">
-                <h4>{lang === 'en' ? 'Heritage' : 'Warisan'}</h4>
+                <h3>{lang === 'en' ? 'Heritage' : 'Warisan'}</h3>
                 <Link href={`/ulos${qs}`}>Ulos</Link>
                 <Link href={`/houses${qs}`}>{lang === 'en' ? 'Houses' : 'Rumah Adat'}</Link>
                 <Link href={`/dishes${qs}`}>{lang === 'en' ? 'Cuisine' : 'Kuliner'}</Link>
@@ -1387,12 +1878,13 @@ export function TanahBatakLanding({
                 <Link href={`/figures${qs}`}>{lang === 'en' ? 'Figures' : 'Tokoh'}</Link>
               </div>
               <div className="tb-fcol">
-                <h4>{lang === 'en' ? 'Tools' : 'Perangkat'}</h4>
-                <Link href={`/script${qs}`}>{lang === 'en' ? 'Surat Batak' : 'Surat Batak'}</Link>
+                <h3>{lang === 'en' ? 'Tools' : 'Perangkat'}</h3>
+                <Link href={`/script${qs}`}>Surat Batak</Link>
                 <Link href={`/kinship${qs}`}>{lang === 'en' ? 'Kinship' : 'Kekerabatan'}</Link>
                 <Link href={`/glossary${qs}`}>{lang === 'en' ? 'Glossary' : 'Glosarium'}</Link>
                 <Link href={`/quiz${qs}`}>{lang === 'en' ? 'Quiz' : 'Kuis'}</Link>
                 <Link href={`/gallery${qs}`}>{lang === 'en' ? 'Gallery' : 'Galeri'}</Link>
+                <Link href={`/profil${qs}`}>{lang === 'en' ? 'Profile · Dafi' : 'Profil Dafi Christian'}</Link>
                 <Link href="/admin">CMS</Link>
               </div>
             </div>

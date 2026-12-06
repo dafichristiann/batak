@@ -24,6 +24,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/kinship',
     '/quiz',
     '/gallery',
+    '/profil',
   ].map((p) => ({
     url: `${base}${p}`,
     changeFrequency: 'weekly' as const,

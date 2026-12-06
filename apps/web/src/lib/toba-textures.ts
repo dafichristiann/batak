@@ -14,7 +14,8 @@ type TextureKey =
   | 'terrainMap'
   | 'terrainBump'
   | 'strataWall'
-  | 'waterNormal';
+  | 'waterNormal'
+  | 'binduMatogu';
 
 const cache = new Map<TextureKey, THREE.Texture>();
 
@@ -281,45 +282,86 @@ export function getUlosTexture(variant: 'red' | 'gold'): THREE.Texture | null {
   });
 }
 
+export function getBinduMatoguTexture(): THREE.Texture | null {
+  return buildTexture('binduMatogu', 256, 1, 1, true, (ctx, s) => {
+    ctx.fillStyle = '#F3ECE0';
+    ctx.fillRect(0, 0, s, s);
+
+    // Pita geometris Mandailing: hitam (eboni), merah marun, putih gading, dan emas
+    ctx.fillStyle = '#221C19';
+    ctx.fillRect(0, 0, s, s * 0.24);
+    ctx.fillStyle = '#9E2A22';
+    ctx.fillRect(0, s * 0.24, s, s * 0.52);
+    ctx.fillStyle = '#221C19';
+    ctx.fillRect(0, s * 0.76, s, s * 0.24);
+
+    // Belah ketupat berundak Bindu Matogu
+    const cols = 4;
+    const step = s / cols;
+    for (let i = 0; i < cols; i++) {
+      const cx = (i + 0.5) * step;
+      const cy = s * 0.5;
+      ctx.fillStyle = '#F3ECE0';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - s * 0.22);
+      ctx.lineTo(cx + step * 0.38, cy);
+      ctx.lineTo(cx, cy + s * 0.22);
+      ctx.lineTo(cx - step * 0.38, cy);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#D49A3A';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - s * 0.11);
+      ctx.lineTo(cx + step * 0.19, cy);
+      ctx.lineTo(cx, cy + s * 0.11);
+      ctx.lineTo(cx - step * 0.19, cy);
+      ctx.closePath();
+      ctx.fill();
+    }
+  });
+}
+
 export function getTerrainDetailTextures(): {
   map: THREE.Texture | null;
   bumpMap: THREE.Texture | null;
 } {
-  const map = buildTexture('terrainMap', 512, 11, 13, true, (ctx, s) => {
+  const map = buildTexture('terrainMap', 512, 22, 32, true, (ctx, s) => {
     // Basis putih hangat netral agar vertexColors tampil cerah dan berdetail alami
     ctx.fillStyle = '#F5F4EE';
     ctx.fillRect(0, 0, s, s);
 
     // Garis kontur topografi & terasering halus (hauma / sabana)
-    for (let y = 0; y < s; y += 16) {
-      ctx.strokeStyle = y % 32 === 0 ? 'rgba(130, 126, 108, 0.12)' : 'rgba(255, 255, 255, 0.16)';
-      ctx.lineWidth = 2;
+    for (let y = 0; y < s; y += 24) {
+      ctx.strokeStyle = y % 48 === 0 ? 'rgba(130, 126, 108, 0.09)' : 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(0, y);
       for (let x = 0; x <= s; x += 32) {
-        ctx.lineTo(x, y + Math.sin((x / s) * Math.PI * 2 + y * 0.05) * 4);
+        ctx.lineTo(x, y + Math.sin((x / s) * Math.PI * 2 + y * 0.05) * 3.5);
       }
       ctx.stroke();
     }
 
-    // Bintik mineral, rumput, & serpihan batuan vulkanik
-    for (let i = 0; i < 3600; i++) {
+    // Serabut rumput halus & butiran mineral (bebas kotak piksel besar)
+    for (let i = 0; i < 4200; i++) {
       const x = hash2d(i, 41) * s;
       const y = hash2d(i, 42) * s;
-      const rx = 1.5 + hash2d(i, 43) * 5.5;
-      const ry = 1.2 + hash2d(i, 44) * 3;
+      const r = 0.8 + hash2d(i, 43) * 1.9;
       const tone = hash2d(i, 45);
       ctx.fillStyle =
         tone > 0.65
-          ? 'rgba(255, 255, 250, 0.22)'
+          ? 'rgba(255, 255, 248, 0.18)'
           : tone > 0.3
-            ? 'rgba(165, 162, 138, 0.16)'
-            : 'rgba(110, 106, 86, 0.14)';
-      ctx.fillRect(x, y, rx, ry);
+            ? 'rgba(155, 152, 128, 0.14)'
+            : 'rgba(105, 102, 82, 0.12)';
+      ctx.beginPath();
+      ctx.ellipse(x, y, r * 1.3, r * 0.75, hash2d(i, 44) * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
     }
   });
 
-  const bumpMap = buildTexture('terrainBump', 512, 11, 13, false, (ctx, s) => {
+  const bumpMap = buildTexture('terrainBump', 512, 22, 32, false, (ctx, s) => {
     ctx.fillStyle = '#808080';
     ctx.fillRect(0, 0, s, s);
     for (let y = 0; y < s; y += 20) {

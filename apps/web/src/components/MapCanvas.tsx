@@ -18,6 +18,7 @@ import {
   Minus,
   Moon,
   Move,
+  Plane,
   Plus,
   RotateCcw,
   Ship,
@@ -31,7 +32,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { GuidedTourDTO, PlaceDTO, PuakDTO } from '@/lib/data';
-import { useMapStore, type TimeOfDay } from '@/lib/store';
+import { useMapStore, type TimeOfDay, type VehicleKind } from '@/lib/store';
 import { CategoryIcon } from './CategoryIcon';
 import {
   DIORAMA_BOUNDS,
@@ -199,6 +200,8 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
   const characterTeleportSeq = useMapStore((s) => s.characterTeleportSeq);
   const setCharacterMode = useMapStore((s) => s.setCharacterMode);
   const toggleCharacterView = useMapStore((s) => s.toggleCharacterView);
+  const explorerAircraftMode = useMapStore((s) => s.explorerAircraftMode);
+  const toggleExplorerAircraftMode = useMapStore((s) => s.toggleExplorerAircraftMode);
   const spawnCharacterAt = useMapStore((s) => s.spawnCharacterAt);
   const timeOfDay = useMapStore((s) => s.timeOfDay);
   const cycleTimeOfDay = useMapStore((s) => s.cycleTimeOfDay);
@@ -220,7 +223,7 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
   const [joyKnob, setJoyKnob] = useState({ x: 0, y: 0 });
   const [touchBoost, setTouchBoost] = useState(false);
   const [explorerHud, setExplorerHud] = useState<{
-    vehicle: 'motor' | 'perahu';
+    vehicle: VehicleKind;
     speedKmh: number;
     elevationMeters: number;
     isBridgeDeck: boolean;
@@ -273,6 +276,8 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
   characterModeRef.current = characterMode;
   const characterViewRef = useRef(characterView);
   characterViewRef.current = characterView;
+  const explorerAircraftModeRef = useRef(explorerAircraftMode);
+  explorerAircraftModeRef.current = explorerAircraftMode;
   const charSpawnRef = useRef(characterSpawnSlug);
   charSpawnRef.current = characterSpawnSlug;
   const timeOfDayRef = useRef(timeOfDay);
@@ -282,7 +287,7 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
   const fpsSensitivityRef = useRef(fpsSensitivity);
   fpsSensitivityRef.current = fpsSensitivity;
 
-  const virtualDriveRef = useRef({ forward: 0, steer: 0, boost: false });
+  const virtualDriveRef = useRef({ forward: 0, steer: 0, climb: 0, boost: false, jump: false });
   const lookDeltaRef = useRef({ yaw: 0, pitch: 0 });
   const nearbySlugRef = useRef<string | null>(null);
   const transformTimeoutRef = useRef<number | null>(null);
@@ -354,7 +359,7 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
     scene.add(rimLight);
 
     // Geologi 6 Puak Tanah Batak + Air Danau Toba & Samudra Hindia + Collider Pohon/Batu
-    const { group: dioramaGroup, waterMesh, colliders } = buildTobaDioramaGroup();
+    const { group: dioramaGroup, waterMesh, colliders, sampleSurfaceY, updateEnvironment } = buildTobaDioramaGroup();
     scene.add(dioramaGroup);
 
     // Satwa Khas Toba: Burung Elang/Kuntul terbang & Horbo/Hoda/Rusa berkeliaran
@@ -382,11 +387,10 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
 
     for (const pl of places) {
       const { x, z } = lngLatToWorld(pl.lng, pl.lat);
-      const sampledElev = sampleTobaElevationMeters(pl.lng, pl.lat);
       const groundY =
         pl.slug === 'danau-toba' || pl.slug === 'pangururan'
           ? 0.0
-          : worldToHeightY(sampledElev);
+          : sampleSurfaceY(x, z);
 
       const meshGroup = createTobaLandmarkMesh(pl.slug);
       meshGroup.position.set(x, groundY, z);
@@ -394,6 +398,11 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
       landmarks.set(pl.slug, { group: meshGroup, anchor: new THREE.Vector3(x, groundY, z) });
 
       meshGroup.traverse((child) => {
+        if (child.name === 'animated-boat' && typeof child.userData.worldWaterY === 'number') {
+          const syncedBaseY = child.userData.worldWaterY - groundY;
+          child.userData.baseY = syncedBaseY;
+          child.position.y = syncedBaseY;
+        }
         if ((child as THREE.Mesh).isMesh) {
           child.userData.placeSlug = pl.slug;
           clickableMeshes.push(child);
@@ -608,7 +617,9 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
       if (!e.repeat) {
         if (e.code === 'KeyV') {
           toggleCharacterView();
-        } else if (e.code === 'KeyE' && nearbySlugRef.current) {
+        } else if (e.code === 'KeyF') {
+          toggleExplorerAircraftMode();
+        } else if (e.code === 'KeyE' && !explorerAircraftModeRef.current && nearbySlugRef.current) {
           if (document.pointerLockElement) document.exitPointerLock?.();
           selectPlace(nearbySlugRef.current);
         } else if (e.code === 'KeyR') {
@@ -730,10 +741,19 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
       for (const pin of raw) {
         if (!pin.visible) continue;
         const isSel = pin.place.slug === selectedSlugRef.current;
+        const isHov = pin.place.slug === hoveredSlugRef.current;
         const shortName = getShortPinLabel(pin.place.name);
         const fullHW = Math.max(36, (shortName.length * 6.4 + 34) / 2) + 5;
         const fullHH = 16;
-        const preferCompact = !isSel && camDist > 42 && pin.place.kind === 'village';
+        const isPrimaryPin =
+          pin.place.kind === 'hub' ||
+          pin.place.slug === 'pusuk-buhit' ||
+          pin.place.slug === 'danau-toba';
+        const preferCompact =
+          !isSel &&
+          !isHov &&
+          (modeRef.current === '2d' || camDist > 38) &&
+          !isPrimaryPin;
 
         if (!preferCompact && !overlapsAny(pin.x, pin.y - 13, fullHW, fullHH)) {
           pin.compact = false;
@@ -793,12 +813,13 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
       const t = reducedMotion ? 0 : clock.elapsedTime;
       const scaleAlpha = 1 - Math.exp(-10 * dt);
 
-      // Animasi riak air & elemen hidup pada seluruh miniatur Toba
+      // Animasi riak air, awan, kabut danau, air terjun Sipiso-piso & uap kawah Karo
       waterMesh.position.y = reducedMotion ? 0 : Math.sin(t * 1.05) * 0.018;
       const waterMat = waterMesh.material as THREE.MeshPhysicalMaterial;
       if (!reducedMotion && waterMat.normalMap) {
         waterMat.normalMap.offset.set((t * 0.014) % 1, (t * 0.01) % 1);
       }
+      updateEnvironment(t, timeOfDayRef.current, reducedMotion);
 
       for (const [slug, entry] of landmarks.entries()) {
         const activeFilterMatch = tobaPlacesRef.current.some((p) => p.slug === slug);
@@ -870,7 +891,7 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
 
       // Update Mode Karakter Penjelajah Amfibi (Motor <-> Perahu + FPP/TPP + Paspor & Audio)
       const pushHudIfDue = (
-        vehicle: 'motor' | 'perahu',
+        vehicle: VehicleKind,
         speedKmh: number,
         elevationMeters: number,
         isBridgeDeck: boolean,
@@ -881,20 +902,36 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
         tz: number,
         tyaw: number,
         newlyVisitedName: string | null,
+        justCrashed?: boolean,
+        justRespawned?: boolean,
       ) => {
-        if (justTransformed || newlyVisitedName || now - lastHudUpdate > 85) {
+        if (justTransformed || justCrashed || justRespawned || newlyVisitedName || now - lastHudUpdate > 85) {
           lastHudUpdate = now;
           const isEn = localeRef.current === 'en';
           let notice: string | null | undefined;
-          if (justTransformed) {
+          if (justCrashed) {
+            notice = isEn
+              ? 'Plane Crashed & Exploded! Respawning...'
+              : 'Pesawat Menabrak & Meledak! Respawn...';
+            announce(notice);
+          } else if (justRespawned) {
+            notice = isEn
+              ? 'Aircraft Respawned in Mid-Air!'
+              : 'Pesawat Respawn Kembali di Udara!';
+            announce(notice);
+          } else if (justTransformed) {
             notice =
-              vehicle === 'perahu'
+              vehicle === 'pesawat'
                 ? isEn
-                  ? 'Transformed into Solu Boat on Water!'
-                  : 'Transformasi ke Perahu Solu di Perairan!'
-                : isEn
-                  ? 'Transformed into Motorcycle on Land!'
-                  : 'Transformasi ke Motor di Daratan!';
+                  ? 'Takeoff! Flying Batak Aircraft!'
+                  : 'Pesawat Perintis Lepas Landas!'
+                : vehicle === 'perahu'
+                  ? isEn
+                    ? 'Transformed into Solu Boat on Water!'
+                    : 'Transformasi ke Perahu Solu di Perairan!'
+                  : isEn
+                    ? 'Transformed into Motorcycle on Land!'
+                    : 'Transformasi ke Motor di Daratan!';
             announce(notice);
           } else if (newlyVisitedName) {
             notice = isEn ? `Discovered: ${newlyVisitedName}!` : `Situs Baru Dikunjungi: ${newlyVisitedName}!`;
@@ -933,7 +970,12 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
           (pressedKeys.has('KeyA') || pressedKeys.has('ArrowLeft') ? 1 : 0) -
           (pressedKeys.has('KeyD') || pressedKeys.has('ArrowRight') ? 1 : 0);
         const keyBoost = pressedKeys.has('ShiftLeft') || pressedKeys.has('ShiftRight');
-        const keyBrake = pressedKeys.has('Space');
+        const isFlyingMode = explorerAircraftModeRef.current;
+        const keyJump = !isFlyingMode && pressedKeys.has('Space');
+        const keyBrake = !isFlyingMode && pressedKeys.has('KeyB');
+        const keyClimb =
+          (pressedKeys.has('KeyQ') || (isFlyingMode && pressedKeys.has('Space')) ? 1 : 0) -
+          (pressedKeys.has('KeyE') || pressedKeys.has('KeyZ') ? 1 : 0);
         const headlightOn = timeOfDayRef.current === 'senja' || timeOfDayRef.current === 'malam';
 
         const ctrlInput: ExplorerControlInput = {
@@ -941,6 +983,9 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
           steer: Math.max(-1, Math.min(1, keySteer + virtualDriveRef.current.steer)),
           boost: keyBoost || virtualDriveRef.current.boost,
           brake: keyBrake,
+          jump: keyJump || virtualDriveRef.current.jump,
+          climb: Math.max(-1, Math.min(1, keyClimb + virtualDriveRef.current.climb)),
+          aircraftMode: isFlyingMode,
           headlightOn,
           lookDeltaYaw: lookDeltaRef.current.yaw,
           lookDeltaPitch: lookDeltaRef.current.pitch,
@@ -972,8 +1017,10 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
         audioCtrlRef.current?.update(
           explorerAudioRef.current,
           tel.vehicle,
-          tel.speedKmh,
+          tel.crashed ? 0 : tel.speedKmh,
           tel.justTransformed,
+          tel.justCrashed,
+          tel.justJumped,
         );
 
         pushHudIfDue(
@@ -988,6 +1035,8 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
           tel.z,
           tel.yaw,
           newlyVisitedName,
+          tel.justCrashed,
+          tel.justRespawned,
         );
       } else {
         characterRig.group.visible = false;
@@ -1439,16 +1488,36 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
           role="status"
           className="card-surface explorer-transform-toast"
         >
-          {explorerHud.vehicle === 'perahu' ? <Ship size={15} aria-hidden="true" /> : <Bike size={15} aria-hidden="true" />}
+          {explorerHud.vehicle === 'pesawat' ? (
+            <Plane size={15} aria-hidden="true" />
+          ) : explorerHud.vehicle === 'perahu' ? (
+            <Ship size={15} aria-hidden="true" />
+          ) : (
+            <Bike size={15} aria-hidden="true" />
+          )}
           <span>{explorerHud.transformNotice}</span>
         </div>
       )}
 
-      {/* Mini-Map Radar 6 Puak + Kompas Mata Angin + Progres Paspor */}
+      {/* Mini-Map Radar 6 Puak + Kompas Mata Angin + Progres Paspor + Klik Lompat */}
       {characterMode && !activeTourSlug && (() => {
         const compass = headingToCompass(explorerHud.yaw);
         const px = 48 + (explorerHud.x / DIORAMA_BOUNDS.worldWidth) * 86;
         const py = 84 + (explorerHud.z / DIORAMA_BOUNDS.worldDepth) * 150.5;
+
+        let nearestPlace: PlaceDTO | null = null;
+        let nearestWorldDist = Number.POSITIVE_INFINITY;
+        for (const pl of places) {
+          if (pl.slug === 'danau-toba') continue;
+          const wp = lngLatToWorld(pl.lng, pl.lat);
+          const d = Math.hypot(explorerHud.x - wp.x, explorerHud.z - wp.z);
+          if (d < nearestWorldDist) {
+            nearestWorldDist = d;
+            nearestPlace = pl;
+          }
+        }
+        const distMeters = Math.round(nearestWorldDist * 1580);
+        const distLabel = distMeters >= 1000 ? `${(distMeters / 1000).toFixed(1)} km` : `${distMeters} m`;
 
         return (
           <div className="explorer-radar card-surface" aria-label="Kompas dan Mini-Peta Radar 6 Puak">
@@ -1469,7 +1538,7 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
               </span>
             </div>
 
-            <svg viewBox="0 0 96 168" className="explorer-radar-svg" aria-hidden="true">
+            <svg viewBox="0 0 96 168" className="explorer-radar-svg" role="img" aria-label="Peta mini interaktif 6 Puak">
               <rect x="4" y="4" width="88" height="160" rx="8" fill="#5D7D47" opacity="0.24" stroke="currentColor" strokeOpacity="0.16" />
               {/* Siluet Kaldera Danau Toba, Pulau Samosir & Pulau Sibandang 1:1 OSM */}
               <path d={RADAR_LAKE_PATH} fill="#277D8F" opacity="0.78" />
@@ -1483,12 +1552,18 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
                 const isVisited = visitedPlaceSlugs.includes(pl.slug);
                 const isNear = explorerHud.nearbySlug === pl.slug;
                 return (
-                  <g key={pl.id}>
+                  <g
+                    key={pl.id}
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => spawnCharacterAt(pl.slug)}
+                  >
+                    <title>{`${locale === 'en' ? 'Jump to' : 'Lompat ke'} ${pl.name}`}</title>
+                    <circle cx={dx} cy={dy} r="5.2" fill="transparent" />
                     {isNear && <circle cx={dx} cy={dy} r="4.4" fill="none" stroke="#FFFFFF" strokeWidth="1.2" opacity="0.9" />}
                     <circle
                       cx={dx}
                       cy={dy}
-                      r={pl.kind === 'hub' ? 2.4 : 1.7}
+                      r={pl.kind === 'hub' ? 2.5 : 1.8}
                       fill={isVisited ? '#1F8A61' : '#E5B84B'}
                       stroke="#1F1A17"
                       strokeWidth="0.45"
@@ -1498,10 +1573,50 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
               })}
 
               {/* Penanda Posisi & Arah Pandang Pemain */}
-              <g transform={`translate(${px}, ${py}) rotate(${compass.deg})`}>
-                <polygon points="0,-7.5 4.2,3.5 0,1.2 -4.2,3.5" fill={explorerHud.vehicle === 'perahu' ? '#2DB2C9' : '#C9342B'} stroke="#FFFFFF" strokeWidth="0.9" />
+              <g transform={`translate(${px}, ${py}) rotate(${compass.deg})`} style={{ pointerEvents: 'none' }}>
+                <polygon
+                  points="0,-7.5 4.2,3.5 0,1.2 -4.2,3.5"
+                  fill={
+                    explorerHud.vehicle === 'pesawat'
+                      ? '#E59A24'
+                      : explorerHud.vehicle === 'perahu'
+                        ? '#2DB2C9'
+                        : '#C9342B'
+                  }
+                  stroke="#FFFFFF"
+                  strokeWidth="0.9"
+                />
               </g>
             </svg>
+
+            {nearestPlace && (
+              <button
+                type="button"
+                onClick={() => spawnCharacterAt(nearestPlace.slug)}
+                title={locale === 'en' ? `Click to jump to ${nearestPlace.name}` : `Klik untuk lompat ke ${nearestPlace.name}`}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '4px',
+                  width: '100%',
+                  padding: '3px 5px',
+                  borderRadius: '7px',
+                  border: '1px solid var(--color-border-subtle)',
+                  background: 'var(--color-surface-subtle)',
+                  color: 'var(--color-text-primary)',
+                  fontSize: '0.62rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                }}
+              >
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {getShortPinLabel(nearestPlace.name)}
+                </span>
+                <span style={{ color: 'var(--color-accent-primary)', flexShrink: 0 }}>{distLabel}</span>
+              </button>
+            )}
           </div>
         );
       })()}
@@ -1513,6 +1628,12 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
           aria-label={locale === 'en' ? 'Amphibious Character Explorer HUD' : 'Panel Jelajah Karakter Amfibi'}
           className={hasSidePanel ? 'explorer-hud explorer-hud--with-drawer' : 'explorer-hud'}
         >
+          {pointerLocked && (
+            <div className="explorer-nearby-float explorer-stat-pill" style={{ backdropFilter: 'blur(12px)' }}>
+              {locale === 'en' ? 'FPS Mouse Look · Esc to release' : 'Bidik Mouse FPS · Esc lepas'}
+            </div>
+          )}
+
           {explorerHud.nearbySlug && (() => {
             const nearbyPl = places.find((p) => p.slug === explorerHud.nearbySlug);
             if (!nearbyPl) return null;
@@ -1524,11 +1645,15 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
                   selectPlace(nearbyPl.slug);
                 }}
                 className="btn-topbar explorer-nearby-btn explorer-nearby-float"
-                title="Tekan E untuk membuka info budaya lokasi ini"
+                title={
+                  explorerAircraftMode
+                    ? 'Klik untuk membuka info budaya lokasi ini'
+                    : 'Tekan E untuk membuka info budaya lokasi ini'
+                }
               >
                 <MapPin size={14} aria-hidden="true" />
                 <span>{getShortPinLabel(nearbyPl.name)}</span>
-                <kbd className="map-kbd desktop-only-kbd">E</kbd>
+                {!explorerAircraftMode && <kbd className="map-kbd desktop-only-kbd">E</kbd>}
               </button>
             );
           })()}
@@ -1556,46 +1681,90 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
                   onChange={(e) => setFpsSensitivity(parseFloat(e.target.value))}
                 />
               </label>
+              <div
+                style={{
+                  marginTop: '8px',
+                  paddingTop: '7px',
+                  borderTop: '1px solid var(--color-border-subtle)',
+                  fontSize: '0.68rem',
+                  lineHeight: 1.45,
+                  color: 'var(--color-text-secondary)',
+                }}
+              >
+                {locale === 'en'
+                  ? 'WASD Move · Space Jump (Moto) · F Fly Plane · Q/E Climb/Dive · Shift Boost · V FPP/TPP · C Time · R Reset'
+                  : 'WASD Jalan · Spasi Loncat (Motor) · F Pesawat · Q/E Naik/Turun · Shift Turbo · V FPP/TPP · C Waktu · R Reset'}
+              </div>
             </div>
           )}
 
           <div className="explorer-hud-card card-surface">
             <div className="explorer-hud-row">
               <span
-                className={`explorer-vehicle-badge ${explorerHud.vehicle === 'perahu' ? 'explorer-vehicle-badge--boat' : 'explorer-vehicle-badge--bike'}`}
+                className={`explorer-vehicle-badge ${
+                  explorerHud.vehicle === 'pesawat'
+                    ? 'explorer-vehicle-badge--plane'
+                    : explorerHud.vehicle === 'perahu'
+                      ? 'explorer-vehicle-badge--boat'
+                      : 'explorer-vehicle-badge--bike'
+                }`}
               >
-                {explorerHud.vehicle === 'perahu' ? <Ship size={14} aria-hidden="true" /> : <Bike size={14} aria-hidden="true" />}
+                {explorerHud.vehicle === 'pesawat' ? (
+                  <Plane size={13} aria-hidden="true" />
+                ) : explorerHud.vehicle === 'perahu' ? (
+                  <Ship size={13} aria-hidden="true" />
+                ) : (
+                  <Bike size={13} aria-hidden="true" />
+                )}
                 <span>
-                  {explorerHud.vehicle === 'perahu'
+                  {explorerHud.vehicle === 'pesawat'
                     ? locale === 'en'
-                      ? 'Solu Boat (Water)'
-                      : 'Perahu Solu (Air)'
-                    : explorerHud.isBridgeDeck
+                      ? 'Plane'
+                      : 'Pesawat'
+                    : explorerHud.vehicle === 'perahu'
                       ? locale === 'en'
-                        ? 'Motorcycle (Bridge)'
-                        : 'Motor (Jembatan)'
-                      : locale === 'en'
-                        ? 'Motorcycle (Land)'
-                        : 'Motor (Daratan)'}
+                        ? 'Solu Boat'
+                        : 'Perahu'
+                      : explorerHud.isBridgeDeck
+                        ? locale === 'en'
+                          ? 'Bridge'
+                          : 'Jembatan'
+                        : locale === 'en'
+                          ? 'Moto'
+                          : 'Motor'}
                 </span>
               </span>
 
-              <span className="explorer-stat-pill">{explorerHud.speedKmh} km/j</span>
-              <span className="explorer-stat-pill">{explorerHud.elevationMeters} mdpl</span>
+              <span className="explorer-stat-pill">
+                {explorerHud.speedKmh} km/j · {explorerHud.elevationMeters} mdpl
+              </span>
+
+              <span className="map-topbar-divider" aria-hidden="true" />
+
+              <button
+                type="button"
+                aria-pressed={explorerAircraftMode}
+                onClick={toggleExplorerAircraftMode}
+                aria-label={locale === 'en' ? 'Toggle airplane flight mode' : 'Ganti ke mode Pesawat Terbang'}
+                className={`btn-topbar explorer-action-btn ${explorerAircraftMode ? 'btn-topbar--active' : ''}`}
+                title="Tekan F untuk Terbang dengan Pesawat Perintis"
+              >
+                <Plane size={13} aria-hidden="true" />
+                <span>{locale === 'en' ? (explorerAircraftMode ? 'Land' : 'Fly') : 'Pesawat'}</span>
+              </button>
 
               <button
                 type="button"
                 onClick={toggleCharacterView}
                 aria-label={locale === 'en' ? 'Switch FPP or TPP camera view' : 'Ganti sudut pandang FPP atau TPP'}
-                className="btn-topbar btn-topbar--bordered explorer-action-btn"
+                className="btn-topbar explorer-action-btn"
                 title="Tekan V untuk ganti FPP / TPP"
               >
-                <Eye size={14} aria-hidden="true" />
+                <Eye size={13} aria-hidden="true" />
                 <span>{characterView === 'fpp' ? 'FPP' : 'TPP'}</span>
-                <kbd className="map-kbd desktop-only-kbd">V</kbd>
               </button>
 
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', fontSize: '0.72rem' }}>
                 <span className="visually-hidden">Pindah titik mulai karakter</span>
                 <select
                   aria-label={locale === 'en' ? 'Jump character to location' : 'Pindahkan karakter ke lokasi'}
@@ -1639,15 +1808,17 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
                 </select>
               </label>
 
+              <span className="map-topbar-divider" aria-hidden="true" />
+
               <button
                 type="button"
                 aria-pressed={explorerAudio}
                 aria-label={locale === 'en' ? 'Toggle vehicle & boat audio' : 'Nyalakan/Matikan suara motor & perahu'}
                 title={locale === 'en' ? 'Vehicle & Water Audio' : 'Suara Motor & Air Perahu'}
                 onClick={toggleExplorerAudio}
-                className={`btn-topbar btn-topbar--bordered explorer-icon-btn ${explorerAudio ? 'btn-topbar--active' : ''}`}
+                className={`btn-topbar explorer-icon-btn ${explorerAudio ? 'btn-topbar--active' : ''}`}
               >
-                {explorerAudio ? <Volume2 size={14} aria-hidden="true" /> : <VolumeX size={14} aria-hidden="true" />}
+                {explorerAudio ? <Volume2 size={13} aria-hidden="true" /> : <VolumeX size={13} aria-hidden="true" />}
               </button>
 
               <button
@@ -1655,52 +1826,39 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
                 aria-label={locale === 'en' ? 'Cycle atmosphere time of day' : 'Ganti suasana waktu (Pagi/Siang/Senja/Malam)'}
                 title={`Waktu [C]: ${getTimeLabel(timeOfDay, locale === 'en')}`}
                 onClick={cycleTimeOfDay}
-                className="btn-topbar btn-topbar--bordered explorer-action-btn"
+                className="btn-topbar explorer-icon-btn"
               >
                 {timeOfDay === 'pagi' ? (
-                  <Sunrise size={14} aria-hidden="true" />
+                  <Sunrise size={13} aria-hidden="true" />
                 ) : timeOfDay === 'senja' ? (
-                  <Sunset size={14} aria-hidden="true" />
+                  <Sunset size={13} aria-hidden="true" />
                 ) : timeOfDay === 'malam' ? (
-                  <Moon size={14} aria-hidden="true" />
+                  <Moon size={13} aria-hidden="true" />
                 ) : (
-                  <Sun size={14} aria-hidden="true" />
+                  <Sun size={13} aria-hidden="true" />
                 )}
-                <span className="desktop-only-label">{getTimeLabel(timeOfDay, locale === 'en')}</span>
               </button>
 
               <button
                 type="button"
                 aria-expanded={charSettingsOpen}
                 aria-label={locale === 'en' ? 'Explorer settings' : 'Pengaturan penjelajah'}
-                title="Sensitivitas FPS & Paspor"
+                title="Sensitivitas FPS, Pintasan Tombol & Paspor"
                 onClick={() => setCharSettingsOpen((v) => !v)}
-                className={`btn-topbar btn-topbar--bordered explorer-icon-btn ${charSettingsOpen ? 'btn-topbar--active' : ''}`}
+                className={`btn-topbar explorer-icon-btn ${charSettingsOpen ? 'btn-topbar--active' : ''}`}
               >
-                <SlidersHorizontal size={14} aria-hidden="true" />
+                <SlidersHorizontal size={13} aria-hidden="true" />
               </button>
 
               <button
                 type="button"
                 onClick={() => setCharacterMode(false)}
                 aria-label={locale === 'en' ? 'Exit Character Mode' : 'Keluar Mode Karakter'}
-                className="btn-topbar btn-topbar--bordered explorer-exit-btn"
+                className="btn-topbar explorer-exit-btn"
               >
-                <LogOut size={14} aria-hidden="true" />
+                <LogOut size={13} aria-hidden="true" />
                 <span>{locale === 'en' ? 'Exit' : 'Keluar'}</span>
               </button>
-            </div>
-
-            <div className="explorer-hint-line">
-              <span>
-                {pointerLocked
-                  ? locale === 'en'
-                    ? 'FPS Mouse Look active (Esc release cursor) · WASD Move · Space Brake · Shift Boost · V FPP/TPP · C Time · R Reset'
-                    : 'Bidik Mouse FPS aktif (Esc lepas kursor) · WASD/Panah Jalan · Spasi Rem · Shift Ngebut · V FPP/TPP · C Waktu · R Reset'
-                  : locale === 'en'
-                    ? 'WASD/Arrows: Drive · Click/Drag map: Aim FPS · Shift: Boost · V: FPP/TPP · C: Day/Dusk/Night · Auto Motor ⇄ Boat!'
-                    : 'WASD/Panah: Jalan · Klik/Seret peta: Arah FPS · Spasi: Rem · V: FPP/TPP · C: Pagi/Siang/Senja/Malam · Motor ⇄ Perahu!'}
-              </span>
             </div>
           </div>
 
@@ -1762,6 +1920,74 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
                 style={{ transform: `translate(${joyKnob.x}px, ${joyKnob.y}px)` }}
               />
             </div>
+
+            {explorerAircraftMode && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <button
+                  type="button"
+                  aria-label={locale === 'en' ? 'Climb higher' : 'Terbang lebih tinggi'}
+                  title="Naik (Q)"
+                  onPointerDown={() => {
+                    virtualDriveRef.current.climb = 1;
+                  }}
+                  onPointerUp={() => {
+                    virtualDriveRef.current.climb = 0;
+                  }}
+                  onPointerLeave={() => {
+                    virtualDriveRef.current.climb = 0;
+                  }}
+                  onPointerCancel={() => {
+                    virtualDriveRef.current.climb = 0;
+                  }}
+                  className="map-camera-btn explorer-turbo-btn"
+                >
+                  <ArrowUp size={14} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={locale === 'en' ? 'Descend lower' : 'Turun lebih rendah'}
+                  title="Turun (E)"
+                  onPointerDown={() => {
+                    virtualDriveRef.current.climb = -1;
+                  }}
+                  onPointerUp={() => {
+                    virtualDriveRef.current.climb = 0;
+                  }}
+                  onPointerLeave={() => {
+                    virtualDriveRef.current.climb = 0;
+                  }}
+                  onPointerCancel={() => {
+                    virtualDriveRef.current.climb = 0;
+                  }}
+                  className="map-camera-btn explorer-turbo-btn"
+                >
+                  <ArrowDown size={14} aria-hidden="true" />
+                </button>
+              </div>
+            )}
+
+            {!explorerAircraftMode && explorerHud.vehicle === 'motor' && (
+              <button
+                type="button"
+                aria-label={locale === 'en' ? 'Jump motorcycle' : 'Loncat motor'}
+                title="Loncat (Spasi)"
+                onPointerDown={() => {
+                  virtualDriveRef.current.jump = true;
+                }}
+                onPointerUp={() => {
+                  virtualDriveRef.current.jump = false;
+                }}
+                onPointerLeave={() => {
+                  virtualDriveRef.current.jump = false;
+                }}
+                onPointerCancel={() => {
+                  virtualDriveRef.current.jump = false;
+                }}
+                className="map-camera-btn explorer-turbo-btn"
+              >
+                <ArrowUp size={14} aria-hidden="true" />
+              </button>
+            )}
 
             <button
               type="button"
@@ -1843,22 +2069,12 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
         <div className="map-camera-dock">
           <button
             type="button"
-            title="Jelajahi Peta dengan Karakter (Motor ⇄ Perahu)"
-            aria-label="Masuk Mode Penjelajah Karakter FPS/FPP"
-            onClick={() => setCharacterMode(true, selectedPlaceSlug ?? 'pangururan')}
-            className="map-camera-btn"
-            style={{ color: 'var(--color-accent-primary)' }}
-          >
-            <User size={16} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
             title="Perbesar"
             aria-label="Perbesar diorama"
             onClick={() => moveCameraBy({ zoomFactor: 0.78 })}
             className="map-camera-btn"
           >
-            <Plus size={17} aria-hidden="true" />
+            <Plus size={16} aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -1867,8 +2083,9 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
             onClick={() => moveCameraBy({ zoomFactor: 1.25 })}
             className="map-camera-btn"
           >
-            <Minus size={17} aria-hidden="true" />
+            <Minus size={16} aria-hidden="true" />
           </button>
+          <span className="map-dock-divider" aria-hidden="true" />
           <button
             type="button"
             title="Reset kamera ke overview Toba"
@@ -1887,7 +2104,7 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
             }}
             className="map-camera-btn"
           >
-            <RotateCcw size={16} aria-hidden="true" />
+            <RotateCcw size={15} aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -1896,7 +2113,7 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
             onClick={() => moveCameraBy({ rotateRad: Math.PI / 4 })}
             className="map-camera-btn"
           >
-            <Compass size={16} aria-hidden="true" />
+            <Compass size={15} aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -1906,7 +2123,7 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
             onClick={() => setPanPadOpen((v) => !v)}
             className={panPadOpen ? 'map-camera-btn map-camera-btn--active' : 'map-camera-btn'}
           >
-            <Move size={16} aria-hidden="true" />
+            <Move size={15} aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -1915,7 +2132,7 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
             onClick={() => moveCameraBy({ tilt2d: mode === '3d' })}
             className="map-camera-btn map-camera-tilt-desktop"
           >
-            <Layers size={16} aria-hidden="true" />
+            <Layers size={15} aria-hidden="true" />
           </button>
         </div>
       </div>

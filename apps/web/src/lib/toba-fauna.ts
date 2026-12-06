@@ -380,6 +380,14 @@ export function buildTobaFaunaGroup(): TobaFaunaRig {
     { species: 'rusa', cLng: 98.818, cLat: 2.558, rLng: 0.015, rLat: 0.014, speed: 0.04, phase: 2.9 },
     { species: 'rusa', cLng: 98.925, cLat: 2.115, rLng: 0.018, rLat: 0.016, speed: 0.036, phase: 4.1 },
     { species: 'rusa', cLng: 99.155, cLat: 2.485, rLng: 0.016, rLat: 0.016, speed: 0.037, phase: 5.7 },
+
+    // Satwa lintas 5 Puak lainnya (Karo, Simalungun, Pakpak, Angkola, Mandailing)
+    { species: 'horbo', cLng: 98.475, cLat: 3.115, rLng: 0.016, rLat: 0.014, speed: 0.022, phase: 0.6 },
+    { species: 'hoda', cLng: 98.565, cLat: 2.985, rLng: 0.015, rLat: 0.013, speed: 0.031, phase: 2.1 },
+    { species: 'rusa', cLng: 98.75, cLat: 2.915, rLng: 0.016, rLat: 0.014, speed: 0.037, phase: 3.5 },
+    { species: 'rusa', cLng: 98.33, cLat: 2.66, rLng: 0.014, rLat: 0.013, speed: 0.035, phase: 4.9 },
+    { species: 'horbo', cLng: 99.23, cLat: 1.42, rLng: 0.018, rLat: 0.015, speed: 0.021, phase: 1.4 },
+    { species: 'hoda', cLng: 99.51, cLat: 0.89, rLng: 0.018, rLat: 0.016, speed: 0.03, phase: 5.3 },
   ];
 
   let landPathMinY = Number.POSITIVE_INFINITY;
@@ -431,6 +439,14 @@ export function buildTobaFaunaGroup(): TobaFaunaRig {
     { species: 'kuntul', cLng: 98.915, cLat: 2.545, rx: 2.6, rz: 2.05, altAboveGround: 1.38, speed: -0.34, phase: 2.75 },
     { species: 'kuntul', cLng: 98.995, cLat: 2.385, rx: 2.4, rz: 1.9, altAboveGround: 1.18, speed: 0.38, phase: 4.1 },
     { species: 'kuntul', cLng: 98.86, cLat: 2.49, rx: 2.6, rz: 2.1, altAboveGround: 1.25, speed: -0.32, phase: 5.4 },
+
+    // Elang & Kuntul di Karo, Simalungun, Pakpak, Angkola, & Mandailing
+    { species: 'elang', cLng: 98.48, cLat: 3.17, rx: 2.4, rz: 2.0, altAboveGround: 3.1, speed: 0.23, phase: 1.1 },
+    { species: 'elang', cLng: 98.82, cLat: 2.92, rx: 2.5, rz: 2.1, altAboveGround: 2.9, speed: -0.22, phase: 2.6 },
+    { species: 'elang', cLng: 98.32, cLat: 2.62, rx: 2.2, rz: 1.8, altAboveGround: 2.8, speed: 0.24, phase: 3.9 },
+    { species: 'elang', cLng: 99.27, cLat: 1.38, rx: 2.4, rz: 2.0, altAboveGround: 3.0, speed: -0.21, phase: 0.7 },
+    { species: 'elang', cLng: 99.58, cLat: 0.78, rx: 2.3, rz: 1.9, altAboveGround: 3.0, speed: 0.22, phase: 4.5 },
+    { species: 'kuntul', cLng: 98.54, cLat: 2.89, rx: 2.1, rz: 1.7, altAboveGround: 1.35, speed: -0.35, phase: 1.8 },
   ];
 
   for (const spec of birdSpecs) {

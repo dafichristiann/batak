@@ -5,7 +5,7 @@ import { ALL_HOTSPOT_TYPES, type ContentEntityType, type SupportedLocale } from 
 
 export type ViewMode = '3d' | '2d' | 'list';
 export type CharacterViewMode = 'fpp' | 'tpp';
-export type VehicleKind = 'motor' | 'perahu';
+export type VehicleKind = 'motor' | 'perahu' | 'pesawat';
 export type TimeOfDay = 'pagi' | 'siang' | 'senja' | 'malam';
 export type SheetSnap = 'peek' | 'half' | 'expanded';
 
@@ -67,6 +67,7 @@ interface MapExplorerState {
   ambiencePlaying: boolean;
   characterMode: boolean;
   characterView: CharacterViewMode;
+  explorerAircraftMode: boolean;
   characterSpawnSlug: string | null;
   characterTeleportSeq: number;
   timeOfDay: TimeOfDay;
@@ -93,6 +94,8 @@ interface MapExplorerState {
   setCharacterMode: (enabled: boolean, spawnSlug?: string | null) => void;
   setCharacterView: (view: CharacterViewMode) => void;
   toggleCharacterView: () => void;
+  setExplorerAircraftMode: (enabled: boolean) => void;
+  toggleExplorerAircraftMode: () => void;
   spawnCharacterAt: (slug: string) => void;
   setTimeOfDay: (time: TimeOfDay) => void;
   cycleTimeOfDay: () => void;
@@ -123,6 +126,7 @@ export const useMapStore = create<MapExplorerState>((set) => ({
   ambiencePlaying: false,
   characterMode: false,
   characterView: 'fpp',
+  explorerAircraftMode: false,
   characterSpawnSlug: null,
   characterTeleportSeq: 0,
   timeOfDay: 'siang',
@@ -134,6 +138,7 @@ export const useMapStore = create<MapExplorerState>((set) => ({
     set((s) => ({
       mode,
       characterMode: mode === '3d' ? s.characterMode : false,
+      explorerAircraftMode: mode === '3d' ? s.explorerAircraftMode : false,
       liveAnnouncement:
         mode === 'list'
           ? 'Mode Daftar Aksesibel aktif.'
@@ -209,12 +214,13 @@ export const useMapStore = create<MapExplorerState>((set) => ({
     set((s) => ({
       mode: enabled ? '3d' : s.mode,
       characterMode: enabled,
+      explorerAircraftMode: enabled ? s.explorerAircraftMode : false,
       selectedPlaceSlug: enabled ? null : s.selectedPlaceSlug,
       selectedPuakSlug: enabled ? null : s.selectedPuakSlug,
       characterSpawnSlug: enabled ? (spawnSlug ?? s.characterSpawnSlug ?? 'pangururan') : s.characterSpawnSlug,
       characterTeleportSeq: enabled && spawnSlug !== undefined ? s.characterTeleportSeq + 1 : s.characterTeleportSeq,
       liveAnnouncement: enabled
-        ? 'Mode Penjelajah Karakter aktif: Motor di daratan, otomatis berubah menjadi Perahu Solu di air.'
+        ? 'Mode Penjelajah Karakter aktif: Motor di daratan, otomatis berubah menjadi Perahu Solu di air, atau tekan F untuk Pesawat.'
         : 'Keluar dari Mode Penjelajah Karakter.',
     })),
   setCharacterView: (characterView) =>
@@ -232,6 +238,23 @@ export const useMapStore = create<MapExplorerState>((set) => ({
         characterView: next,
         liveAnnouncement:
           next === 'fpp' ? 'Sudut pandang FPP (Orang Pertama) aktif.' : 'Sudut pandang TPP (Orang Ketiga) aktif.',
+      };
+    }),
+  setExplorerAircraftMode: (enabled) =>
+    set({
+      explorerAircraftMode: enabled,
+      liveAnnouncement: enabled
+        ? 'Mode Pesawat Terbang aktif! Gunakan W/Shift untuk terbang dan Q/E untuk naik atau turun.'
+        : 'Pesawat mendarat: kembali ke mode Motor & Perahu Solu.',
+    }),
+  toggleExplorerAircraftMode: () =>
+    set((s) => {
+      const next = !s.explorerAircraftMode;
+      return {
+        explorerAircraftMode: next,
+        liveAnnouncement: next
+          ? 'Mode Pesawat Terbang aktif! Gunakan W/Shift untuk terbang dan Q/E untuk naik atau turun.'
+          : 'Pesawat mendarat: kembali ke mode Motor & Perahu Solu.',
       };
     }),
   spawnCharacterAt: (slug) =>
@@ -288,6 +311,7 @@ export const useMapStore = create<MapExplorerState>((set) => ({
   resetOverview: () =>
     set({
       characterMode: false,
+      explorerAircraftMode: false,
       selectedPuakSlug: null,
       selectedPlaceSlug: null,
       activeTourSlug: null,

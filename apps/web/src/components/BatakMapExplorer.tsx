@@ -327,15 +327,16 @@ export function BatakMapExplorer({
         aria-label="Panggung Peta Interaktif Tanah Batak"
         className={mode === 'list' ? 'map-stage map-stage--list' : 'map-stage'}
       >
-        {/* Single-Row Top Header Bar */}
+        {/* Floating Dual-Island Top Header (Single-Row Sticky in List Mode) */}
         <div
           ref={topbarRef}
           className={mode === 'list' ? 'map-topbar-wrap map-topbar-wrap--list' : 'map-topbar-wrap'}
         >
           <header className="map-topbar">
-            <div className="map-topbar-left">
+            <div className="map-topbar-island map-topbar-left">
               <Link href="/" className="map-brand" style={{ textDecoration: 'none', color: 'inherit' }}>
-                Tanah Batak
+                <span className="map-brand-dot" aria-hidden="true" />
+                <span>Tanah Batak</span>
               </Link>
               <span className="map-topbar-divider" aria-hidden="true" />
               <div className="map-puak-wrap" style={{ position: 'relative' }}>
@@ -344,7 +345,7 @@ export function BatakMapExplorer({
                   aria-haspopup="listbox"
                   aria-expanded={openPopover === 'puak'}
                   onClick={() => togglePopover('puak')}
-                  className={`btn-topbar btn-topbar--bordered map-puak-trigger ${openPopover === 'puak' ? 'btn-topbar--active' : ''}`}
+                  className={`btn-topbar map-puak-trigger ${openPopover === 'puak' ? 'btn-topbar--active' : ''}`}
                 >
                   <span className="map-puak-label">
                     {activePuak ? (
@@ -356,12 +357,12 @@ export function BatakMapExplorer({
                       <>
                         Overview
                         <span className="desktop-only-label">
-                          {locale === 'en' ? ' (6)' : ' (6 Puak)'}
+                          {locale === 'en' ? ' (6)' : ' · 6 Puak'}
                         </span>
                       </>
                     )}
                   </span>
-                  <ChevronDown size={14} aria-hidden="true" style={{ flexShrink: 0 }} />
+                  <ChevronDown size={13} aria-hidden="true" style={{ flexShrink: 0, opacity: 0.7 }} />
                 </button>
 
                 {openPopover === 'puak' && (
@@ -409,7 +410,7 @@ export function BatakMapExplorer({
               </div>
             </div>
 
-            <div className="map-topbar-right">
+            <div className="map-topbar-island map-topbar-right">
               {/* Segmented Mode Switcher */}
               <div role="group" aria-label="Mode tampilan peta" className="map-segmented">
                 {(['3d', '2d', 'list'] as const).map((m) => (
@@ -428,27 +429,30 @@ export function BatakMapExplorer({
                 ))}
               </div>
 
+              <span className="map-topbar-divider" aria-hidden="true" />
+
               {/* Character Explorer FPS/FPP Mode Trigger */}
               <button
                 type="button"
                 aria-pressed={characterMode}
                 aria-label={
                   locale === 'en'
-                    ? 'Explore 3D map as character (FPP/TPP, Motorcycle & Boat)'
-                    : 'Jelajah Peta dengan Karakter (FPP/TPP, Motor & Perahu)'
+                    ? 'Explore 3D map as character (FPP/TPP, Motorcycle, Boat & Plane)'
+                    : 'Jelajah Peta dengan Karakter (FPP/TPP, Motor, Perahu & Pesawat)'
                 }
                 title={
                   locale === 'en'
-                    ? 'Character Explorer (Motorcycle on land, Boat on water)'
-                    : 'Jelajah Karakter (Motor di darat, Perahu di air)'
+                    ? 'Character Explorer (Motorcycle, Boat & Plane)'
+                    : 'Jelajah Karakter (Motor, Perahu & Pesawat)'
                 }
                 onClick={() => {
                   setOpenPopover('none');
+                  if (mode === 'list') setMode('3d');
                   setCharacterMode(!characterMode, selectedPlaceSlug ?? 'pangururan');
                 }}
-                className={`btn-topbar btn-topbar--bordered ${characterMode ? 'btn-topbar--active' : ''}`}
+                className={`btn-topbar ${characterMode ? 'btn-topbar--active' : ''}`}
               >
-                <User size={15} aria-hidden="true" />
+                <User size={14} aria-hidden="true" />
                 <span className="desktop-only-label">{locale === 'en' ? 'Explore' : 'Jelajah'}</span>
               </button>
 
@@ -456,47 +460,26 @@ export function BatakMapExplorer({
               <button
                 type="button"
                 aria-label="Cari (Ctrl+K)"
+                title="Cari cepat (Ctrl+K)"
                 onClick={() => {
                   setOpenPopover('none');
                   setSearchOpen(true);
                 }}
-                className="btn-topbar btn-topbar--bordered"
+                className="btn-topbar"
               >
-                <Search size={15} aria-hidden="true" />
+                <Search size={14} aria-hidden="true" />
                 <span className="desktop-only-label">{locale === 'en' ? 'Search' : 'Cari'}</span>
-                <kbd className="map-kbd desktop-only-kbd">Ctrl+K</kbd>
               </button>
 
-              {/* Guided Tours Trigger (Desktop & Tablet) */}
+              {/* Utility Menu Popover Trigger (includes Guided Tours & Archive) */}
               <button
                 type="button"
-                aria-expanded={openPopover === 'tour'}
-                onClick={() => togglePopover('tour')}
-                className={`btn-topbar btn-topbar--bordered map-topbar-tour-desktop ${openPopover === 'tour' || activeTourSlug ? 'btn-topbar--active' : ''}`}
-              >
-                <Compass size={15} aria-hidden="true" />
-                <span>{locale === 'en' ? 'Tours' : 'Tur'}</span>
-              </button>
-
-              {/* Navigate to Standalone Cultural Archive Page (Desktop) */}
-              <Link
-                href="/arsip"
-                className="btn-topbar map-topbar-archive-desktop"
-                title={locale === 'en' ? 'Open full cultural archive directory' : 'Buka halaman arsip & direktori budaya'}
-              >
-                <BookOpen size={14} aria-hidden="true" />
-                <span>{locale === 'en' ? 'Archive' : 'Arsip'}</span>
-              </Link>
-
-              {/* Utility Menu Popover Trigger */}
-              <button
-                type="button"
-                aria-label={locale === 'en' ? 'Settings and menu' : 'Menu dan pengaturan'}
-                aria-expanded={openPopover === 'utility'}
+                aria-label={locale === 'en' ? 'Settings, tours, archive, and menu' : 'Menu, tur, arsip, dan pengaturan'}
+                aria-expanded={openPopover === 'utility' || openPopover === 'tour'}
                 onClick={() => togglePopover('utility')}
-                className={`btn-topbar btn-topbar--bordered ${openPopover === 'utility' ? 'btn-topbar--active' : ''}`}
+                className={`btn-topbar ${openPopover === 'utility' || openPopover === 'tour' || activeTourSlug ? 'btn-topbar--active' : ''}`}
               >
-                <Menu size={16} aria-hidden="true" />
+                <Menu size={15} aria-hidden="true" />
                 <span className="desktop-only-label">Menu</span>
               </button>
             </div>
@@ -586,7 +569,7 @@ export function BatakMapExplorer({
                 <button
                   type="button"
                   onClick={() => setOpenPopover('tour')}
-                  className="map-menu-row"
+                  className={`map-menu-row ${activeTourSlug ? 'map-menu-row--active' : ''}`}
                 >
                   <span>{locale === 'en' ? 'Guided Map Tours' : 'Tur Terpandu di Peta'}</span>
                   <Compass size={16} aria-hidden="true" />
@@ -605,7 +588,7 @@ export function BatakMapExplorer({
                 </button>
 
                 <Link
-                  href="/arsip"
+                  href={locale === 'en' ? '/arsip?lang=en' : '/arsip'}
                   onClick={() => setOpenPopover('none')}
                   className="map-menu-row"
                 >
@@ -613,8 +596,17 @@ export function BatakMapExplorer({
                   <BookOpen size={16} aria-hidden="true" />
                 </Link>
 
+                <Link
+                  href={locale === 'en' ? '/profil?lang=en' : '/profil'}
+                  onClick={() => setOpenPopover('none')}
+                  className="map-menu-row"
+                >
+                  <span>{locale === 'en' ? 'Creator Profile · Dafi' : 'Profil · Dafi Christian'}</span>
+                  <User size={16} aria-hidden="true" />
+                </Link>
+
                 <div style={{ borderTop: '1px solid var(--color-border-subtle)', marginTop: '6px', paddingTop: '6px' }}>
-                  <Link href="/" className="map-menu-row" onClick={() => setOpenPopover('none')}>
+                  <Link href={locale === 'en' ? '/?lang=en' : '/'} className="map-menu-row" onClick={() => setOpenPopover('none')}>
                     <span>{locale === 'en' ? 'Landing Home' : 'Beranda Tanah Batak'}</span>
                     <span style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>/</span>
                   </Link>
@@ -882,7 +874,7 @@ export function BatakMapExplorer({
           <aside
             role="complementary"
             aria-label={`Ringkasan Puak ${activePuak.name}`}
-            className="card-surface map-side-panel"
+            className="card-surface map-side-panel map-side-panel--puak"
             style={{
               zIndex: 24,
               padding: '14px 16px',
@@ -941,11 +933,11 @@ export function BatakMapExplorer({
             })()}
 
             <Link
-              href={`/puak/${activePuak.slug}`}
+              href={locale === 'en' ? `/puak/${activePuak.slug}?lang=en` : `/puak/${activePuak.slug}`}
               className="btn-primary"
               style={{ width: '100%', minHeight: '36px', fontSize: '0.78rem', borderRadius: '8px' }}
             >
-              Buka Profil Puak {activePuak.name}
+              {locale === 'en' ? `Open ${activePuak.name} Profile` : `Buka Profil ${activePuak.name}`}
             </Link>
           </aside>
         )}
@@ -963,9 +955,9 @@ export function BatakMapExplorer({
                 mode === 'list'
                   ? 'none'
                   : sheetSnap === 'peek'
-                    ? '28vh'
+                    ? '30dvh'
                     : sheetSnap === 'expanded'
-                      ? '86vh'
+                      ? '86dvh'
                       : undefined,
               zIndex: 28,
               display: 'flex',
@@ -975,9 +967,40 @@ export function BatakMapExplorer({
               maxWidth: mode === 'list' ? '1120px' : undefined,
             }}
           >
-            <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--color-border-subtle)' }}>
+            {/* Compact Sticky Title & Window Controls Bar */}
+            <div className="map-drawer-top">
+              <h2 style={{ margin: 0, fontSize: '1.12rem', lineHeight: 1.25 }}>{activePlace.name}</h2>
+              <div style={{ display: 'flex', gap: '4px', flexShrink: 0 }}>
+                <button
+                  type="button"
+                  aria-label="Ubah tinggi panel"
+                  onClick={() =>
+                    setSheetSnap(sheetSnap === 'half' ? 'expanded' : sheetSnap === 'expanded' ? 'peek' : 'half')
+                  }
+                  className="btn-topbar btn-topbar--bordered"
+                  style={{ minHeight: '34px', minWidth: '34px', padding: 0 }}
+                >
+                  {sheetSnap === 'expanded' ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+                </button>
+                <button
+                  type="button"
+                  aria-label="Tutup panel lokasi"
+                  onClick={() => selectPlace(null)}
+                  className="btn-topbar btn-topbar--bordered"
+                  style={{ minHeight: '34px', minWidth: '34px', padding: 0 }}
+                >
+                  <X size={15} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            {/* Unified Scrollable Drawer Container: Hero + Actions + Tabs + List Content */}
+            <div
+              key={activePlace.slug}
+              className={mode === 'list' ? 'map-drawer-scroll map-drawer-scroll--list' : 'map-drawer-scroll'}
+            >
               {activePlace.imageUrl && (
-                <div style={{ margin: '-12px -14px 10px' }}>
+                <div className="map-drawer-hero">
                   <CulturalImage
                     src={activePlace.imageUrl}
                     alt={activePlace.imageAlt ?? activePlace.name}
@@ -987,115 +1010,112 @@ export function BatakMapExplorer({
                   />
                 </div>
               )}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                <h2 style={{ margin: 0, fontSize: '1.16rem', lineHeight: 1.25 }}>{activePlace.name}</h2>
-                <div style={{ display: 'flex', gap: '4px', flexShrink: 0 }}>
+
+              <div className="map-drawer-intro">
+                <p
+                  style={{
+                    margin: '0 0 10px',
+                    fontSize: '0.78rem',
+                    lineHeight: 1.48,
+                    color: 'var(--color-text-secondary)',
+                  }}
+                >
+                  {activePlace.description}
+                </p>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'nowrap' }}>
+                  <Link
+                    href={locale === 'en' ? `/places/${activePlace.slug}?lang=en` : `/places/${activePlace.slug}`}
+                    className="btn-primary"
+                    style={{
+                      minHeight: '34px',
+                      fontSize: '0.76rem',
+                      padding: '5px 11px',
+                      borderRadius: '8px',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {locale === 'en' ? 'Full Site Profile' : 'Profil Lokasi Lengkap'}
+                  </Link>
                   <button
                     type="button"
-                    aria-label="Ubah tinggi panel"
-                    onClick={() =>
-                      setSheetSnap(sheetSnap === 'half' ? 'expanded' : sheetSnap === 'expanded' ? 'peek' : 'half')
-                    }
-                    className="btn-topbar btn-topbar--bordered"
-                    style={{ minHeight: '34px', minWidth: '34px', padding: 0 }}
+                    onClick={() => spawnCharacterAt(activePlace.slug)}
+                    className="btn-secondary"
+                    style={{
+                      minHeight: '34px',
+                      fontSize: '0.76rem',
+                      padding: '5px 10px',
+                      borderRadius: '8px',
+                      whiteSpace: 'nowrap',
+                    }}
                   >
-                    {sheetSnap === 'expanded' ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+                    <User size={13} aria-hidden="true" />
+                    {locale === 'en' ? 'Explore Here' : 'Jelajahi di Peta'}
                   </button>
                   <button
                     type="button"
-                    aria-label="Tutup panel lokasi"
-                    onClick={() => selectPlace(null)}
-                    className="btn-topbar btn-topbar--bordered"
-                    style={{ minHeight: '34px', minWidth: '34px', padding: 0 }}
+                    aria-label={locale === 'en' ? 'Report Correction' : 'Laporkan Koreksi'}
+                    title={locale === 'en' ? 'Report Correction' : 'Laporkan Koreksi'}
+                    onClick={() => setCorrectionTarget({ placeId: activePlace.id, label: activePlace.name })}
+                    className="btn-secondary"
+                    style={{
+                      marginLeft: 'auto',
+                      flexShrink: 0,
+                      width: '34px',
+                      minWidth: '34px',
+                      minHeight: '34px',
+                      padding: 0,
+                      borderRadius: '8px',
+                    }}
                   >
-                    <X size={15} aria-hidden="true" />
+                    <Flag size={14} aria-hidden="true" />
                   </button>
                 </div>
               </div>
 
-              <p
-                style={{
-                  margin: '5px 0 9px',
-                  fontSize: '0.77rem',
-                  lineHeight: 1.46,
-                  color: 'var(--color-text-secondary)',
-                }}
+              {/* Grid Tab Kategori 3x3 Simetris */}
+              <div
+                role="tablist"
+                aria-label="Kategori budaya di lokasi ini"
+                className="map-tablist"
               >
-                {activePlace.description}
-              </p>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                <Link
-                  href={`/places/${activePlace.slug}`}
-                  className="btn-primary"
-                  style={{ minHeight: '34px', fontSize: '0.78rem', padding: '5px 12px', borderRadius: '8px' }}
-                >
-                  Profil Lokasi Lengkap
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => spawnCharacterAt(activePlace.slug)}
-                  className="btn-secondary"
-                  style={{ minHeight: '34px', fontSize: '0.78rem', padding: '5px 12px', borderRadius: '8px' }}
-                >
-                  <User size={13} aria-hidden="true" />
-                  {locale === 'en' ? 'Explore Here' : 'Jelajahi di Peta'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCorrectionTarget({ placeId: activePlace.id, label: activePlace.name })}
-                  className="btn-secondary"
-                  style={{ minHeight: '34px', fontSize: '0.78rem', padding: '5px 12px', borderRadius: '8px' }}
-                >
-                  <Flag size={13} aria-hidden="true" />
-                  Laporkan Koreksi
-                </button>
+                {(() => {
+                  const countByTab: Partial<Record<ContentEntityType, number>> = {
+                    clan: placeClans.length,
+                    custom: placeCustoms.length,
+                    song: placeSongs.length,
+                    history_event: placeHistory.length,
+                    ulos: placeUlos.length,
+                    dish: placeDishes.length,
+                    tourism: placeTourism.length,
+                    figure: placeFigures.length,
+                    house: placeHouses.length,
+                  };
+                  return ALL_HOTSPOT_TYPES.map((tab) => {
+                    const selected = activeTab === tab;
+                    const hasItems = (countByTab[tab] ?? 0) > 0;
+                    return (
+                      <button
+                        key={tab}
+                        role="tab"
+                        type="button"
+                        title={getCategoryLabel(tab, locale)}
+                        aria-selected={selected}
+                        onClick={() => setActiveTab(tab)}
+                        className={`map-tab-btn ${selected ? 'map-tab-btn--active' : !hasItems ? 'map-tab-btn--muted' : ''}`}
+                      >
+                        <CategoryIcon type={tab} size={13} />
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {getShortCategoryLabel(tab, locale)}
+                        </span>
+                      </button>
+                    );
+                  });
+                })()}
               </div>
-            </div>
 
-            {/* Grid Tab Kategori 3x3 Simetris */}
-            <div
-              role="tablist"
-              aria-label="Kategori budaya di lokasi ini"
-              className="map-tablist"
-            >
-              {(() => {
-                const countByTab: Partial<Record<ContentEntityType, number>> = {
-                  clan: placeClans.length,
-                  custom: placeCustoms.length,
-                  song: placeSongs.length,
-                  history_event: placeHistory.length,
-                  ulos: placeUlos.length,
-                  dish: placeDishes.length,
-                  tourism: placeTourism.length,
-                  figure: placeFigures.length,
-                  house: placeHouses.length,
-                };
-                return ALL_HOTSPOT_TYPES.map((tab) => {
-                  const selected = activeTab === tab;
-                  const hasItems = (countByTab[tab] ?? 0) > 0;
-                  return (
-                    <button
-                      key={tab}
-                      role="tab"
-                      type="button"
-                      title={getCategoryLabel(tab, locale)}
-                      aria-selected={selected}
-                      onClick={() => setActiveTab(tab)}
-                      className={`map-tab-btn ${selected ? 'map-tab-btn--active' : !hasItems ? 'map-tab-btn--muted' : ''}`}
-                    >
-                      <CategoryIcon type={tab} size={13} />
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {getShortCategoryLabel(tab, locale)}
-                      </span>
-                    </button>
-                  );
-                });
-              })()}
-            </div>
-
-            {/* Tab Panel Body */}
-            <div role="tabpanel" className="map-drawer-body">
+              {/* Tab Panel Body */}
+              <div role="tabpanel" className="map-drawer-body">
               {(() => {
                 const detailLabel = locale === 'en' ? 'Read Full Detail →' : 'Baca Detail Lengkap →';
                 const renderDrawerList = (
@@ -1158,7 +1178,7 @@ export function BatakMapExplorer({
                           )}
                           <strong className="map-drawer-title">{item.title}</strong>
                           <p className="map-drawer-desc">{item.body}</p>
-                          <Link href={item.href} className="map-drawer-link">
+                          <Link href={locale === 'en' ? `${item.href}?lang=en` : item.href} className="map-drawer-link">
                             {detailLabel}
                           </Link>
                         </div>
@@ -1179,7 +1199,7 @@ export function BatakMapExplorer({
                       })),
                       <>
                         Belum ada entri marga asal langsung pada titik ini. Jelajahi{' '}
-                        <Link href="/clans">Direktori Marga</Link>.
+                        <Link href={locale === 'en' ? '/clans?lang=en' : '/clans'}>{locale === 'en' ? 'Clan Directory' : 'Direktori Marga'}</Link>.
                       </>
                     );
                   case 'custom':
@@ -1194,7 +1214,10 @@ export function BatakMapExplorer({
                         imageAlt: cu.imageAlt,
                       })),
                       <>
-                        Belum ada entri adat terhubung ke titik ini. Lihat <Link href="/customs">Daftar Adat</Link>.
+                        {locale === 'en'
+                          ? 'No custom entry linked to this site.'
+                          : 'Belum ada entri adat terhubung ke titik ini.'}{' '}
+                        <Link href={locale === 'en' ? '/customs?lang=en' : '/customs'}>{locale === 'en' ? 'Explore Customs' : 'Daftar Adat'}</Link>.
                       </>
                     );
                   case 'song':
@@ -1208,7 +1231,10 @@ export function BatakMapExplorer({
                         imageAlt: s.imageAlt,
                       })),
                       <>
-                        Belum ada lagu terhubung langsung ke titik ini. Lihat <Link href="/songs">Katalog Lagu</Link>.
+                        {locale === 'en'
+                          ? 'No song directly linked to this site.'
+                          : 'Belum ada lagu terhubung langsung ke titik ini.'}{' '}
+                        <Link href={locale === 'en' ? '/songs?lang=en' : '/songs'}>{locale === 'en' ? 'Explore Songs' : 'Katalog Lagu'}</Link>.
                       </>
                     );
                   case 'history_event':
@@ -1225,8 +1251,12 @@ export function BatakMapExplorer({
                         imageObjectFit: h.imageObjectFit,
                       })),
                       <>
-                        Belum ada peristiwa sejarah pada titik ini. Lihat{' '}
-                        <Link href="/history">Linimasa Sejarah</Link>.
+                        {locale === 'en'
+                          ? 'No historical event linked to this site.'
+                          : 'Belum ada peristiwa sejarah pada titik ini.'}{' '}
+                        <Link href={locale === 'en' ? '/history?lang=en' : '/history'}>
+                          {locale === 'en' ? 'Historical Timeline' : 'Linimasa Sejarah'}
+                        </Link>.
                       </>
                     );
                   case 'ulos':
@@ -1244,7 +1274,7 @@ export function BatakMapExplorer({
                         {locale === 'en'
                           ? 'No textile entry linked directly here.'
                           : 'Belum ada entri tenun terhubung langsung ke titik ini.'}{' '}
-                        <Link href="/ulos">{locale === 'en' ? 'Explore Ulos Catalog' : 'Lihat Katalog Ulos'}</Link>.
+                        <Link href={locale === 'en' ? '/ulos?lang=en' : '/ulos'}>{locale === 'en' ? 'Explore Ulos Catalog' : 'Lihat Katalog Ulos'}</Link>.
                       </>
                     );
                   case 'dish':
@@ -1266,7 +1296,7 @@ export function BatakMapExplorer({
                         {locale === 'en'
                           ? 'No culinary dish linked directly here.'
                           : 'Belum ada kuliner khas terhubung langsung ke titik ini.'}{' '}
-                        <Link href="/dishes">{locale === 'en' ? 'Explore Cuisine' : 'Lihat Direktori Kuliner'}</Link>.
+                        <Link href={locale === 'en' ? '/dishes?lang=en' : '/dishes'}>{locale === 'en' ? 'Explore Cuisine' : 'Lihat Direktori Kuliner'}</Link>.
                       </>
                     );
                   case 'tourism':
@@ -1284,7 +1314,7 @@ export function BatakMapExplorer({
                         {locale === 'en'
                           ? 'No curated route linked here yet.'
                           : 'Belum ada rute wisata terhubung langsung ke titik ini.'}{' '}
-                        <Link href="/tourism">{locale === 'en' ? 'Explore Routes' : 'Lihat Rute Wisata'}</Link>.
+                        <Link href={locale === 'en' ? '/tourism?lang=en' : '/tourism'}>{locale === 'en' ? 'Explore Routes' : 'Lihat Rute Wisata'}</Link>.
                       </>
                     );
                   case 'figure':
@@ -1304,7 +1334,7 @@ export function BatakMapExplorer({
                         {locale === 'en'
                           ? 'No historical figure linked here.'
                           : 'Belum ada tokoh bersejarah terhubung langsung ke titik ini.'}{' '}
-                        <Link href="/figures">{locale === 'en' ? 'Explore Figures' : 'Lihat Daftar Tokoh'}</Link>.
+                        <Link href={locale === 'en' ? '/figures?lang=en' : '/figures'}>{locale === 'en' ? 'Explore Figures' : 'Lihat Daftar Tokoh'}</Link>.
                       </>
                     );
                   case 'house':
@@ -1322,7 +1352,7 @@ export function BatakMapExplorer({
                         {locale === 'en'
                           ? 'No traditional architecture entry linked here.'
                           : 'Belum ada rumah adat terhubung langsung ke titik ini.'}{' '}
-                        <Link href="/houses">
+                        <Link href={locale === 'en' ? '/houses?lang=en' : '/houses'}>
                           {locale === 'en' ? 'Explore Traditional Houses' : 'Lihat Rumah Adat'}
                         </Link>
                         .
@@ -1332,6 +1362,7 @@ export function BatakMapExplorer({
                     return null;
                 }
               })()}
+              </div>
             </div>
           </aside>
         )}

@@ -1,12 +1,24 @@
 import type { Metadata } from 'next';
 import { getServerSeedBundle } from '@/lib/data';
+import { resolveLocale } from '@/lib/locale';
 import { SiteHeader } from '@/components/SiteHeader';
 import { GlossaryClient } from '@/components/GlossaryClient';
 
-export const metadata: Metadata = {
-  title: 'Glosarium Istilah Adat Batak',
-  description: 'Daftar istilah adat dan kekerabatan lintas puak Toba, Karo, Simalungun, Pakpak, Angkola, dan Mandailing.',
-};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ lang?: string }>;
+}): Promise<Metadata> {
+  const sp = await searchParams;
+  const lang = resolveLocale(sp.lang);
+  return {
+    title: lang === 'en' ? 'Batak Cultural & Kinship Glossary · Tanah Batak' : 'Glosarium Istilah Adat Batak · Tanah Batak',
+    description:
+      lang === 'en'
+        ? 'Cross-regional Batak glossary covering kinship, ceremonial textiles, architecture, and musical traditions across six groups.'
+        : 'Daftar istilah adat dan kekerabatan lintas puak Toba, Karo, Simalungun, Pakpak, Angkola, dan Mandailing.',
+  };
+}
 
 export default async function GlossaryPage({
   searchParams,
@@ -14,7 +26,7 @@ export default async function GlossaryPage({
   searchParams: Promise<{ lang?: string }>;
 }) {
   const sp = await searchParams;
-  const lang = sp.lang === 'en' ? 'en' : 'id';
+  const lang = resolveLocale(sp.lang);
   const bundle = getServerSeedBundle(lang);
 
   return (

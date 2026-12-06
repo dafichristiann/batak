@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { GlossaryTermDTO, PuakDTO } from '@/lib/data';
+import { withLang } from '@/lib/locale';
 
 export function GlossaryClient({
   terms,
@@ -70,11 +71,13 @@ export function GlossaryClient({
         </select>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '16px' }}>
         {filtered.map((item) => (
-          <article id={item.slug} key={item.slug} className="card-surface" style={{ padding: '20px' }}>
+          <article id={item.slug} key={item.slug} className="card-surface" style={{ padding: '20px', minWidth: 0 }}>
             <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-accent-secondary)' }}>
-              <Link href={`/puak/${item.puakSlug}`}>Puak {item.puakSlug}</Link>
+              <Link href={withLang(`/puak/${item.puakSlug}`, lang)}>
+                {puakList.find((p) => p.slug === item.puakSlug)?.name ?? `Puak ${item.puakSlug}`}
+              </Link>
               {item.phonetic ? ` · /${item.phonetic}/` : ''}
             </div>
             <h2 style={{ margin: '6px 0 8px', fontSize: '1.15rem' }}>{item.term}</h2>

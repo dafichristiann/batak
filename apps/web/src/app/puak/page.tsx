@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { getServerSeedBundle } from '@/lib/data';
+import { resolveLocale, withLang } from '@/lib/locale';
 import { SiteHeader } from '@/components/SiteHeader';
 import { CulturalImage } from '@/components/CulturalImage';
 
@@ -9,19 +10,29 @@ export const metadata: Metadata = {
   description: 'Mengenal enam puak Batak (Toba, Karo, Simalungun, Pakpak, Angkola, Mandailing) beserta sistem kekerabatan dan aksara masing-masing.',
 };
 
-export default function PuakIndexPage() {
-  const bundle = getServerSeedBundle();
+export default async function PuakIndexPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ lang?: string }>;
+}) {
+  const sp = await searchParams;
+  const lang = resolveLocale(sp.lang);
+  const bundle = getServerSeedBundle(lang);
 
   return (
     <>
-      <SiteHeader active="puak" />
+      <SiteHeader active="puak" lang={lang} />
       <main id="main-content" style={{ maxWidth: '1120px', margin: '0 auto', padding: '32px 16px 64px' }}>
-        <h1 style={{ margin: '0 0 8px' }}>Enam Puak Tanah Batak</h1>
+        <h1 style={{ margin: '0 0 8px' }}>
+          {lang === 'en' ? 'Six Regions (Puak) of Tanah Batak' : 'Enam Puak Tanah Batak'}
+        </h1>
         <p style={{ margin: '0 0 24px', color: 'var(--color-text-secondary)', maxWidth: '65ch' }}>
-          Setiap puak memiliki sistem kekerabatan, istilah marga/merga, rumah adat, dan varian Surat Batak masing-masing.
+          {lang === 'en'
+            ? 'Each Batak region carries its own kinship terminology, clan lineage order, traditional house architecture, and Surat Batak script variant.'
+            : 'Setiap puak memiliki sistem kekerabatan, istilah marga/merga, rumah adat, dan varian Surat Batak masing-masing.'}
         </p>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '16px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '16px' }}>
           {bundle.puak.map((p) => (
             <article
               key={p.slug}
@@ -42,16 +53,16 @@ export default function PuakIndexPage() {
                   {p.kinshipSystem} · {p.scriptLabel}
                 </div>
                 <h2 style={{ margin: '6px 0 8px' }}>
-                  <Link href={`/puak/${p.slug}`} style={{ color: 'var(--color-text-primary)' }}>
+                  <Link href={withLang(`/puak/${p.slug}`, lang)} style={{ color: 'var(--color-text-primary)' }}>
                     Puak {p.name}
                   </Link>
                 </h2>
                 <p style={{ margin: '0 0 12px', fontSize: '0.9375rem' }}>{p.summary}</p>
                 <div style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)', marginBottom: '14px' }}>
-                  Istilah klen: <strong>{p.clanTerm}</strong>
+                  {lang === 'en' ? 'Clan term:' : 'Istilah klen:'} <strong>{p.clanTerm}</strong>
                 </div>
-                <Link href={`/puak/${p.slug}`} className="btn-secondary" style={{ marginTop: 'auto', alignSelf: 'flex-start' }}>
-                  Baca Profil Puak →
+                <Link href={withLang(`/puak/${p.slug}`, lang)} className="btn-secondary" style={{ marginTop: 'auto', alignSelf: 'flex-start' }}>
+                  {lang === 'en' ? 'Read Region Profile →' : 'Baca Profil Puak →'}
                 </Link>
               </div>
             </article>

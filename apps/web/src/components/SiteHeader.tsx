@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronDown, Menu, X } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { ChevronDown, Globe, Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { type AppLocale, withLang } from '@/lib/locale';
 
 interface NavLinkItem {
   href: string;
@@ -10,10 +12,22 @@ interface NavLinkItem {
   key: string;
 }
 
-export function SiteHeader({ active, lang = 'id' }: { active?: string; lang?: 'id' | 'en' }) {
-  const qs = lang === 'en' ? '?lang=en' : '';
+export function SiteHeader({ active, lang = 'id' }: { active?: string; lang?: AppLocale }) {
+  const router = useRouter();
+  const pathname = usePathname();
   const [openMenu, setOpenMenu] = useState<'none' | 'archive' | 'tools' | 'mobile'>('none');
+  const [darkMode, setDarkMode] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    try {
+      const savedTheme = window.localStorage.getItem('tanah_batak_theme');
+      const currentAttr = document.documentElement.getAttribute('data-theme');
+      setDarkMode(savedTheme === 'dark' || currentAttr === 'dark');
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -32,29 +46,60 @@ export function SiteHeader({ active, lang = 'id' }: { active?: string; lang?: 'i
     };
   }, []);
 
+  const toggleTheme = () => {
+    setDarkMode((prev) => {
+      const next = !prev;
+      const val = next ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', val);
+      try {
+        window.localStorage.setItem('tanah_batak_theme', val);
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const toggleLanguage = () => {
+    const nextLang: AppLocale = lang === 'en' ? 'id' : 'en';
+    try {
+      window.localStorage.setItem('tanah_batak_lang', nextLang);
+    } catch {
+      // ignore storage errors
+    }
+    const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
+    if (nextLang === 'en') params.set('lang', 'en');
+    else params.delete('lang');
+    const q = params.toString();
+    router.push(q ? `${pathname}?${q}` : pathname || '/');
+  };
+
+  const link = (href: string) => withLang(href, lang);
+
   const primaryLinks: NavLinkItem[] = [
-    { href: `/${qs}`, label: lang === 'en' ? 'Home' : 'Beranda', key: 'home' },
-    { href: `/peta${qs}`, label: lang === 'en' ? '3D Map' : 'Peta 3D', key: 'map' },
-    { href: `/puak${qs}`, label: lang === 'en' ? '6 Regions' : '6 Puak', key: 'puak' },
+    { href: link('/'), label: lang === 'en' ? 'Home' : 'Beranda', key: 'home' },
+    { href: link('/peta'), label: lang === 'en' ? '3D Map' : 'Peta 3D', key: 'map' },
+    { href: link('/puak'), label: lang === 'en' ? '6 Regions' : '6 Puak', key: 'puak' },
+    { href: link('/arsip'), label: lang === 'en' ? 'Directory' : 'Arsip', key: 'arsip' },
   ];
 
   const archiveLinks: NavLinkItem[] = [
-    { href: `/clans${qs}`, label: lang === 'en' ? 'Clans (Marga)' : 'Marga', key: 'clans' },
-    { href: `/customs${qs}`, label: lang === 'en' ? 'Customs' : 'Adat', key: 'customs' },
-    { href: `/houses${qs}`, label: lang === 'en' ? 'Houses' : 'Rumah Adat', key: 'houses' },
-    { href: `/ulos${qs}`, label: 'Ulos & Tenun', key: 'ulos' },
-    { href: `/dishes${qs}`, label: lang === 'en' ? 'Cuisine' : 'Kuliner', key: 'dishes' },
-    { href: `/songs${qs}`, label: lang === 'en' ? 'Songs' : 'Lagu', key: 'songs' },
-    { href: `/history${qs}`, label: lang === 'en' ? 'History' : 'Sejarah', key: 'history' },
-    { href: `/figures${qs}`, label: lang === 'en' ? 'Figures' : 'Tokoh', key: 'figures' },
-    { href: `/tourism${qs}`, label: lang === 'en' ? 'Tourism' : 'Wisata', key: 'tourism' },
-    { href: `/glossary${qs}`, label: lang === 'en' ? 'Glossary' : 'Glosarium', key: 'glossary' },
+    { href: link('/clans'), label: lang === 'en' ? 'Clans (Marga)' : 'Marga', key: 'clans' },
+    { href: link('/customs'), label: lang === 'en' ? 'Customs' : 'Adat', key: 'customs' },
+    { href: link('/houses'), label: lang === 'en' ? 'Houses' : 'Rumah Adat', key: 'houses' },
+    { href: link('/ulos'), label: lang === 'en' ? 'Ulos Textiles' : 'Ulos & Tenun', key: 'ulos' },
+    { href: link('/dishes'), label: lang === 'en' ? 'Cuisine' : 'Kuliner', key: 'dishes' },
+    { href: link('/songs'), label: lang === 'en' ? 'Songs' : 'Lagu', key: 'songs' },
+    { href: link('/history'), label: lang === 'en' ? 'History' : 'Sejarah', key: 'history' },
+    { href: link('/figures'), label: lang === 'en' ? 'Figures' : 'Tokoh', key: 'figures' },
+    { href: link('/tourism'), label: lang === 'en' ? 'Tourism' : 'Wisata', key: 'tourism' },
+    { href: link('/glossary'), label: lang === 'en' ? 'Glossary' : 'Glosarium', key: 'glossary' },
   ];
 
   const toolLinks: NavLinkItem[] = [
-    { href: `/script${qs}`, label: 'Surat Batak', key: 'script' },
-    { href: `/kinship${qs}`, label: lang === 'en' ? 'Kinship' : 'Kekerabatan', key: 'kinship' },
-    { href: `/quiz${qs}`, label: lang === 'en' ? 'Quiz' : 'Kuis', key: 'quiz' },
+    { href: link('/script'), label: 'Surat Batak', key: 'script' },
+    { href: link('/kinship'), label: lang === 'en' ? 'Kinship' : 'Kekerabatan', key: 'kinship' },
+    { href: link('/quiz'), label: lang === 'en' ? 'Quiz' : 'Kuis', key: 'quiz' },
   ];
 
   const activeArchive = archiveLinks.find((l) => l.key === active);
@@ -63,11 +108,11 @@ export function SiteHeader({ active, lang = 'id' }: { active?: string; lang?: 'i
   return (
     <header ref={headerRef} className="site-header">
       <div className="site-header-inner">
-        <Link href={`/${qs}`} className="site-header-brand">
+        <Link href={link('/')} className="site-header-brand">
           Tanah Batak
         </Link>
 
-        <nav aria-label="Navigasi Utama" className="site-nav site-nav--desktop">
+        <nav aria-label={lang === 'en' ? 'Main Navigation' : 'Navigasi Utama'} className="site-nav site-nav--desktop">
           {primaryLinks.map((l) => {
             const isActive = active === l.key;
             return (
@@ -94,8 +139,8 @@ export function SiteHeader({ active, lang = 'id' }: { active?: string; lang?: 'i
                 {activeArchive
                   ? activeArchive.label
                   : lang === 'en'
-                    ? 'Archive'
-                    : 'Arsip Budaya'}
+                    ? 'Catalogs'
+                    : 'Katalog'}
               </span>
               <ChevronDown size={13} aria-hidden="true" />
             </button>
@@ -161,7 +206,7 @@ export function SiteHeader({ active, lang = 'id' }: { active?: string; lang?: 'i
           </div>
 
           <Link
-            href={`/gallery${qs}`}
+            href={link('/gallery')}
             aria-current={active === 'gallery' ? 'page' : undefined}
             className={`site-nav-link ${active === 'gallery' ? 'site-nav-link--active' : ''}`}
           >
@@ -169,24 +214,88 @@ export function SiteHeader({ active, lang = 'id' }: { active?: string; lang?: 'i
           </Link>
 
           <Link
-            href="/admin"
-            aria-current={active === 'admin' ? 'page' : undefined}
-            className={`site-nav-link site-nav-link--cms ${active === 'admin' ? 'site-nav-link--active' : ''}`}
+            href={link('/profil')}
+            aria-current={active === 'profil' ? 'page' : undefined}
+            className={`site-nav-link ${active === 'profil' ? 'site-nav-link--active' : ''}`}
           >
-            CMS
+            {lang === 'en' ? 'Profile' : 'Profil'}
           </Link>
+
+          <span className="site-nav-sep" aria-hidden="true" />
+
+          <Link
+            href={link('/arsip#cari-arsip')}
+            className="site-nav-link site-nav-icon-btn"
+            aria-label={lang === 'en' ? 'Search archive directory' : 'Cari di daftar isi arsip'}
+            title={lang === 'en' ? 'Search archive' : 'Cari arsip'}
+          >
+            <Search size={14} aria-hidden="true" />
+          </Link>
+
+          <button
+            type="button"
+            onClick={toggleLanguage}
+            className="site-nav-link"
+            aria-label={lang === 'en' ? 'Switch to Indonesian' : 'Ganti ke Bahasa Inggris'}
+          >
+            <Globe size={14} aria-hidden="true" />
+            <span>{lang.toUpperCase()}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="site-nav-link site-nav-icon-btn"
+            aria-label={
+              darkMode
+                ? lang === 'en'
+                  ? 'Switch to Light Mode'
+                  : 'Ganti ke Mode Terang'
+                : lang === 'en'
+                  ? 'Switch to Dark Mode'
+                  : 'Ganti ke Mode Gelap'
+            }
+          >
+            {darkMode ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+          </button>
         </nav>
 
-        <button
-          type="button"
-          aria-label={openMenu === 'mobile' ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
-          aria-expanded={openMenu === 'mobile'}
-          onClick={() => setOpenMenu((cur) => (cur === 'mobile' ? 'none' : 'mobile'))}
-          className="site-nav-mobile-btn"
-        >
-          {openMenu === 'mobile' ? <X size={16} aria-hidden="true" /> : <Menu size={16} aria-hidden="true" />}
-          <span>Menu</span>
-        </button>
+        <div className="site-nav-mobile-actions">
+          <button
+            type="button"
+            onClick={toggleLanguage}
+            className="site-nav-mobile-btn"
+            aria-label={lang === 'en' ? 'Switch to Indonesian' : 'Ganti ke Bahasa Inggris'}
+          >
+            <span>{lang.toUpperCase()}</span>
+          </button>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="site-nav-mobile-btn"
+            aria-label={
+              darkMode
+                ? lang === 'en'
+                  ? 'Switch to Light Mode'
+                  : 'Ganti ke Mode Terang'
+                : lang === 'en'
+                  ? 'Switch to Dark Mode'
+                  : 'Ganti ke Mode Gelap'
+            }
+          >
+            {darkMode ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+          </button>
+          <button
+            type="button"
+            aria-label={openMenu === 'mobile' ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+            aria-expanded={openMenu === 'mobile'}
+            onClick={() => setOpenMenu((cur) => (cur === 'mobile' ? 'none' : 'mobile'))}
+            className="site-nav-mobile-btn"
+          >
+            {openMenu === 'mobile' ? <X size={16} aria-hidden="true" /> : <Menu size={16} aria-hidden="true" />}
+            <span>Menu</span>
+          </button>
+        </div>
       </div>
 
       {openMenu === 'mobile' && (
@@ -194,7 +303,7 @@ export function SiteHeader({ active, lang = 'id' }: { active?: string; lang?: 'i
           <div className="site-nav-mobile-group">
             <span className="site-nav-mobile-heading">{lang === 'en' ? 'Main' : 'Utama'}</span>
             <div className="site-nav-mobile-links">
-              {[...primaryLinks, { href: `/gallery${qs}`, label: lang === 'en' ? 'Gallery' : 'Galeri', key: 'gallery' }, { href: '/admin', label: 'CMS', key: 'admin' }].map((l) => (
+              {[...primaryLinks, { href: link('/gallery'), label: lang === 'en' ? 'Gallery' : 'Galeri', key: 'gallery' }, { href: link('/profil'), label: lang === 'en' ? 'Profile' : 'Profil', key: 'profil' }].map((l) => (
                 <Link
                   key={l.key}
                   href={l.href}

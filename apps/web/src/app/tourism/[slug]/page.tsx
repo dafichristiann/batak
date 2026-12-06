@@ -2,19 +2,23 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getServerSeedBundle } from '@/lib/data';
+import { resolveLocale, withLang } from '@/lib/locale';
 import { SiteHeader } from '@/components/SiteHeader';
 import { CulturalImage } from '@/components/CulturalImage';
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ lang?: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
-  const bundle = getServerSeedBundle();
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
+  const lang = resolveLocale(sp.lang);
+  const bundle = getServerSeedBundle(lang);
   const item = bundle.tourismRoutes.find((t) => t.slug === slug);
-  if (!item) return { title: 'Rute Wisata Tidak Ditemukan' };
-  return { title: item.title, description: item.body };
+  if (!item) return { title: lang === 'en' ? 'Route Not Found' : 'Rute Wisata Tidak Ditemukan' };
+  return { title: `${item.title} · Tanah Batak`, description: item.body };
 }
 
 export default async function TourismDetailPage({
@@ -25,21 +29,22 @@ export default async function TourismDetailPage({
   searchParams: Promise<{ lang?: string }>;
 }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
-  const lang = sp.lang === 'en' ? 'en' : 'id';
+  const lang = resolveLocale(sp.lang);
   const bundle = getServerSeedBundle(lang);
   const item = bundle.tourismRoutes.find((t) => t.slug === slug);
   if (!item) notFound();
+  const puakName = bundle.puak.find((p) => p.slug === item.puakSlug)?.name ?? item.puakSlug;
 
   return (
     <>
       <SiteHeader active="tourism" lang={lang} />
       <main id="main-content" style={{ maxWidth: '860px', margin: '0 auto', padding: '32px 16px 64px' }}>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
-          <Link href="/tourism" className="btn-secondary">
+          <Link href={withLang('/tourism', lang)} className="btn-secondary">
             ← {lang === 'en' ? 'All Routes' : 'Daftar Rute Wisata'}
           </Link>
           {item.placeSlugs[0] && (
-            <Link href={`/peta?place=${item.placeSlugs[0]}&tab=tourism`} className="btn-primary">
+            <Link href={withLang(`/peta?place=${item.placeSlugs[0]}&tab=tourism`, lang)} className="btn-primary">
               {lang === 'en' ? 'Open on 3D Map' : 'Lihat di Peta 3D'}
             </Link>
           )}
@@ -55,10 +60,11 @@ export default async function TourismDetailPage({
               objectPosition={item.imageObjectPosition}
               objectFit={item.imageObjectFit}
               variant="hero"
+              priority
             />
           )}
           <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-accent-secondary)' }}>
-            Puak {item.puakSlug} · {item.durationLabel}
+            {puakName} · {item.durationLabel}
             {item.bestSeason ? ` · ${item.bestSeason}` : ''}
           </div>
           <h1 style={{ margin: '6px 0 12px' }}>{item.title}</h1>
@@ -75,7 +81,7 @@ export default async function TourismDetailPage({
               <ol style={{ margin: '8px 0 0', paddingLeft: '20px' }}>
                 {item.stops.map((st) => (
                   <li key={st} style={{ marginBottom: '4px' }}>
-                    <Link href={`/places/${st}`}>{st}</Link>
+                    <Link href={withLang(`/places/${st}`, lang)}>{bundle.places.find((p) => p.slug === st)?.name ?? st}</Link>
                   </li>
                 ))}
               </ol>

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AlertCircle } from 'lucide-react';
 import type { ClanDTO } from '@/lib/data';
+import { withLang } from '@/lib/locale';
 
 interface KinshipResult {
   fromSlug: string;
@@ -151,9 +152,9 @@ export function KinshipCheckerClient({
 
   return (
     <div style={{ display: 'grid', gap: '20px' }}>
-      <div className="card-surface" style={{ padding: '24px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
-          <div>
+      <div className="card-surface" style={{ padding: '24px', minWidth: 0 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '16px' }}>
+          <div style={{ minWidth: 0 }}>
             <label htmlFor="kin-from" style={{ display: 'block', fontWeight: 700, marginBottom: '6px' }}>
               {lang === 'en' ? 'First Clan / Merga:' : 'Marga / Merga Pertama:'}
             </label>
@@ -163,6 +164,8 @@ export function KinshipCheckerClient({
               onChange={(e) => setFromSlug(e.target.value)}
               style={{
                 width: '100%',
+                maxWidth: '100%',
+                minWidth: 0,
                 minHeight: '42px',
                 padding: '8px 12px',
                 borderRadius: '10px',
@@ -178,7 +181,7 @@ export function KinshipCheckerClient({
               ))}
             </select>
           </div>
-          <div>
+          <div style={{ minWidth: 0 }}>
             <label htmlFor="kin-to" style={{ display: 'block', fontWeight: 700, marginBottom: '6px' }}>
               {lang === 'en' ? 'Second Clan / Merga:' : 'Marga / Merga Kedua:'}
             </label>
@@ -188,6 +191,8 @@ export function KinshipCheckerClient({
               onChange={(e) => setToSlug(e.target.value)}
               style={{
                 width: '100%',
+                maxWidth: '100%',
+                minWidth: 0,
                 minHeight: '42px',
                 padding: '8px 12px',
                 borderRadius: '10px',
@@ -208,8 +213,16 @@ export function KinshipCheckerClient({
         {result && (
           <div style={{ marginTop: '20px', padding: '18px', borderRadius: '12px', background: 'var(--color-surface-subtle)' }}>
             <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--color-accent-secondary)' }}>
-              {result.connected ? `Terhubung (${result.distance} langkah)` : 'Garis Induk Terpisah'}
-              {result.sharedPuak.length > 0 ? ` · Puak bersama: ${result.sharedPuak.join(', ')}` : ''}
+              {result.connected
+                ? lang === 'en'
+                  ? `Connected (${result.distance} steps)`
+                  : `Terhubung (${result.distance} langkah)`
+                : lang === 'en'
+                  ? 'Separate Ancestral Lines'
+                  : 'Garis Induk Terpisah'}
+              {result.sharedPuak.length > 0
+                ? ` · ${lang === 'en' ? 'Shared regions:' : 'Puak bersama:'} ${result.sharedPuak.join(', ')}`
+                : ''}
             </div>
             <h2 style={{ margin: '6px 0 10px', fontSize: '1.2rem' }}>{result.summary}</h2>
             {result.path.length > 0 && (
@@ -239,11 +252,11 @@ export function KinshipCheckerClient({
               <span>{result.advisory}</span>
             </div>
             <div style={{ marginTop: '12px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              <Link href={`/clans/${result.fromSlug}`} className="btn-secondary" style={{ minHeight: '36px', fontSize: '0.82rem' }}>
-                Pohon Marga {result.fromName}
+              <Link href={withLang(`/clans/${result.fromSlug}`, lang)} className="btn-secondary" style={{ minHeight: '36px', fontSize: '0.82rem' }}>
+                {lang === 'en' ? `${result.fromName} Clan Tree` : `Pohon Marga ${result.fromName}`}
               </Link>
-              <Link href={`/clans/${result.toSlug}`} className="btn-secondary" style={{ minHeight: '36px', fontSize: '0.82rem' }}>
-                Pohon Marga {result.toName}
+              <Link href={withLang(`/clans/${result.toSlug}`, lang)} className="btn-secondary" style={{ minHeight: '36px', fontSize: '0.82rem' }}>
+                {lang === 'en' ? `${result.toName} Clan Tree` : `Pohon Marga ${result.toName}`}
               </Link>
             </div>
           </div>

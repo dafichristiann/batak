@@ -22,7 +22,7 @@ export default async function KinshipPage({
       <SiteHeader active="kinship" lang={lang} />
       <main id="main-content" style={{ maxWidth: '960px', margin: '0 auto', padding: '32px 16px 64px' }}>
         <h1 style={{ margin: '0 0 8px' }}>
-          {lang === 'en' ? 'Clan Kinship Relationship Checker (F-23)' : 'Cek Hubungan Kekerabatan Antar Marga (F-23)'}
+          {lang === 'en' ? 'Clan Kinship Relationship Checker' : 'Cek Hubungan Kekerabatan Antar Marga'}
         </h1>
         <p style={{ margin: '0 0 24px', color: 'var(--color-text-secondary)', maxWidth: '68ch' }}>
           {lang === 'en'

@@ -2,19 +2,23 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getServerSeedBundle } from '@/lib/data';
+import { resolveLocale, withLang } from '@/lib/locale';
 import { SiteHeader } from '@/components/SiteHeader';
 import { CulturalImage } from '@/components/CulturalImage';
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ lang?: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
-  const bundle = getServerSeedBundle();
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
+  const lang = resolveLocale(sp.lang);
+  const bundle = getServerSeedBundle(lang);
   const item = bundle.dishes.find((d) => d.slug === slug);
-  if (!item) return { title: 'Kuliner Tidak Ditemukan' };
-  return { title: item.title, description: item.body };
+  if (!item) return { title: lang === 'en' ? 'Dish Not Found' : 'Kuliner Tidak Ditemukan' };
+  return { title: `${item.title} · Tanah Batak`, description: item.body };
 }
 
 export default async function DishDetailPage({
@@ -25,21 +29,22 @@ export default async function DishDetailPage({
   searchParams: Promise<{ lang?: string }>;
 }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
-  const lang = sp.lang === 'en' ? 'en' : 'id';
+  const lang = resolveLocale(sp.lang);
   const bundle = getServerSeedBundle(lang);
   const item = bundle.dishes.find((d) => d.slug === slug);
   if (!item) notFound();
+  const puakName = bundle.puak.find((p) => p.slug === item.puakSlug)?.name ?? item.puakSlug;
 
   return (
     <>
       <SiteHeader active="dishes" lang={lang} />
       <main id="main-content" style={{ maxWidth: '860px', margin: '0 auto', padding: '32px 16px 64px' }}>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
-          <Link href="/dishes" className="btn-secondary">
+          <Link href={withLang('/dishes', lang)} className="btn-secondary">
             ← {lang === 'en' ? 'All Cuisine' : 'Daftar Kuliner'}
           </Link>
           {item.placeSlugs[0] && (
-            <Link href={`/peta?place=${item.placeSlugs[0]}&tab=dish`} className="btn-primary">
+            <Link href={withLang(`/peta?place=${item.placeSlugs[0]}&tab=dish`, lang)} className="btn-primary">
               {lang === 'en' ? 'Open on 3D Map' : 'Lihat di Peta 3D'}
             </Link>
           )}
@@ -55,10 +60,11 @@ export default async function DishDetailPage({
               objectPosition={item.imageObjectPosition}
               objectFit={item.imageObjectFit}
               variant="hero"
+              priority
             />
           )}
           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', fontSize: '0.85rem', fontWeight: 700 }}>
-            <span style={{ color: 'var(--color-accent-secondary)' }}>Puak {item.puakSlug}</span>
+            <span style={{ color: 'var(--color-accent-secondary)' }}>{puakName}</span>
             <span style={{ color: item.dietaryStatus === 'non_halal' ? 'var(--color-status-warning)' : 'var(--color-status-success)' }}>
               {item.dietaryStatus === 'non_halal' ? 'Non-Halal' : 'Halal'}
             </span>
@@ -74,7 +80,7 @@ export default async function DishDetailPage({
             {item.placeSlugs.map((ps, i) => (
               <span key={ps}>
                 {i > 0 ? ', ' : ''}
-                <Link href={`/places/${ps}`}>{ps}</Link>
+                <Link href={withLang(`/places/${ps}`, lang)}>{bundle.places.find((p) => p.slug === ps)?.name ?? ps}</Link>
               </span>
             ))}
           </footer>

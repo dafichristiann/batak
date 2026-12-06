@@ -1037,16 +1037,31 @@
         "id": "Ruma Bolon (Jabu Parsantian)",
         "en": "Ruma Bolon (Jabu Parsantian)"
       },
-      "architectureStyle": "Toba Panggung Tanpa Paku + Gorga Tri-Warna",
+      "architectureStyle": {
+        "id": "Toba Panggung Tanpa Paku + Gorga Tri-Warna",
+        "en": "Nail-Free Toba Stilt Timber + Tri-Color Gorga"
+      },
       "description": {
         "id": "Rumah panggung kayu berkonstruksi pasak tanpa paku dengan atap melengkung menyerupai pelana kerbau, terbagi secara simbolis atas Banua Ginjang (atap), Banua Tonga (ruang tinggal), dan Banua Toru (kolong).",
         "en": "Peg-joined timber stilt house with sweeping saddleback roof symbolizing the three cosmic realms: upper (roof), middle (living space), and lower (underfloor)."
       },
       "parts": [
-        "Sopo (lumbung seberang)",
-        "Gorga Ipon-ipon & Singa",
-        "Jabu Bona & Jabu Soding",
-        "Tangga batu/kayu menghadap tengah"
+        {
+          "id": "Sopo (lumbung seberang)",
+          "en": "Sopo (facing rice granary pavilion)"
+        },
+        {
+          "id": "Gorga Ipon-ipon & Singa",
+          "en": "Gorga Ipon-ipon & carved Singa"
+        },
+        {
+          "id": "Jabu Bona & Jabu Soding",
+          "en": "Jabu Bona & Jabu Soding interior bays"
+        },
+        {
+          "id": "Tangga batu/kayu menghadap tengah",
+          "en": "Carved stone/timber stairs facing central courtyard"
+        }
       ],
       "image": {
         "url": "/images/toba/ruma-bolon-toba.jpg",
@@ -1070,16 +1085,31 @@
         "id": "Siwaluh Jabu (Karo)",
         "en": "Siwaluh Jabu Communal House (Karo)"
       },
-      "architectureStyle": "Karo Komunal 8 Keluarga + Tanduk Tandok",
+      "architectureStyle": {
+        "id": "Karo Komunal 8 Keluarga + Tanduk Tandok",
+        "en": "Communal 8-Family Karo Hall + Crossed Gable Horns"
+      },
       "description": {
         "id": "Rumah adat komunal Karo tanpa sekat permanen yang dihuni delapan keluarga dengan empat tungku bersama, dihiasi anyaman bambu ret-ret (tokoh cicak pelindung) dan anjung-anjung atap bertanduk.",
         "en": "Partition-free Karo communal house shared by eight families around four hearths, crowned with tiered horned gables and ret-ret woven motifs."
       },
       "parts": [
-        "Jabu Bena Kayu (keluarga inti/bangsawan)",
-        "Jabu Ujung Kayu",
-        "Ture (serambi bambu)",
-        "Lambe-lambe & Tanduk kerbau"
+        {
+          "id": "Jabu Bena Kayu (keluarga inti/bangsawan)",
+          "en": "Jabu Bena Kayu (founding royal/core hearth)"
+        },
+        {
+          "id": "Jabu Ujung Kayu",
+          "en": "Jabu Ujung Kayu"
+        },
+        {
+          "id": "Ture (serambi bambu)",
+          "en": "Ture (elevated bamboo veranda)"
+        },
+        {
+          "id": "Lambe-lambe & Tanduk kerbau",
+          "en": "Lambe-lambe gables & buffalo horn crests"
+        }
       ],
       "image": {
         "url": "/images/regions/siwaluh-jabu.jpg",
@@ -1102,16 +1132,31 @@
         "id": "Rumah Bolon Pematang Purba",
         "en": "Pematang Purba Royal House (Simalungun)"
       },
-      "architectureStyle": "Simalungun Bertiang 20 + Ornamen Pinar",
+      "architectureStyle": {
+        "id": "Simalungun Bertiang 20 + Ornamen Pinar",
+        "en": "20-Pillar Simalungun Hall + Pinar Wood Carvings"
+      },
       "description": {
         "id": "Rumah Bolon raja Simalungun di Pematang Purba yang ditopang 20 tiang kayu kokoh, memiliki pintu masuk rendah agar tamu menunduk hormat, serta anjungan samping berukir motif pinar.",
         "en": "Royal Simalungun palace built on twenty timber pillars with a purposely low threshold demanding a bow of respect and pinar carvings."
       },
       "parts": [
-        "Anjungan Lopou (balai tamu)",
-        "20 Tiang penyangga kayu hutan",
-        "Dinding miring berukir Pinar Appul-appul",
-        "Pattangan Raja"
+        {
+          "id": "Anjungan Lopou (balai tamu)",
+          "en": "Anjungan Lopou (guest audience gallery)"
+        },
+        {
+          "id": "20 Tiang penyangga kayu hutan",
+          "en": "20 hardwood forest support pillars"
+        },
+        {
+          "id": "Dinding miring berukir Pinar Appul-appul",
+          "en": "Slanted walls carved with Pinar Appul-appul"
+        },
+        {
+          "id": "Pattangan Raja",
+          "en": "Pattangan Raja (royal veranda)"
+        }
       ],
       "image": {
         "url": "/images/regions/rumah-bolon-purba.jpg",
@@ -1134,16 +1179,31 @@
         "id": "Sapo Jojong (Pakpak)",
         "en": "Sapo Jojong Ceremonial Hall (Pakpak)"
       },
-      "architectureStyle": "Pakpak Atap Melengkung Bersudut Tajam",
+      "architectureStyle": {
+        "id": "Pakpak Atap Melengkung Bersudut Tajam",
+        "en": "Sharp-Eaved Curved Roof Architecture (Pakpak)"
+      },
       "description": {
         "id": "Rumah adat Pakpak berbentuk panggung panjang bermakna kepemimpinan dan musyawarah Sulang Silima; ujung atapnya melengkung runcing ke atas sebagai penanda keterbukaan kepada Sang Pencipta dan tamu.",
         "en": "Elevated Pakpak ceremonial hall symbolizing Sulang Silima governance, distinguished by steep upward-sweeping gable tips."
       },
       "parts": [
-        "Ruma Sindang (balai musyawarah)",
-        "Bunga Melur & Ukiran Njuah-njuah",
-        "Tangga kayu berukir ganjil",
-        "Ruang Sulang Silima"
+        {
+          "id": "Ruma Sindang (balai musyawarah)",
+          "en": "Ruma Sindang (customary council hall)"
+        },
+        {
+          "id": "Bunga Melur & Ukiran Njuah-njuah",
+          "en": "Bunga Melur & Njuah-njuah gable carvings"
+        },
+        {
+          "id": "Tangga kayu berukir ganjil",
+          "en": "Odd-numbered carved timber stair steps"
+        },
+        {
+          "id": "Ruang Sulang Silima",
+          "en": "Sulang Silima ceremonial chamber"
+        }
       ],
       "image": {
         "url": "/images/regions/sapo-jojong.jpg",
@@ -1167,16 +1227,31 @@
         "id": "Bagas Godang & Sopo Godang",
         "en": "Bagas Godang & Sopo Godang (Mandailing–Angkola)"
       },
-      "architectureStyle": "Mandailing–Angkola Atap Tarup Silengkung Dolok",
+      "architectureStyle": {
+        "id": "Mandailing–Angkola Atap Tarup Silengkung Dolok",
+        "en": "Mandailing–Angkola Tarup Silengkung Dolok Roof"
+      },
       "description": {
         "id": "Kompleks kediaman raja adat (Bagas Godang) yang selalu berpasangan dengan balai sidang terbuka (Sopo Godang) beratap tarup silengkung dolok dan alaman bolak untuk pelaksanaan Horja dan Gordang Sambilan.",
         "en": "Chieftain residence (Bagas Godang) paired with an open assembly pavilion (Sopo Godang) facing a ceremonial courtyard (alaman bolak)."
       },
       "parts": [
-        "Tarup Silengkung Dolok (atap bertingkat)",
-        "Sopo Godang (balai musyawarah)",
-        "Alaman Bolak (halaman sidang)",
-        "Ornamen Bindu Matogu"
+        {
+          "id": "Tarup Silengkung Dolok (atap bertingkat)",
+          "en": "Tarup Silengkung Dolok (tiered ridge roof)"
+        },
+        {
+          "id": "Sopo Godang (balai musyawarah)",
+          "en": "Sopo Godang (customary assembly hall)"
+        },
+        {
+          "id": "Alaman Bolak (halaman sidang)",
+          "en": "Alaman Bolak (public council courtyard)"
+        },
+        {
+          "id": "Ornamen Bindu Matogu",
+          "en": "Bindu Matogu geometric reliefs"
+        }
       ],
       "image": {
         "url": "/images/regions/bagas-godang.jpg",

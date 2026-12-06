@@ -50,11 +50,11 @@ export interface TerrainCollider {
 }
 
 export const WATER_LEVEL_M = 905;
-const ELEV_SCALE = 0.0058;
+export const ELEV_SCALE = 0.0042;
 
 // Lokasi seluruh 23 landmark lintas 6 Puak agar hutan, batu alam, & satwa tidak menabrak bangunan
 export const LANDMARK_COORDS: ReadonlyArray<[number, number]> = [
-  [98.92, 2.545], // danau-toba
+  [98.98, 2.40], // danau-toba
   [98.79, 2.6074], // pulau-samosir
   [98.65, 2.6], // pusuk-buhit
   [98.6959, 2.6074], // pangururan
@@ -116,14 +116,21 @@ export function isCoastalOcean(lng: number, lat: number, rawDemMeters: number): 
 
 export function worldToHeightY(elevMeters: number): number {
   if (elevMeters >= 880) {
-    return (elevMeters - WATER_LEVEL_M) * ELEV_SCALE;
+    if (elevMeters <= 1240) {
+      return (elevMeters - WATER_LEVEL_M) * ELEV_SCALE;
+    }
+    // Lengkung halus di atas 1.240 mdpl agar gunung berapi padam Danau Toba tampak membulat alami sekaligus memberi ruang tinggi puncak Pusuk Buhit
+    const base = (1240 - WATER_LEVEL_M) * ELEV_SCALE;
+    const excess = elevMeters - 1240;
+    const smoothedExcess = (excess / (1 + excess / 2600)) * ELEV_SCALE * 0.92;
+    return base + smoothedExcess;
   }
   if (elevMeters <= 0) {
     return -1.56 + Math.max(-0.18, elevMeters * 0.01);
   }
-  // Transisi lembut lereng barat Barus (0..880 m) -> (-1.56..-0.145) agar pantai ~12m berada jelas di atas laut (-1.55)
+  // Transisi lembut lereng barat Barus (0..880 m) -> (-1.56..-0.105) agar pantai ~12m berada jelas di atas laut (-1.55)
   const frac = Math.pow(elevMeters / 880, 0.55);
-  return -1.56 + frac * 1.415;
+  return -1.56 + frac * 1.455;
 }
 
 export function sampleLakeSdfDeg(lng: number, lat: number): number {
@@ -174,6 +181,38 @@ function sampleDemMeters(lng: number, lat: number): number {
   return top * (1 - ty) + bot * ty;
 }
 
+/**
+ * Menghaluskan puncak & punggungan pegunungan SRTM dengan tapis Gaussian 9 titik
+ * agar bukit kaldera Danau Toba tampil membulat alami (gunung padam), bukan gerigi tajam.
+ */
+function sampleSmoothMountainDem(lng: number, lat: number): number {
+  const raw = sampleDemMeters(lng, lat);
+  if (raw < 120) return raw;
+  const r = 0.014;
+  let weighted = raw * 2.4;
+  let totalW = 2.4;
+  for (const [dx, dy, wt] of [
+    [-r, 0, 1.0],
+    [r, 0, 1.0],
+    [0, -r, 1.0],
+    [0, r, 1.0],
+    [-r * 0.85, -r * 0.85, 0.7],
+    [r * 0.85, -r * 0.85, 0.7],
+    [-r * 0.85, r * 0.85, 0.7],
+    [r * 0.85, r * 0.85, 0.7],
+  ] as const) {
+    const s = sampleDemMeters(lng + dx, lat + dy);
+    // Jaga agar puncak di dekat pesisir tidak tercampur nilai laut 0 m
+    if (s > 40) {
+      weighted += s * wt;
+      totalW += wt;
+    }
+  }
+  const smoothVal = weighted / totalW;
+  const blend = smoothstep(140, 820, raw);
+  return raw * (1 - blend) + smoothVal * blend;
+}
+
 function gaussian2D(
   lng: number,
   lat: number,
@@ -205,29 +244,29 @@ const LANDMARK_TERRACES: ReadonlyArray<{
   innerR: number;
   outerR: number;
 }> = [
-  { lng: 98.79, lat: 2.6074, targetElev: 1220, innerR: 0.007, outerR: 0.015 }, // pulau-samosir
-  { lng: 98.65, lat: 2.6, targetElev: 1945, innerR: 0.008, outerR: 0.018 }, // pusuk-buhit
-  { lng: 98.671, lat: 2.6074, targetElev: 978, innerR: 0.004, outerR: 0.009 }, // pangkal barat Jembatan Tano Ponggol
-  { lng: 98.725, lat: 2.6074, targetElev: 978, innerR: 0.005, outerR: 0.011 }, // tepian kota Pangururan (pangkal timur Samosir)
-  { lng: 98.862, lat: 2.62, targetElev: 945, innerR: 0.006, outerR: 0.012 }, // tomok
-  { lng: 98.831, lat: 2.6795, targetElev: 924, innerR: 0.004, outerR: 0.008 }, // ambarita
-  { lng: 98.8192, lat: 2.3211, targetElev: 930, innerR: 0.004, outerR: 0.009 }, // bakara
-  { lng: 99.0653, lat: 2.3356, targetElev: 922, innerR: 0.0035, outerR: 0.008 }, // balige
-  { lng: 99.1267, lat: 2.3543, targetElev: 938, innerR: 0.005, outerR: 0.011 }, // laguboti
-  { lng: 98.9239, lat: 2.3553, targetElev: 922, innerR: 0.0035, outerR: 0.008 }, // muara
-  { lng: 98.9688, lat: 2.0167, targetElev: 949, innerR: 0.008, outerR: 0.018 }, // tarutung
-  { lng: 98.3994, lat: 2.0124, targetElev: 18, innerR: 0.006, outerR: 0.014 }, // barus
-  { lng: 98.508, lat: 3.192, targetElev: 1397, innerR: 0.008, outerR: 0.018 }, // berastagi
-  { lng: 98.481, lat: 3.1536, targetElev: 1298, innerR: 0.007, outerR: 0.016 }, // desa-lingga
-  { lng: 98.532, lat: 2.968, targetElev: 1362, innerR: 0.008, outerR: 0.018 }, // desa-dokan
-  { lng: 98.685, lat: 2.905, targetElev: 1359, innerR: 0.008, outerR: 0.018 }, // pematang-purba
-  { lng: 98.85, lat: 2.9667, targetElev: 1003, innerR: 0.008, outerR: 0.018 }, // pematang-raya
-  { lng: 98.9167, lat: 2.8667, targetElev: 852, innerR: 0.008, outerR: 0.018 }, // sidamanik
-  { lng: 98.316, lat: 2.7495, targetElev: 1066, innerR: 0.008, outerR: 0.018 }, // sidikalang
-  { lng: 98.327, lat: 2.559, targetElev: 869, innerR: 0.008, outerR: 0.018 }, // salak-pakpak
-  { lng: 99.2725, lat: 1.3775, targetElev: 307, innerR: 0.014, outerR: 0.032 }, // padangsidimpuan
-  { lng: 99.558, lat: 0.855, targetElev: 216, innerR: 0.014, outerR: 0.032 }, // panyabungan
-  { lng: 99.648, lat: 0.654, targetElev: 719, innerR: 0.014, outerR: 0.032 }, // huta-godang
+  { lng: 98.79, lat: 2.6074, targetElev: 1220, innerR: 0.02, outerR: 0.036 }, // pulau-samosir
+  { lng: 98.65, lat: 2.6, targetElev: 2560, innerR: 0.015, outerR: 0.025 }, // pusuk-buhit (puncak menjulang)
+  { lng: 98.671, lat: 2.6074, targetElev: 1005, innerR: 0.004, outerR: 0.009 }, // pangkal barat Jembatan Tano Ponggol
+  { lng: 98.725, lat: 2.6074, targetElev: 1005, innerR: 0.009, outerR: 0.018 }, // tepian kota Pangururan (pangkal timur Samosir)
+  { lng: 98.862, lat: 2.62, targetElev: 945, innerR: 0.014, outerR: 0.026 }, // tomok
+  { lng: 98.831, lat: 2.6795, targetElev: 924, innerR: 0.014, outerR: 0.026 }, // ambarita
+  { lng: 98.8192, lat: 2.3211, targetElev: 930, innerR: 0.014, outerR: 0.026 }, // bakara
+  { lng: 99.0653, lat: 2.3356, targetElev: 922, innerR: 0.014, outerR: 0.026 }, // balige
+  { lng: 99.1267, lat: 2.3543, targetElev: 938, innerR: 0.019, outerR: 0.034 }, // laguboti
+  { lng: 98.9239, lat: 2.3553, targetElev: 922, innerR: 0.014, outerR: 0.026 }, // muara
+  { lng: 98.9688, lat: 2.0167, targetElev: 949, innerR: 0.02, outerR: 0.038 }, // tarutung
+  { lng: 98.3994, lat: 2.0124, targetElev: 18, innerR: 0.014, outerR: 0.026 }, // barus
+  { lng: 98.508, lat: 3.192, targetElev: 1397, innerR: 0.02, outerR: 0.038 }, // berastagi
+  { lng: 98.481, lat: 3.1536, targetElev: 1298, innerR: 0.019, outerR: 0.035 }, // desa-lingga
+  { lng: 98.532, lat: 2.968, targetElev: 1362, innerR: 0.02, outerR: 0.038 }, // desa-dokan
+  { lng: 98.685, lat: 2.905, targetElev: 1359, innerR: 0.02, outerR: 0.038 }, // pematang-purba
+  { lng: 98.85, lat: 2.9667, targetElev: 1003, innerR: 0.02, outerR: 0.038 }, // pematang-raya
+  { lng: 98.9167, lat: 2.8667, targetElev: 852, innerR: 0.02, outerR: 0.038 }, // sidamanik
+  { lng: 98.316, lat: 2.7495, targetElev: 1066, innerR: 0.02, outerR: 0.038 }, // sidikalang
+  { lng: 98.327, lat: 2.559, targetElev: 869, innerR: 0.02, outerR: 0.038 }, // salak-pakpak
+  { lng: 99.2725, lat: 1.3775, targetElev: 307, innerR: 0.022, outerR: 0.042 }, // padangsidimpuan
+  { lng: 99.558, lat: 0.855, targetElev: 216, innerR: 0.022, outerR: 0.042 }, // panyabungan
+  { lng: 99.648, lat: 0.654, targetElev: 719, innerR: 0.022, outerR: 0.042 }, // huta-godang
 ];
 
 /**
@@ -243,8 +282,8 @@ export function sampleTobaElevationMeters(lng: number, lat: number): number {
     return WATER_LEVEL_M - 14 - 356 * Math.pow(depthRatio, 0.56);
   }
 
-  // 2. Daratan & Laut Pesisir nyata (berbasis SRTM DEM 240x360 penuh)
-  let elev = sampleDemMeters(lng, lat);
+  // 2. Daratan & Laut Pesisir nyata (berbasis SRTM DEM 240x360 dengan tapis halus punggungan gunung padam)
+  let elev = sampleSmoothMountainDem(lng, lat);
   if (isCoastalOcean(lng, lat, elev)) {
     elev = -5;
   } else {
@@ -255,9 +294,12 @@ export function sampleTobaElevationMeters(lng: number, lat: number): number {
       if (elev < shoreLift) elev = shoreLift;
     }
 
-    // Pastikan puncak Pusuk Buhit mencapai ~1.972 mdpl & Danau Sidihoni membentuk cekungan khas
-    const pusukPeak = gaussian2D(lng, lat, 98.65, 2.6, 0.02, 0.02);
-    elev = elev + (1972 - elev) * Math.pow(pusukPeak, 1.35) * 0.88;
+    // Kubah gunung api padam Pusuk Buhit dibuat menjulang lebih tinggi (~2.560 mdpl) dengan profil kubah halus alami & cekungan Danau Sidihoni
+    const pusukShoreMask = smoothstep(0.004, 0.013, sdfDeg);
+    const pusukShoulder = gaussian2D(lng, lat, 98.65, 2.6, 0.034, 0.034);
+    const pusukDome = gaussian2D(lng, lat, 98.65, 2.6, 0.02, 0.02);
+    elev = elev + (1860 - elev) * Math.pow(pusukShoulder, 0.88) * 0.65;
+    elev = elev + (2620 - elev) * Math.pow(pusukDome, 0.9) * 0.88 * pusukShoreMask;
 
     const sidihoniCenter = SIDIHONI_LAKE_RING[0];
     const sidihoniDip = gaussian2D(lng, lat, sidihoniCenter ? 98.79 : 98.79, 2.59, 0.011, 0.01);
@@ -273,7 +315,7 @@ export function sampleTobaElevationMeters(lng: number, lat: number): number {
     }
   }
 
-  return Math.max(-10, Math.min(2480, elev));
+  return Math.max(-10, Math.min(2800, elev));
 }
 
 void HALF_CORE_W;
@@ -286,11 +328,11 @@ const COLOR_STOPS: Array<{ elev: number; hex: string }> = [
   { elev: 901, hex: '#9E9B7D' },
   { elev: 908, hex: '#CFC5A3' }, // Pasir pantai & batu tufa Toba pucat di garis air
   { elev: 938, hex: '#7F9954' }, // Sawah / Hauma lembah tepi danau
-  { elev: 1080, hex: '#638348' }, // Sabana & ladang dataran tinggi Toba
-  { elev: 1320, hex: '#48653A' }, // Hutan pinus Sumatera & lereng kaldera
-  { elev: 1580, hex: '#5D5643' }, // Punggung batu vulkanik
-  { elev: 1850, hex: '#887A6A' }, // Lereng atas Pusuk Buhit
-  { elev: 1975, hex: '#ABA08A' }, // Kawah & belerang puncak Pusuk Buhit
+  { elev: 1120, hex: '#638348' }, // Sabana & bukit hijau lembut Toba
+  { elev: 1420, hex: '#4F6C3F' }, // Lereng gunung berhutan pinus & padang rumput
+  { elev: 1720, hex: '#5D6E48' }, // Punggungan bukit sabana gunung padam
+  { elev: 2150, hex: '#727858' }, // Kubah gunung padam bervegetasi halus
+  { elev: 2800, hex: '#8F8A74' }, // Puncak tertinggi berbatu lembut
 ];
 
 function sampleSlopeMagnitude(lng: number, lat: number): number {
@@ -351,10 +393,10 @@ function elevationAndSlopeToColor(
     color.lerp(new THREE.Color('#8BA658'), paddyBand * 0.28);
   }
 
-  // Tebing curam kaldera & lereng gunung api menampakkan batuan tufa & basal vulkanik
-  if (elev > WATER_LEVEL_M + 8 && slope > 2400) {
-    const cliffFactor = Math.min(0.68, (slope - 2400) / 3800);
-    const rockHex = elev > 1350 ? '#6A5B4B' : '#96866A';
+  // Lereng curam kaldera menampakkan batuan tufa & sabana lembut tanpa kontras tajam
+  if (elev > WATER_LEVEL_M + 16 && slope > 3400) {
+    const cliffFactor = Math.min(0.42, (slope - 3400) / 5200);
+    const rockHex = elev > 1450 ? '#74725B' : '#8D896B';
     color.lerp(new THREE.Color(rockHex), cliffFactor);
   }
 
@@ -442,6 +484,8 @@ export function buildTobaDioramaGroup(): {
   group: THREE.Group;
   waterMesh: THREE.Mesh;
   colliders: TerrainCollider[];
+  sampleSurfaceY: (wx: number, wz: number) => number;
+  updateEnvironment: (elapsedTime: number, timeOfDay: string, reducedMotion: boolean) => void;
 } {
   const group = new THREE.Group();
   const colliders: TerrainCollider[] = [];
@@ -482,6 +526,67 @@ export function buildTobaDioramaGroup(): {
     colors[i * 3 + 1] = c.g;
     colors[i * 3 + 2] = c.b;
   }
+
+  // Penghalusan Laplacian 2 lapis khusus punggungan & puncak bukit agar kontur pegunungan membulat lembut, sambil menjaga teras landmark tetap rata
+  const stride = segX + 1;
+  const terraceLock = new Float32Array(pos.count);
+  for (let iz = 0; iz <= segZ; iz++) {
+    for (let ix = 0; ix <= segX; ix++) {
+      const idx = iz * stride + ix;
+      const { lng, lat } = worldToLngLat(pos.getX(idx), pos.getZ(idx));
+      let lock = 0;
+      for (const pad of LANDMARK_TERRACES) {
+        const dist = Math.hypot(lng - pad.lng, lat - pad.lat);
+        if (dist < pad.outerR) {
+          lock = Math.max(lock, 1 - smoothstep(pad.innerR, pad.outerR, dist));
+        }
+      }
+      terraceLock[idx] = lock;
+    }
+  }
+
+  const smoothBuffer = new Float32Array(pos.count);
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < pos.count; i++) {
+      smoothBuffer[i] = pos.getY(i);
+    }
+    for (let iz = 2; iz < segZ - 1; iz++) {
+      for (let ix = 2; ix < segX - 1; ix++) {
+        const idx = iz * stride + ix;
+        const curY = smoothBuffer[idx];
+        if (curY <= 0.36 || terraceLock[idx] >= 0.99) continue;
+        const avg =
+          (smoothBuffer[idx - 1] +
+            smoothBuffer[idx + 1] +
+            smoothBuffer[idx - stride] +
+            smoothBuffer[idx + stride] +
+            (smoothBuffer[idx - stride - 1] +
+              smoothBuffer[idx - stride + 1] +
+              smoothBuffer[idx + stride - 1] +
+              smoothBuffer[idx + stride + 1]) *
+              0.5) /
+          6.0;
+        const blend = 0.54 * (1 - terraceLock[idx]);
+        pos.setY(idx, curY * (1 - blend) + avg * blend);
+      }
+    }
+  }
+
+  const sampleSurfaceY = (wx: number, wz: number): number => {
+    const fx = Math.max(0, Math.min(segX - 0.001, (wx / w + 0.5) * segX));
+    const fz = Math.max(0, Math.min(segZ - 0.001, (wz / d + 0.5) * segZ));
+    const ix = Math.floor(fx);
+    const iz = Math.floor(fz);
+    const tx = fx - ix;
+    const tz = fz - iz;
+    const i00 = iz * stride + ix;
+    const i10 = i00 + 1;
+    const i01 = i00 + stride;
+    const i11 = i01 + 1;
+    const y0 = pos.getY(i00) * (1 - tx) + pos.getY(i10) * tx;
+    const y1 = pos.getY(i01) * (1 - tx) + pos.getY(i11) * tx;
+    return y0 * (1 - tz) + y1 * tz;
+  };
 
   terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   terrainGeo.computeVertexNormals();
@@ -866,5 +971,120 @@ export function buildTobaDioramaGroup(): {
   trimMesh.position.y = -4.22;
   group.add(trimMesh);
 
-  return { group, waterMesh, colliders };
+  // =========================================================================
+  // AWAN KALDERA, KABUT PAGI DANAU, AIR TERJUN SIPISO-PISO & KAWAH KARO
+  // =========================================================================
+  const envFxGroup = new THREE.Group();
+  envFxGroup.name = 'toba-atmosphere-landmarks';
+  group.add(envFxGroup);
+
+  // 1. Awan melayang lembut di ketinggian jelajah pesawat (y = 10.2..13.5)
+  const cloudMat = new THREE.MeshStandardMaterial({
+    color: '#FFFDF8',
+    roughness: 0.95,
+    metalness: 0,
+    transparent: true,
+    opacity: 0.72,
+    depthWrite: false,
+  });
+  const cloudPuffGeo = new THREE.SphereGeometry(1, 10, 8);
+  const clouds: Array<{ mesh: THREE.Group; baseX: number; baseZ: number; speed: number }> = [];
+  for (let i = 0; i < 14; i++) {
+    const cg = new THREE.Group();
+    const puffCount = 3 + (i % 2);
+    for (let p = 0; p < puffCount; p++) {
+      const puff = new THREE.Mesh(cloudPuffGeo, cloudMat);
+      const rx = (p - (puffCount - 1) * 0.5) * 1.45;
+      const sy = 0.55 + (p === 1 ? 0.28 : 0);
+      puff.scale.set(1.5 + (p % 2) * 0.45, sy, 1.15);
+      puff.position.set(rx, p === 1 ? 0.25 : 0, ((p * 7) % 3 - 1) * 0.35);
+      cg.add(puff);
+    }
+    const cx = (seedRand(i, 31) * 2 - 1) * (w * 0.42);
+    const cz = (seedRand(i, 32) * 2 - 1) * (d * 0.44);
+    const cy = 10.4 + seedRand(i, 33) * 3.1;
+    cg.position.set(cx, cy, cz);
+    envFxGroup.add(cg);
+    clouds.push({ mesh: cg, baseX: cx, baseZ: cz, speed: 0.22 + seedRand(i, 34) * 0.24 });
+  }
+
+  // 2. Air Terjun Sipiso-piso (ujung utara Danau Toba dekat Tongging)
+  const sipisoPos = lngLatToWorld(98.52, 2.915);
+  const sipisoTopY = sampleSurfaceY(sipisoPos.x, sipisoPos.z);
+  const waterfallStreamMat = new THREE.MeshBasicMaterial({
+    color: '#E6FAFF',
+    transparent: true,
+    opacity: 0.85,
+  });
+  const waterfallHeight = Math.max(1.2, sipisoTopY - 0.02);
+  const waterfallStream = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.11, 0.17, waterfallHeight, 10),
+    waterfallStreamMat,
+  );
+  waterfallStream.position.set(sipisoPos.x + 0.16, 0.02 + waterfallHeight * 0.5, sipisoPos.z + 0.22);
+  waterfallStream.rotation.x = 0.16;
+  envFxGroup.add(waterfallStream);
+
+  const waterfallSprayMat = new THREE.MeshBasicMaterial({
+    color: '#F2FCFF',
+    transparent: true,
+    opacity: 0.55,
+    depthWrite: false,
+  });
+  const waterfallSpray = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 8), waterfallSprayMat);
+  waterfallSpray.scale.set(1.4, 0.55, 1.4);
+  waterfallSpray.position.set(sipisoPos.x + 0.16, 0.14, sipisoPos.z + 0.34);
+  envFxGroup.add(waterfallSpray);
+
+  // 4. Uap kawah Gunung Sinabung & Gunung Sibayak di dataran tinggi Karo
+  const craterSteamPuffs: Array<{ mesh: THREE.Mesh; baseX: number; baseY: number; baseZ: number; phase: number }> = [];
+  const steamGeo = new THREE.SphereGeometry(0.24, 10, 8);
+  const steamMat = new THREE.MeshBasicMaterial({
+    color: '#F7F5F0',
+    transparent: true,
+    opacity: 0.38,
+    depthWrite: false,
+  });
+  for (const [kLng, kLat] of [
+    [98.392, 3.17],
+    [98.504, 3.24],
+  ] as const) {
+    const kp = lngLatToWorld(kLng, kLat);
+    const ky = sampleSurfaceY(kp.x, kp.z);
+    for (let s = 0; s < 3; s++) {
+      const sm = new THREE.Mesh(steamGeo, steamMat);
+      sm.position.set(kp.x, ky + 0.18 + s * 0.35, kp.z);
+      envFxGroup.add(sm);
+      craterSteamPuffs.push({ mesh: sm, baseX: kp.x, baseY: ky + 0.15, baseZ: kp.z, phase: s * 0.33 });
+    }
+  }
+
+  const updateEnvironment = (elapsedTime: number, timeOfDay: string, reducedMotion: boolean) => {
+    const halfSpanX = w * 0.46;
+    for (const c of clouds) {
+      if (!reducedMotion) {
+        const span = halfSpanX * 2;
+        const shifted = ((((c.baseX + elapsedTime * c.speed + halfSpanX) % span) + span) % span) - halfSpanX;
+        c.mesh.position.x = shifted;
+      }
+    }
+    cloudMat.color.set(
+      timeOfDay === 'senja' ? '#FFD7B8' : timeOfDay === 'malam' ? '#3B4D6E' : timeOfDay === 'pagi' ? '#FFF1E2' : '#FFFDF8',
+    );
+    cloudMat.opacity = timeOfDay === 'malam' ? 0.35 : 0.72;
+
+    if (!reducedMotion) {
+      const pulse = 1 + Math.sin(elapsedTime * 5.2) * 0.14;
+      waterfallSpray.scale.set(1.4 * pulse, 0.55 * pulse, 1.4 * pulse);
+      waterfallStreamMat.opacity = 0.78 + Math.sin(elapsedTime * 7.5) * 0.08;
+
+      for (const st of craterSteamPuffs) {
+        const p = (elapsedTime * 0.22 + st.phase) % 1;
+        st.mesh.position.set(st.baseX + Math.sin(p * 4) * 0.18, st.baseY + p * 1.45, st.baseZ + p * 0.25);
+        st.mesh.scale.setScalar(0.65 + p * 1.55);
+      }
+    }
+  };
+
+  return { group, waterMesh, colliders, sampleSurfaceY, updateEnvironment };
 }

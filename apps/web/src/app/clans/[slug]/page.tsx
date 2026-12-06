@@ -2,29 +2,36 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getServerSeedBundle } from '@/lib/data';
+import { resolveLocale, withLang } from '@/lib/locale';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ClanTreeDiagram } from '@/components/ClanTreeDiagram';
 import { CulturalImage } from '@/components/CulturalImage';
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ lang?: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
-  const bundle = getServerSeedBundle();
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
+  const lang = resolveLocale(sp.lang);
+  const bundle = getServerSeedBundle(lang);
   const clan = bundle.clans.find((c) => c.slug === slug);
-  if (!clan) return { title: 'Marga Tidak Ditemukan' };
-  return { title: `Marga ${clan.name}`, description: clan.story };
+  if (!clan) return { title: lang === 'en' ? 'Clan Not Found' : 'Marga Tidak Ditemukan' };
+  return { title: `${lang === 'en' ? 'Clan' : 'Marga'} ${clan.name} · Tanah Batak`, description: clan.story };
 }
 
 export default async function ClanDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ lang?: string }>;
 }) {
-  const { slug } = await params;
-  const bundle = getServerSeedBundle();
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
+  const lang = resolveLocale(sp.lang);
+  const bundle = getServerSeedBundle(lang);
   const clan = bundle.clans.find((c) => c.slug === slug);
   if (!clan) notFound();
 
@@ -37,14 +44,14 @@ export default async function ClanDetailPage({
 
   return (
     <>
-      <SiteHeader active="clans" />
+      <SiteHeader active="clans" lang={lang} />
       <main id="main-content" style={{ maxWidth: '860px', margin: '0 auto', padding: '32px 16px 64px' }}>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
-          <Link href="/clans" className="btn-secondary">
-            ← Kembali ke Direktori Marga
+          <Link href={withLang('/clans', lang)} className="btn-secondary">
+            ← {lang === 'en' ? 'Back to Clan Directory' : 'Kembali ke Direktori Marga'}
           </Link>
-          <Link href={`/peta?puak=${clan.puakSlugs[0]}&place=${clan.originPlace}&tab=clan`} className="btn-primary">
-            Lihat di Peta 3D
+          <Link href={withLang(`/peta?puak=${clan.puakSlugs[0]}&place=${clan.originPlace}&tab=clan`, lang)} className="btn-primary">
+            {lang === 'en' ? 'Open on 3D Map' : 'Lihat di Peta 3D'}
           </Link>
         </div>
 
@@ -58,15 +65,17 @@ export default async function ClanDetailPage({
               objectPosition={clan.imageObjectPosition}
               objectFit={clan.imageObjectFit}
               variant="hero"
+              priority
             />
           )}
           <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-accent-secondary)' }}>
-            Persebaran Puak: {clan.puakSlugs.map((s) => bundle.puak.find((p) => p.slug === s)?.name ?? s).join(', ')}
+            {lang === 'en' ? 'Regional Distribution:' : 'Persebaran Puak:'}{' '}
+            {clan.puakSlugs.map((s) => bundle.puak.find((p) => p.slug === s)?.name ?? s).join(', ')}
           </div>
-          <h1 style={{ margin: '4px 0 6px' }}>Marga {clan.name}</h1>
+          <h1 style={{ margin: '4px 0 6px' }}>{lang === 'en' ? `Clan ${clan.name}` : `Marga ${clan.name}`}</h1>
           {clan.aliases.length > 0 && (
             <p style={{ margin: '0 0 10px', fontSize: '0.76rem', color: 'var(--color-text-secondary)' }}>
-              Variasi penulisan: {clan.aliases.join(', ')}
+              {lang === 'en' ? 'Spelling variants:' : 'Variasi penulisan:'} {clan.aliases.join(', ')}
             </p>
           )}
           <p style={{ color: 'var(--color-text-secondary)' }}>{clan.story}</p>
@@ -74,7 +83,7 @@ export default async function ClanDetailPage({
           <dl
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))',
               gap: '10px',
               padding: '12px 14px',
               borderRadius: '9px',
@@ -83,16 +92,24 @@ export default async function ClanDetailPage({
             }}
           >
             <div>
-              <dt style={{ fontWeight: 700, color: 'var(--color-text-secondary)' }}>Lokasi Asal</dt>
+              <dt style={{ fontWeight: 700, color: 'var(--color-text-secondary)' }}>
+                {lang === 'en' ? 'Origin Place' : 'Lokasi Asal'}
+              </dt>
               <dd style={{ margin: 0, fontWeight: 700 }}>
-                {originPlace ? <Link href={`/places/${originPlace.slug}`}>{originPlace.name}</Link> : clan.originPlace}
+                {originPlace ? (
+                  <Link href={withLang(`/places/${originPlace.slug}`, lang)}>{originPlace.name}</Link>
+                ) : (
+                  clan.originPlace
+                )}
               </dd>
             </div>
             {parent && (
               <div>
-                <dt style={{ fontWeight: 700, color: 'var(--color-text-secondary)' }}>Rumpun / Induk</dt>
+                <dt style={{ fontWeight: 700, color: 'var(--color-text-secondary)' }}>
+                  {lang === 'en' ? 'Ancestral Branch' : 'Rumpun / Induk'}
+                </dt>
                 <dd style={{ margin: 0, fontWeight: 700 }}>
-                  <Link href={`/clans/${parent.slug}`}>{parent.name}</Link>
+                  <Link href={withLang(`/clans/${parent.slug}`, lang)}>{parent.name}</Link>
                 </dd>
               </div>
             )}
@@ -101,7 +118,7 @@ export default async function ClanDetailPage({
           <ClanTreeDiagram target={clan} parent={parent} siblings={siblings} childrenClans={children} />
 
           <footer style={{ marginTop: '18px', paddingTop: '12px', borderTop: '1px solid var(--color-border-subtle)', fontSize: '0.74rem', color: 'var(--color-text-secondary)' }}>
-            Sumber rujukan: {bundle.sources[0]?.citation}
+            {lang === 'en' ? 'Reference:' : 'Sumber rujukan:'} {bundle.sources[0]?.citation}
           </footer>
         </article>
       </main>

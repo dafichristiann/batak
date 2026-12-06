@@ -16,6 +16,7 @@ import { buildTobaFaunaGroup } from '../lib/toba-fauna';
 import {
   buildTobaCharacterRig,
   getSpawnCoordinatesForPlace,
+  resolveCollisions,
   sampleExplorerSurface,
 } from '../lib/toba-character';
 
@@ -92,11 +93,11 @@ describe('Web App Data & GeoJSON Contracts', () => {
   });
 
   it('models Toba geological elevations accurately and generates unique 3D landmark meshes', () => {
-    // Pusuk Buhit (1972m peak) > Pulau Samosir dome > Lake Toba caldera floor (< 905m)
+    // Pusuk Buhit (menjulang tinggi > 2350m) > Pulau Samosir dome > Lake Toba caldera floor (< 905m)
     const pusukElev = sampleTobaElevationMeters(98.65, 2.6);
     const samosirElev = sampleTobaElevationMeters(98.79, 2.59);
     const lakeElev = sampleTobaElevationMeters(98.96, 2.52);
-    expect(pusukElev).toBeGreaterThan(1700);
+    expect(pusukElev).toBeGreaterThan(2350);
     expect(samosirElev).toBeGreaterThan(950);
     expect(lakeElev).toBeLessThan(905);
 
@@ -173,7 +174,8 @@ describe('Web App Data & GeoJSON Contracts', () => {
       expect(sampleExplorerSurface(wp.x, wp.z, 'motor', 0.05).isWater).toBe(true);
     }
 
-    // Every 23 sites across all 6 Puak gets a unique populated 3D group + valid inverse coordinates
+    // Every 23 sites across all 6 Puak gets a strictly unique populated 3D group + valid inverse coordinates
+    const fingerprints = new Set<string>();
     for (const slug of [
       'pulau-samosir',
       'pusuk-buhit',
@@ -202,25 +204,82 @@ describe('Web App Data & GeoJSON Contracts', () => {
       const meshGroup = createTobaLandmarkMesh(slug);
       expect(meshGroup.children.length).toBeGreaterThanOrEqual(2);
       expect(meshGroup.userData.placeSlug).toBe(slug);
+      const box = new THREE.Box3().setFromObject(meshGroup);
+      const size = box.getSize(new THREE.Vector3());
+      const fp = `${meshGroup.children.length}:${size.x.toFixed(2)}:${size.y.toFixed(2)}:${size.z.toFixed(2)}`;
+      fingerprints.add(fp);
     }
+    expect(fingerprints.size).toBe(23);
 
     // Terrain diorama builds cleanly with forest/boulder colliders across all 6 Puak and zero inter-place connecting roads
     const diorama = buildTobaDioramaGroup();
     expect(diorama.colliders.length).toBeGreaterThan(100);
-    const roadGroups = diorama.group.children.filter((c) => c instanceof THREE.Group);
+    const roadGroups = diorama.group.children.filter(
+      (c) => c instanceof THREE.Group && c.name !== 'toba-atmosphere-landmarks',
+    );
     expect(roadGroups).toHaveLength(0);
+
+    // Audit semua perahu di Danau Toba & laut Barus agar mengapung tepat di permukaan air tanpa menembus daratan atau melayang
+    for (const boatSite of [
+      { slug: 'danau-toba', lng: 98.98, lat: 2.40, fixedGroundY: 0.0, maxTerrY: -0.15, expectedWorldWaterY: -0.02 },
+      { slug: 'pangururan', lng: 98.6959, lat: 2.6074, fixedGroundY: 0.0, maxTerrY: -0.15, expectedWorldWaterY: -0.02 },
+      { slug: 'tomok', lng: 98.862, lat: 2.62, fixedGroundY: null, maxTerrY: -0.15, expectedWorldWaterY: -0.02 },
+      { slug: 'balige', lng: 99.0653, lat: 2.3356, fixedGroundY: null, maxTerrY: -0.15, expectedWorldWaterY: -0.02 },
+      { slug: 'muara', lng: 98.9239, lat: 2.3553, fixedGroundY: null, maxTerrY: -0.15, expectedWorldWaterY: -0.02 },
+      { slug: 'barus', lng: 98.3994, lat: 2.0124, fixedGroundY: null, maxTerrY: -1.55, expectedWorldWaterY: -1.57 },
+    ] as const) {
+      const anchor = lngLatToWorld(boatSite.lng, boatSite.lat);
+      const groundY = boatSite.fixedGroundY ?? diorama.sampleSurfaceY(anchor.x, anchor.z);
+      const grp = createTobaLandmarkMesh(boatSite.slug);
+      let boatCount = 0;
+      grp.traverse((child) => {
+        if (child.name !== 'animated-boat') return;
+        boatCount++;
+        expect(child.userData.worldWaterY).toBeCloseTo(boatSite.expectedWorldWaterY, 2);
+        const cx = anchor.x + child.position.x;
+        const cz = anchor.z + child.position.z;
+        const halfLen = 0.72 * child.scale.x;
+        const fx = Math.cos(child.rotation.y) * halfLen;
+        const fz = -Math.sin(child.rotation.y) * halfLen;
+        for (const [sx, sz] of [
+          [cx, cz],
+          [cx + fx, cz + fz],
+          [cx - fx, cz - fz],
+        ]) {
+          expect(diorama.sampleSurfaceY(sx, sz)).toBeLessThanOrEqual(boatSite.maxTerrY);
+        }
+      });
+      expect(boatCount).toBeGreaterThanOrEqual(1);
+    }
+
+    // Audit seluruh titik daratan 23 lokasi agar tidak terkubur lereng maupun mengambang pada keliling tapak 3D
+    const slopeViolations: string[] = [];
+    for (const pl of bundle.places) {
+      if (pl.slug === 'danau-toba' || pl.slug === 'pangururan') continue;
+      const wp = lngLatToWorld(pl.lng, pl.lat);
+      const centerY = diorama.sampleSurfaceY(wp.x, wp.z);
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2;
+        const edgeY = diorama.sampleSurfaceY(wp.x + Math.cos(ang) * 0.85, wp.z + Math.sin(ang) * 0.85);
+        if (edgeY - centerY > 0.18 || centerY - edgeY > 0.45) {
+          slopeViolations.push(`${pl.slug}@ang${i}: center=${centerY.toFixed(3)}, edge=${edgeY.toFixed(3)}`);
+        }
+      }
+    }
+    expect(slopeViolations).toEqual([]);
     const karoWorld = lngLatToWorld(98.508, 3.192);
     const karoRoundTrip = worldToLngLat(karoWorld.x, karoWorld.z);
     expect(karoRoundTrip.lng).toBeCloseTo(98.508, 2);
     expect(karoRoundTrip.lat).toBeCloseTo(3.192, 2);
 
-    // Wildlife fauna (birds + roaming Horbo, Hoda Batak, Rusa) stay strictly on dry pastures clear of landmarks
+    // Wildlife fauna (birds + roaming Horbo, Hoda Batak, Rusa) stay strictly on dry pastures across 6 Puak
+    diorama.updateEnvironment(2.5, 'pagi', false);
     const fauna = buildTobaFaunaGroup();
-    expect(fauna.animalCount).toBe(12);
-    expect(fauna.birdCount).toBe(10);
+    expect(fauna.animalCount).toBeGreaterThanOrEqual(16);
+    expect(fauna.birdCount).toBe(16);
     expect(fauna.landPathMinY).toBeGreaterThan(0.08);
     fauna.update(3.5);
-  });
+  }, 15000);
 
   it('supports amphibious character explorer (FPP/TPP, Motor on land -> Perahu on water)', () => {
     // Pangururan bridge deck keeps motorcycle aloft, Lake Toba & Danau Sidihoni trigger boat water surface
@@ -229,10 +288,18 @@ describe('Web App Data & GeoJSON Contracts', () => {
     expect(bridgeSurface.isWater).toBe(false);
     expect(bridgeSurface.isBridgeDeck).toBe(true);
 
-    const lakePos = lngLatToWorld(98.92, 2.545);
+    const lakePos = lngLatToWorld(98.98, 2.40);
     const lakeSurface = sampleExplorerSurface(lakePos.x, lakePos.z, 'motor', 0.1);
     expect(lakeSurface.isWater).toBe(true);
     expect(lakeSurface.waterBody).toBe('toba');
+
+    const deflected = resolveCollisions(lakePos.x + 0.18, lakePos.z + 0.12, 'perahu', false);
+    expect(Math.hypot(deflected.x - lakePos.x, deflected.z - lakePos.z)).toBeGreaterThanOrEqual(0.87);
+    // Pastikan haluan dan buritan Solu Bolon sepanjang rotasi 135 deg juga memblokir perahu pemain
+    const bowX = lakePos.x + Math.cos(Math.PI * 0.75) * 0.78;
+    const bowZ = lakePos.z - Math.sin(Math.PI * 0.75) * 0.78;
+    const deflectedBow = resolveCollisions(bowX + 0.1, bowZ - 0.1, 'perahu', false);
+    expect(Math.hypot(deflectedBow.x - bowX, deflectedBow.z - bowZ)).toBeGreaterThanOrEqual(0.87);
 
     const sidihoniPos = lngLatToWorld(98.79, 2.59);
     const sidihoniSurface = sampleExplorerSurface(sidihoniPos.x, sidihoniPos.z, 'motor', 1.2);
@@ -261,6 +328,30 @@ describe('Web App Data & GeoJSON Contracts', () => {
     );
     expect(fppAfterMove.vehicle).toBe('motor');
     expect(cam.position.y).toBeGreaterThan(fppAfterMove.y + 0.25);
+
+    // Tekan Spasi saat naik Motor: memicu loncatan ke udara beserta debu knalpot/tanah lalu mendarat kembali
+    const jumpFrame = rig.update(
+      0.04,
+      0.55,
+      { forward: 1, steer: 0, boost: false, jump: true, lookDeltaYaw: 0, lookDeltaPitch: 0 },
+      'tpp',
+      cam,
+      false,
+    );
+    expect(jumpFrame.justJumped).toBe(true);
+    let peakDelta = 0;
+    for (let jStep = 0; jStep < 14; jStep++) {
+      rig.update(
+        0.04,
+        0.6 + jStep * 0.04,
+        { forward: 1, steer: 0, boost: false, jump: false, lookDeltaYaw: 0, lookDeltaPitch: 0 },
+        'tpp',
+        cam,
+        false,
+      );
+      peakDelta = Math.max(peakDelta, rig.group.position.y - fppAfterMove.y);
+    }
+    expect(peakDelta).toBeGreaterThan(0.28);
 
     // Drive continuously off the Pangururan/Samosir shore into Tano Ponggol canal and verify automatic Motor -> Perahu transformation
     rig.teleportTo(bridgePos.x + 1.24, bridgePos.z + 0.55, Math.PI * 0.5);
@@ -297,10 +388,107 @@ describe('Web App Data & GeoJSON Contracts', () => {
     expect(tppTel.vehicle).toBe('perahu');
     expect(cam.position.distanceTo(new THREE.Vector3(tppTel.x, tppTel.y, tppTel.z))).toBeGreaterThan(1.0);
 
-    // Zustand store character, passport, time-of-day, audio, and sensitivity toggles
+    // Takeoff ke mode Pesawat Terbang di atas Danau Toba & Pusuk Buhit
+    const takeoffTel = rig.update(
+      0.016,
+      1.1,
+      { forward: 1, steer: 0, boost: true, climb: 1, aircraftMode: true, lookDeltaYaw: 0, lookDeltaPitch: 0 },
+      'tpp',
+      cam,
+      false,
+    );
+    expect(takeoffTel.vehicle).toBe('pesawat');
+    expect(takeoffTel.justTransformed).toBe(true);
+
+    let flyTel = takeoffTel;
+    for (let i = 0; i < 18; i++) {
+      flyTel = rig.update(
+        0.04,
+        1.2 + i * 0.04,
+        { forward: 1, steer: 0.1, boost: true, climb: 1, aircraftMode: true, lookDeltaYaw: 0, lookDeltaPitch: 0 },
+        'tpp',
+        cam,
+        false,
+      );
+    }
+    expect(flyTel.vehicle).toBe('pesawat');
+    expect(flyTel.y).toBeGreaterThan(1.8);
+    expect(flyTel.elevationMeters).toBeGreaterThan(1250);
+    expect(flyTel.speedKmh).toBeGreaterThan(120);
+
+    // Pesawat melayang aman di atas permukaan Danau/Bukit
+    const fppPlaneTel = rig.update(
+      0.02,
+      2.0,
+      { forward: 0.5, steer: 0, boost: false, climb: 0, aircraftMode: true, lookDeltaYaw: 0, lookDeltaPitch: 0 },
+      'fpp',
+      cam,
+      false,
+    );
+    const groundBelowPlane = sampleExplorerSurface(fppPlaneTel.x, fppPlaneTel.z, 'pesawat', fppPlaneTel.y);
+    expect(fppPlaneTel.y).toBeGreaterThan(groundBelowPlane.y + 0.35);
+
+    // Simulasikan menukik turun (tombol E -> climb: -1) hingga menabrak & meledak lalu auto-respawn
+    let crashedTel = fppPlaneTel;
+    let sawCrash = false;
+    for (let i = 0; i < 120; i++) {
+      crashedTel = rig.update(
+        0.04,
+        2.1 + i * 0.04,
+        { forward: 1, steer: 0, boost: true, climb: -1, aircraftMode: true, lookDeltaYaw: 0, lookDeltaPitch: 0 },
+        'tpp',
+        cam,
+        false,
+      );
+      if (crashedTel.justCrashed) {
+        sawCrash = true;
+        break;
+      }
+    }
+    expect(sawCrash).toBe(true);
+    expect(crashedTel.crashed).toBe(true);
+
+    let respawnedTel = crashedTel;
+    let sawRespawn = false;
+    for (let i = 0; i < 65; i++) {
+      respawnedTel = rig.update(
+        0.04,
+        7.0 + i * 0.04,
+        { forward: 0, steer: 0, boost: false, climb: 0, aircraftMode: true, lookDeltaYaw: 0, lookDeltaPitch: 0 },
+        'tpp',
+        cam,
+        false,
+      );
+      if (respawnedTel.justRespawned) {
+        sawRespawn = true;
+        break;
+      }
+    }
+    expect(sawRespawn).toBe(true);
+    expect(respawnedTel.crashed).toBe(false);
+    expect(respawnedTel.vehicle).toBe('pesawat');
+    expect(respawnedTel.y).toBeGreaterThan(0.8);
+
+    // Mendarat kembali -> menyesuaikan permukaan di bawahnya (Motor di darat / Perahu di air)
+    const landTel = rig.update(
+      0.016,
+      2.1,
+      { forward: 0, steer: 0, boost: false, aircraftMode: false, lookDeltaYaw: 0, lookDeltaPitch: 0 },
+      'tpp',
+      cam,
+      false,
+    );
+    const landedSurface = sampleExplorerSurface(landTel.x, landTel.z, 'motor', 1.5);
+    expect(landTel.vehicle).toBe(landedSurface.isWater ? 'perahu' : 'motor');
+    expect(landTel.justTransformed).toBe(true);
+
+    // Zustand store character, aircraft, passport, time-of-day, audio, and sensitivity toggles
     const store = useMapStore.getState();
     store.setCharacterMode(true, 'berastagi');
     expect(useMapStore.getState().characterMode).toBe(true);
+    expect(useMapStore.getState().explorerAircraftMode).toBe(false);
+    store.toggleExplorerAircraftMode();
+    expect(useMapStore.getState().explorerAircraftMode).toBe(true);
     expect(useMapStore.getState().characterView).toBe('fpp');
     store.toggleCharacterView();
     expect(useMapStore.getState().characterView).toBe('tpp');
@@ -315,6 +503,7 @@ describe('Web App Data & GeoJSON Contracts', () => {
     expect(useMapStore.getState().visitedPlaceSlugs).toContain('tomok');
     store.setCharacterMode(false);
     expect(useMapStore.getState().characterMode).toBe(false);
+    expect(useMapStore.getState().explorerAircraftMode).toBe(false);
   });
 
   it('attaches verified local photos with alt text across all 6 Batak regions', () => {

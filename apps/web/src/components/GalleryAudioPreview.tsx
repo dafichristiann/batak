@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { Volume2, Square } from 'lucide-react';
 
 export function GalleryAudioPreview({ label }: { label: string }) {

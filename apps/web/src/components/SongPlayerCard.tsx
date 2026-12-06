@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { ExternalLink, Music } from 'lucide-react';
 import type { SongDTO } from '@/lib/data';
+import { type AppLocale, withLang } from '@/lib/locale';
 import { CulturalImage } from './CulturalImage';
 
-export function SongPlayerCard({ song }: { song: SongDTO }) {
+export function SongPlayerCard({ song, lang = 'id' }: { song: SongDTO; lang?: AppLocale }) {
   const isRestricted = song.copyrightStatus === 'metadata_link_only';
 
   return (
@@ -24,14 +25,14 @@ export function SongPlayerCard({ song }: { song: SongDTO }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
           <div>
             <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
-              <Link href={`/songs/${song.slug}`} style={{ color: 'var(--color-text-primary)' }}>
+              <Link href={withLang(`/songs/${song.slug}`, lang)} style={{ color: 'var(--color-text-primary)' }}>
                 <span lang="bbc">{song.title}</span>
               </Link>
             </h2>
             <p style={{ margin: '4px 0 0', fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
-              {song.composer || 'Anonim'}
+              {song.composer || (lang === 'en' ? 'Traditional / Anonymous' : 'Anonim')}
               {song.year ? ` · ${song.year}` : ''}
-              {song.composerDeathYear ? ` (wafat ${song.composerDeathYear})` : ''}
+              {song.composerDeathYear ? ` (${lang === 'en' ? 'd.' : 'wafat'} ${song.composerDeathYear})` : ''}
             </p>
           </div>
           <span
@@ -45,7 +46,13 @@ export function SongPlayerCard({ song }: { song: SongDTO }) {
               whiteSpace: 'nowrap',
             }}
           >
-            {isRestricted ? 'Dilindungi Hak Cipta' : 'Tradisi / EBT'}
+            {isRestricted
+              ? lang === 'en'
+                ? 'Copyrighted'
+                : 'Dilindungi Hak Cipta'
+              : lang === 'en'
+                ? 'Traditional / EBT'
+                : 'Tradisi / EBT'}
           </span>
         </div>
 
@@ -62,8 +69,15 @@ export function SongPlayerCard({ song }: { song: SongDTO }) {
               marginTop: 'auto',
             }}
           >
-            Sesuai <strong>UU Hak Cipta No. 28/2014</strong> (perlindungan hidup + 70 tahun), berkas audio MP3
-            dan lirik penuh tidak dihosting di sini.
+            {lang === 'en' ? (
+              <>
+                Under <strong>Copyright Law No. 28/2014</strong> (life + 70 years protection), full MP3 files and lyrics are not hosted here.
+              </>
+            ) : (
+              <>
+                Sesuai <strong>UU Hak Cipta No. 28/2014</strong> (perlindungan hidup + 70 tahun), berkas audio MP3 dan lirik penuh tidak dihosting di sini.
+              </>
+            )}
             {song.officialUrl && (
               <div style={{ marginTop: '8px' }}>
                 <a
@@ -74,7 +88,7 @@ export function SongPlayerCard({ song }: { song: SongDTO }) {
                   style={{ minHeight: '38px', fontSize: '0.8125rem' }}
                 >
                   <ExternalLink size={14} aria-hidden="true" />
-                  Cari / Putar di Kanal Resmi
+                  {lang === 'en' ? 'Listen on Official Channel' : 'Cari / Putar di Kanal Resmi'}
                 </a>
               </div>
             )}
@@ -90,15 +104,26 @@ export function SongPlayerCard({ song }: { song: SongDTO }) {
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600, fontSize: '0.875rem' }}>
               <Music size={16} aria-hidden="true" />
-              <span>Status: Ekspresi Budaya Tradisional (siap audio berizin + transkrip WCAG 1.2.1)</span>
+              <span>
+                {lang === 'en'
+                  ? 'Traditional Cultural Expression (EBT) · Verified Transcript (WCAG 1.2.1)'
+                  : 'Status: Ekspresi Budaya Tradisional (siap audio berizin + transkrip WCAG 1.2.1)'}
+              </span>
             </div>
             <details style={{ marginTop: '8px' }}>
               <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: '0.875rem' }}>
-                Transkrip & Konteks Lirik (<span lang="bbc">{song.title}</span>)
+                {lang === 'en' ? 'Lyric Context & Transcript' : 'Transkrip & Konteks Lirik'} (
+                <span lang="bbc">{song.title}</span>)
               </summary>
               <p style={{ margin: '8px 0 0', fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
-                Transkrip lirik tradisional berverifikasi narasumber daerah akan ditampilkan di sini dengan penanda bahasa{' '}
-                <code>lang=&quot;bbc&quot;</code> untuk pembaca layar dan terjemahan bahasa Indonesia.
+                {lang === 'en'
+                  ? 'Elder-verified traditional lyric transcripts are presented with semantic Batak language tags for screen readers and translations.'
+                  : 'Transkrip lirik tradisional berverifikasi narasumber daerah akan ditampilkan di sini dengan penanda bahasa '}
+                {lang !== 'en' && (
+                  <>
+                    <code>lang=&quot;bbc&quot;</code> untuk pembaca layar dan terjemahan bahasa Indonesia.
+                  </>
+                )}
               </p>
             </details>
           </div>

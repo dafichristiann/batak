@@ -2,29 +2,36 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getServerSeedBundle } from '@/lib/data';
+import { resolveLocale, withLang } from '@/lib/locale';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SongPlayerCard } from '@/components/SongPlayerCard';
 import { CulturalImage } from '@/components/CulturalImage';
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ lang?: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
-  const bundle = getServerSeedBundle();
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
+  const lang = resolveLocale(sp.lang);
+  const bundle = getServerSeedBundle(lang);
   const place = bundle.places.find((p) => p.slug === slug);
-  if (!place) return { title: 'Lokasi Tidak Ditemukan' };
-  return { title: place.name, description: place.description };
+  if (!place) return { title: lang === 'en' ? 'Site Not Found' : 'Lokasi Tidak Ditemukan' };
+  return { title: `${place.name} · Tanah Batak`, description: place.description };
 }
 
 export default async function PlaceDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ lang?: string }>;
 }) {
-  const { slug } = await params;
-  const bundle = getServerSeedBundle();
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
+  const lang = resolveLocale(sp.lang);
+  const bundle = getServerSeedBundle(lang);
   const place = bundle.places.find((p) => p.slug === slug);
   if (!place) notFound();
 
@@ -40,11 +47,16 @@ export default async function PlaceDetailPage({
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader active="puak" lang={lang} />
       <main id="main-content" style={{ maxWidth: '960px', margin: '0 auto', padding: '32px 16px 64px' }}>
-        <Link href={`/peta?place=${place.slug}`} className="btn-primary" style={{ marginBottom: '16px' }}>
-          Buka di Peta 3D →
-        </Link>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
+          <Link href={withLang('/arsip', lang)} className="btn-secondary">
+            ← {lang === 'en' ? 'Back to Directory' : 'Kembali ke Arsip'}
+          </Link>
+          <Link href={withLang(`/peta?place=${place.slug}`, lang)} className="btn-primary">
+            {lang === 'en' ? 'Open on 3D Map →' : 'Buka di Peta 3D →'}
+          </Link>
+        </div>
 
         <article className="card-surface" style={{ padding: '18px 20px', marginBottom: '20px' }}>
           {place.imageUrl && (
@@ -56,14 +68,17 @@ export default async function PlaceDetailPage({
               objectPosition={place.imageObjectPosition}
               objectFit={place.imageObjectFit}
               variant="hero"
+              priority
             />
           )}
           <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-accent-secondary)' }}>
             {place.isCrossPuak
-              ? 'Landmark Lintas Puak'
-              : `Puak ${place.puakSlugs.map((s) => bundle.puak.find((p) => p.slug === s)?.name ?? s).join(', ')}`}{' '}
-            · Koordinat {place.lat.toFixed(4)}° N, {place.lng.toFixed(4)}° E
-            {place.elevationM ? ` · ${place.elevationM} m mdpl` : ''}
+              ? lang === 'en'
+                ? 'Cross-Puak Landmark'
+                : 'Landmark Lintas Puak'
+              : place.puakSlugs.map((s) => bundle.puak.find((p) => p.slug === s)?.name ?? s).join(', ')}{' '}
+            · {lang === 'en' ? 'Coordinates' : 'Koordinat'} {place.lat.toFixed(4)}° N, {place.lng.toFixed(4)}° E
+            {place.elevationM ? ` · ${place.elevationM} m ${lang === 'en' ? 'asl' : 'mdpl'}` : ''}
           </div>
           <h1 style={{ margin: '4px 0 8px' }}>{place.name}</h1>
           <p style={{ margin: 0, color: 'var(--color-text-secondary)' }}>{place.description}</p>
@@ -72,10 +87,10 @@ export default async function PlaceDetailPage({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {houses.length > 0 && (
             <section>
-              <h2>Rumah Adat ({houses.length})</h2>
+              <h2>{lang === 'en' ? `Traditional Houses (${houses.length})` : `Rumah Adat (${houses.length})`}</h2>
               <div className="archive-grid">
                 {houses.map((hs) => (
-                  <Link key={hs.slug} href={`/houses/${hs.slug}`} className={`card-surface ${hs.imageUrl ? 'archive-card--media' : ''}`} style={{ padding: hs.imageUrl ? 0 : '12px 14px', textDecoration: 'none', color: 'inherit', overflow: 'hidden' }}>
+                  <Link key={hs.slug} href={withLang(`/houses/${hs.slug}`, lang)} className={`card-surface ${hs.imageUrl ? 'archive-card--media' : ''}`} style={{ padding: hs.imageUrl ? 0 : '12px 14px', textDecoration: 'none', color: 'inherit', overflow: 'hidden' }}>
                     {hs.imageUrl && <CulturalImage src={hs.imageUrl} alt={hs.imageAlt ?? hs.name} variant="card" />}
                     <div style={hs.imageUrl ? { padding: '12px 14px' } : undefined}>
                       <strong style={{ fontSize: '0.88rem' }}>{hs.name}</strong>
@@ -89,10 +104,10 @@ export default async function PlaceDetailPage({
 
           {ulos.length > 0 && (
             <section>
-              <h2>Ulos &amp; Tenun ({ulos.length})</h2>
+              <h2>{lang === 'en' ? `Ulos & Textiles (${ulos.length})` : `Ulos & Tenun (${ulos.length})`}</h2>
               <div className="archive-grid">
                 {ulos.map((u) => (
-                  <Link key={u.slug} href={`/ulos/${u.slug}`} className={`card-surface ${u.imageUrl ? 'archive-card--media' : ''}`} style={{ padding: u.imageUrl ? 0 : '12px 14px', textDecoration: 'none', color: 'inherit', overflow: 'hidden' }}>
+                  <Link key={u.slug} href={withLang(`/ulos/${u.slug}`, lang)} className={`card-surface ${u.imageUrl ? 'archive-card--media' : ''}`} style={{ padding: u.imageUrl ? 0 : '12px 14px', textDecoration: 'none', color: 'inherit', overflow: 'hidden' }}>
                     {u.imageUrl && <CulturalImage src={u.imageUrl} alt={u.imageAlt ?? u.title} variant="card" />}
                     <div style={u.imageUrl ? { padding: '12px 14px' } : undefined}>
                       <strong style={{ fontSize: '0.88rem' }}>{u.title}</strong>
@@ -106,10 +121,10 @@ export default async function PlaceDetailPage({
 
           {dishes.length > 0 && (
             <section>
-              <h2>Kuliner Khas ({dishes.length})</h2>
+              <h2>{lang === 'en' ? `Traditional Cuisine (${dishes.length})` : `Kuliner Khas (${dishes.length})`}</h2>
               <div className="archive-grid">
                 {dishes.map((d) => (
-                  <Link key={d.slug} href={`/dishes/${d.slug}`} className={`card-surface ${d.imageUrl ? 'archive-card--media' : ''}`} style={{ padding: d.imageUrl ? 0 : '12px 14px', textDecoration: 'none', color: 'inherit', overflow: 'hidden' }}>
+                  <Link key={d.slug} href={withLang(`/dishes/${d.slug}`, lang)} className={`card-surface ${d.imageUrl ? 'archive-card--media' : ''}`} style={{ padding: d.imageUrl ? 0 : '12px 14px', textDecoration: 'none', color: 'inherit', overflow: 'hidden' }}>
                     {d.imageUrl && <CulturalImage src={d.imageUrl} alt={d.imageAlt ?? d.title} variant="card" />}
                     <div style={d.imageUrl ? { padding: '12px 14px' } : undefined}>
                       <strong style={{ fontSize: '0.88rem' }}>{d.title}</strong>
@@ -123,10 +138,10 @@ export default async function PlaceDetailPage({
 
           {figures.length > 0 && (
             <section>
-              <h2>Tokoh Terkait ({figures.length})</h2>
+              <h2>{lang === 'en' ? `Related Figures (${figures.length})` : `Tokoh Terkait (${figures.length})`}</h2>
               <div className="archive-grid">
                 {figures.map((fg) => (
-                  <Link key={fg.slug} href={`/figures/${fg.slug}`} className={`card-surface ${fg.imageUrl ? 'archive-card--media' : ''}`} style={{ padding: fg.imageUrl ? 0 : '12px 14px', textDecoration: 'none', color: 'inherit', overflow: 'hidden' }}>
+                  <Link key={fg.slug} href={withLang(`/figures/${fg.slug}`, lang)} className={`card-surface ${fg.imageUrl ? 'archive-card--media' : ''}`} style={{ padding: fg.imageUrl ? 0 : '12px 14px', textDecoration: 'none', color: 'inherit', overflow: 'hidden' }}>
                     {fg.imageUrl && (
                       <CulturalImage
                         src={fg.imageUrl}
@@ -148,10 +163,10 @@ export default async function PlaceDetailPage({
 
           {tourism.length > 0 && (
             <section>
-              <h2>Rute Wisata ({tourism.length})</h2>
+              <h2>{lang === 'en' ? `Tourism Routes (${tourism.length})` : `Rute Wisata (${tourism.length})`}</h2>
               <div className="archive-grid">
                 {tourism.map((tr) => (
-                  <Link key={tr.slug} href={`/tourism/${tr.slug}`} className={`card-surface ${tr.imageUrl ? 'archive-card--media' : ''}`} style={{ padding: tr.imageUrl ? 0 : '12px 14px', textDecoration: 'none', color: 'inherit', overflow: 'hidden' }}>
+                  <Link key={tr.slug} href={withLang(`/tourism/${tr.slug}`, lang)} className={`card-surface ${tr.imageUrl ? 'archive-card--media' : ''}`} style={{ padding: tr.imageUrl ? 0 : '12px 14px', textDecoration: 'none', color: 'inherit', overflow: 'hidden' }}>
                     {tr.imageUrl && <CulturalImage src={tr.imageUrl} alt={tr.imageAlt ?? tr.title} variant="card" />}
                     <div style={tr.imageUrl ? { padding: '12px 14px' } : undefined}>
                       <strong style={{ fontSize: '0.88rem' }}>{tr.title}</strong>
@@ -165,10 +180,10 @@ export default async function PlaceDetailPage({
 
           {clans.length > 0 && (
             <section>
-              <h2>Marga Terkait ({clans.length})</h2>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '10px' }}>
+              <h2>{lang === 'en' ? `Origin Clans (${clans.length})` : `Marga Terkait (${clans.length})`}</h2>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(230px, 100%), 1fr))', gap: '10px' }}>
                 {clans.map((c) => (
-                  <Link key={c.slug} href={`/clans/${c.slug}`} className="card-surface" style={{ padding: '12px 14px', textDecoration: 'none', color: 'inherit' }}>
+                  <Link key={c.slug} href={withLang(`/clans/${c.slug}`, lang)} className="card-surface" style={{ padding: '12px 14px', textDecoration: 'none', color: 'inherit' }}>
                     <strong style={{ fontSize: '0.88rem' }}>{c.name}</strong>
                     <p style={{ margin: '4px 0 0', fontSize: '0.76rem', color: 'var(--color-text-secondary)' }}>{c.story}</p>
                   </Link>
@@ -179,10 +194,10 @@ export default async function PlaceDetailPage({
 
           {customs.length > 0 && (
             <section>
-              <h2>Adat &amp; Kekerabatan ({customs.length})</h2>
+              <h2>{lang === 'en' ? `Customs & Kinship (${customs.length})` : `Adat & Kekerabatan (${customs.length})`}</h2>
               <div className="archive-grid">
                 {customs.map((cu) => (
-                  <Link key={cu.slug} href={`/customs/${cu.slug}`} className={`card-surface ${cu.imageUrl ? 'archive-card--media' : ''}`} style={{ padding: cu.imageUrl ? 0 : '12px 14px', textDecoration: 'none', color: 'inherit', overflow: 'hidden' }}>
+                  <Link key={cu.slug} href={withLang(`/customs/${cu.slug}`, lang)} className={`card-surface ${cu.imageUrl ? 'archive-card--media' : ''}`} style={{ padding: cu.imageUrl ? 0 : '12px 14px', textDecoration: 'none', color: 'inherit', overflow: 'hidden' }}>
                     {cu.imageUrl && <CulturalImage src={cu.imageUrl} alt={cu.imageAlt ?? cu.title} variant="card" />}
                     <div style={cu.imageUrl ? { padding: '12px 14px' } : undefined}>
                       <strong style={{ fontSize: '0.88rem' }}>{cu.title}</strong>
@@ -196,10 +211,10 @@ export default async function PlaceDetailPage({
 
           {songs.length > 0 && (
             <section>
-              <h2>Lagu &amp; Musik ({songs.length})</h2>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(270px, 1fr))', gap: '10px' }}>
+              <h2>{lang === 'en' ? `Songs & Music (${songs.length})` : `Lagu & Musik (${songs.length})`}</h2>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(270px, 100%), 1fr))', gap: '10px' }}>
                 {songs.map((s) => (
-                  <SongPlayerCard key={s.slug} song={s} />
+                  <SongPlayerCard key={s.slug} song={s} lang={lang} />
                 ))}
               </div>
             </section>
@@ -207,10 +222,10 @@ export default async function PlaceDetailPage({
 
           {history.length > 0 && (
             <section>
-              <h2>Sejarah &amp; Linimasa ({history.length})</h2>
+              <h2>{lang === 'en' ? `History & Timeline (${history.length})` : `Sejarah & Linimasa (${history.length})`}</h2>
               <div className="archive-grid">
                 {history.map((h) => (
-                  <Link key={h.slug} href={`/history/${h.slug}`} className={`card-surface ${h.imageUrl ? 'archive-card--media' : ''}`} style={{ padding: h.imageUrl ? 0 : '12px 14px', textDecoration: 'none', color: 'inherit', overflow: 'hidden' }}>
+                  <Link key={h.slug} href={withLang(`/history/${h.slug}`, lang)} className={`card-surface ${h.imageUrl ? 'archive-card--media' : ''}`} style={{ padding: h.imageUrl ? 0 : '12px 14px', textDecoration: 'none', color: 'inherit', overflow: 'hidden' }}>
                     {h.imageUrl && (
                       <CulturalImage
                         src={h.imageUrl}

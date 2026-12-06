@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Search, X, MapPin } from 'lucide-react';
-import type { SeedBundle } from '@/lib/data';
-import { useMapStore } from '@/lib/store';
+import type { SeedBundle } from '../lib/data';
+import { useMapStore } from '../lib/store';
 import { CATEGORY_LABELS } from './CategoryIcon';
+import { withLang } from '../lib/locale';
 
 export function SearchModal({
   bundle,
@@ -23,6 +24,41 @@ export function SearchModal({
   const selectPlace = useMapStore((s) => s.selectPlace);
   const selectPuak = useMapStore((s) => s.selectPuak);
   const [query, setQuery] = useState('');
+  const [fetchedBundles, setFetchedBundles] = useState<Partial<Record<'id' | 'en', SeedBundle>>>({});
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
+
+  const activeBundle = fetchedBundles[lang] ?? bundle;
+
+  // Lazy load full dataset when SearchModal opens against a projected landing bundle
+  useEffect(() => {
+    if (!open || bundle.clans.length > 0 || fetchedBundles[lang]) return;
+    let active = true;
+    fetch(`/api/seed?scope=full&lang=${lang}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: SeedBundle | null) => {
+        if (active && data) {
+          setFetchedBundles((prev) => ({ ...prev, [lang]: data }));
+        }
+      })
+      .catch(() => {
+        // fallback cleanly to passed bundle
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, bundle.clans.length, lang, fetchedBundles]);
+
+  // Global Cmd/Ctrl+K shortcut + Escape close + focus restoration
+  useEffect(() => {
+    if (open) {
+      prevFocusRef.current = document.activeElement as HTMLElement | null;
+    } else if (prevFocusRef.current) {
+      const target = prevFocusRef.current;
+      prevFocusRef.current = null;
+      window.requestAnimationFrame(() => target.focus?.());
+    }
+  }, [open]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -31,6 +67,20 @@ export function SearchModal({
         setOpen(!open);
       } else if (e.key === 'Escape' && open) {
         setOpen(false);
+      } else if (e.key === 'Tab' && open && dialogRef.current) {
+        const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -49,17 +99,17 @@ export function SearchModal({
       href: string;
     }> = [];
 
-    for (const p of bundle.puak) {
+    for (const p of activeBundle.puak) {
       if (p.name.toLowerCase().includes(q) || p.kinshipSystem.toLowerCase().includes(q)) {
-        out.push({ type: 'puak', slug: p.slug, title: `Puak ${p.name}`, href: `/puak/${p.slug}` });
+        out.push({ type: 'puak', slug: p.slug, title: p.name, href: `/puak/${p.slug}` });
       }
     }
-    for (const pl of bundle.places) {
+    for (const pl of activeBundle.places) {
       if (pl.name.toLowerCase().includes(q) || (pl.description ?? '').toLowerCase().includes(q)) {
         out.push({ type: 'place', slug: pl.slug, title: pl.name, placeSlug: pl.slug, href: `/places/${pl.slug}` });
       }
     }
-    for (const c of bundle.clans) {
+    for (const c of activeBundle.clans) {
       if (
         c.name.toLowerCase().includes(q) ||
         c.aliases.some((a) => a.toLowerCase().includes(q))
@@ -67,13 +117,13 @@ export function SearchModal({
         out.push({
           type: 'clan',
           slug: c.slug,
-          title: `Marga ${c.name}`,
+          title: lang === 'en' ? `Clan ${c.name}` : `Marga ${c.name}`,
           placeSlug: c.originPlace,
           href: `/clans/${c.slug}`,
         });
       }
     }
-    for (const cu of bundle.customs) {
+    for (const cu of activeBundle.customs) {
       if (cu.title.toLowerCase().includes(q) || cu.body.toLowerCase().includes(q)) {
         out.push({
           type: 'custom',
@@ -84,7 +134,7 @@ export function SearchModal({
         });
       }
     }
-    for (const s of bundle.songs) {
+    for (const s of activeBundle.songs) {
       if (s.title.toLowerCase().includes(q) || (s.composer ?? '').toLowerCase().includes(q)) {
         out.push({
           type: 'song',
@@ -95,7 +145,7 @@ export function SearchModal({
         });
       }
     }
-    for (const h of bundle.historyEvents) {
+    for (const h of activeBundle.historyEvents) {
       if (h.title.toLowerCase().includes(q) || h.body.toLowerCase().includes(q)) {
         out.push({
           type: 'history_event',
@@ -106,32 +156,32 @@ export function SearchModal({
         });
       }
     }
-    for (const u of bundle.ulos) {
+    for (const u of activeBundle.ulos) {
       if (u.title.toLowerCase().includes(q) || u.localTerm.toLowerCase().includes(q) || u.meaning.toLowerCase().includes(q)) {
         out.push({ type: 'ulos', slug: u.slug, title: u.title, placeSlug: u.placeSlugs[0], href: `/ulos/${u.slug}` });
       }
     }
-    for (const d of bundle.dishes) {
+    for (const d of activeBundle.dishes) {
       if (d.title.toLowerCase().includes(q) || d.ingredients.toLowerCase().includes(q) || d.body.toLowerCase().includes(q)) {
         out.push({ type: 'dish', slug: d.slug, title: d.title, placeSlug: d.placeSlugs[0], href: `/dishes/${d.slug}` });
       }
     }
-    for (const tr of bundle.tourismRoutes) {
+    for (const tr of activeBundle.tourismRoutes) {
       if (tr.title.toLowerCase().includes(q) || tr.body.toLowerCase().includes(q)) {
         out.push({ type: 'tourism', slug: tr.slug, title: tr.title, placeSlug: tr.placeSlugs[0], href: `/tourism/${tr.slug}` });
       }
     }
-    for (const fg of bundle.figures) {
+    for (const fg of activeBundle.figures) {
       if (fg.name.toLowerCase().includes(q) || fg.roleLabel.toLowerCase().includes(q) || fg.biography.toLowerCase().includes(q)) {
         out.push({ type: 'figure', slug: fg.slug, title: fg.name, placeSlug: fg.placeSlugs[0], href: `/figures/${fg.slug}` });
       }
     }
-    for (const hs of bundle.houses) {
+    for (const hs of activeBundle.houses) {
       if (hs.name.toLowerCase().includes(q) || hs.architectureStyle.toLowerCase().includes(q) || hs.description.toLowerCase().includes(q)) {
         out.push({ type: 'house', slug: hs.slug, title: hs.name, placeSlug: hs.placeSlugs[0], href: `/houses/${hs.slug}` });
       }
     }
-    for (const gl of bundle.glossaryTerms) {
+    for (const gl of activeBundle.glossaryTerms) {
       if (
         gl.term.toLowerCase().includes(q) ||
         gl.variants.some((v) => v.toLowerCase().includes(q)) ||
@@ -141,15 +191,19 @@ export function SearchModal({
       }
     }
     return out.slice(0, 18);
-  }, [query, bundle]);
+  }, [query, activeBundle, lang]);
 
   if (!open) return null;
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="global-search-label"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) setOpen(false);
+      }}
       style={{
         position: 'fixed',
         inset: 0,
@@ -198,51 +252,48 @@ export function SearchModal({
                 : `Tidak ditemukan hasil untuk "${query}". Coba kata kunci marga, lokasi (mis. Samosir, Bakara), atau istilah adat.`}
             </p>
           )}
-          {results.map((r) => {
-            const qs = lang === 'en' ? '?lang=en' : '';
-            return (
-              <div key={`${r.type}:${r.slug}`} className="search-modal-item">
-                <div style={{ minWidth: 0 }}>
-                  <div className="search-modal-item-type">{CATEGORY_LABELS[r.type] ?? r.type}</div>
-                  <Link
-                    href={`${r.href}${r.href.includes('#') ? '' : qs}`}
-                    onClick={() => setOpen(false)}
-                    className="search-modal-item-title"
-                  >
-                    {r.title}
-                  </Link>
-                </div>
-
-                {(r.placeSlug || r.type === 'puak') && (
-                  <button
-                    type="button"
-                    className="archive-btn"
-                    style={{ flexShrink: 0 }}
-                    onClick={() => {
-                      if (navigateOnFlyTo) {
-                        const params = new URLSearchParams();
-                        if (lang === 'en') params.set('lang', 'en');
-                        if (r.type === 'puak') params.set('puak', r.slug);
-                        else if (r.placeSlug) {
-                          params.set('place', r.placeSlug);
-                          if (r.type !== 'place') params.set('tab', r.type);
-                        }
-                        setOpen(false);
-                        router.push(`/peta?${params.toString()}`);
-                        return;
-                      }
-                      if (r.type === 'puak') selectPuak(r.slug);
-                      else if (r.placeSlug) selectPlace(r.placeSlug, r.type === 'place' ? 'clan' : (r.type as any));
-                      setOpen(false);
-                    }}
-                  >
-                    <MapPin size={13} aria-hidden="true" />
-                    {lang === 'en' ? 'Open on Map' : 'Terbang ke Lokasi'}
-                  </button>
-                )}
+          {results.map((r) => (
+            <div key={`${r.type}:${r.slug}`} className="search-modal-item">
+              <div style={{ minWidth: 0 }}>
+                <div className="search-modal-item-type">{CATEGORY_LABELS[r.type] ?? r.type}</div>
+                <Link
+                  href={withLang(r.href, lang)}
+                  onClick={() => setOpen(false)}
+                  className="search-modal-item-title"
+                >
+                  {r.title}
+                </Link>
               </div>
-            );
-          })}
+
+              {(r.placeSlug || r.type === 'puak') && (
+                <button
+                  type="button"
+                  className="archive-btn"
+                  style={{ flexShrink: 0 }}
+                  onClick={() => {
+                    if (navigateOnFlyTo) {
+                      const params = new URLSearchParams();
+                      if (lang === 'en') params.set('lang', 'en');
+                      if (r.type === 'puak') params.set('puak', r.slug);
+                      else if (r.placeSlug) {
+                        params.set('place', r.placeSlug);
+                        if (r.type !== 'place') params.set('tab', r.type);
+                      }
+                      setOpen(false);
+                      router.push(`/peta?${params.toString()}`);
+                      return;
+                    }
+                    if (r.type === 'puak') selectPuak(r.slug);
+                    else if (r.placeSlug) selectPlace(r.placeSlug, r.type === 'place' ? 'clan' : (r.type as any));
+                    setOpen(false);
+                  }}
+                >
+                  <MapPin size={13} aria-hidden="true" />
+                  {lang === 'en' ? 'Open on Map' : 'Terbang ke Lokasi'}
+                </button>
+              )}
+            </div>
+          ))}
         </div>
       </div>
     </div>

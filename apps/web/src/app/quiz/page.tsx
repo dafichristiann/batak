@@ -1,12 +1,24 @@
 import type { Metadata } from 'next';
 import { getServerSeedBundle } from '@/lib/data';
+import { resolveLocale } from '@/lib/locale';
 import { SiteHeader } from '@/components/SiteHeader';
 import { QuizClient } from '@/components/QuizClient';
 
-export const metadata: Metadata = {
-  title: 'Kuis Budaya Tanah Batak',
-  description: 'Uji pemahaman geografi, aksara Surat Batak, kekerabatan, musik, dan kuliner enam puak lengkap dengan penjelasan bersumber.',
-};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ lang?: string }>;
+}): Promise<Metadata> {
+  const sp = await searchParams;
+  const lang = resolveLocale(sp.lang);
+  return {
+    title: lang === 'en' ? 'Batak Cultural Knowledge Quiz · Tanah Batak' : 'Kuis Budaya Tanah Batak · Tanah Batak',
+    description:
+      lang === 'en'
+        ? 'Test your understanding of Batak geography, Surat Batak script, kinship, music, and traditional cuisine with cited explanations.'
+        : 'Uji pemahaman geografi, aksara Surat Batak, kekerabatan, musik, dan kuliner enam puak lengkap dengan penjelasan bersumber.',
+  };
+}
 
 export default async function QuizPage({
   searchParams,
@@ -14,7 +26,7 @@ export default async function QuizPage({
   searchParams: Promise<{ lang?: string }>;
 }) {
   const sp = await searchParams;
-  const lang = sp.lang === 'en' ? 'en' : 'id';
+  const lang = resolveLocale(sp.lang);
   const bundle = getServerSeedBundle(lang);
 
   return (
@@ -22,7 +34,7 @@ export default async function QuizPage({
       <SiteHeader active="quiz" lang={lang} />
       <main id="main-content" style={{ maxWidth: '900px', margin: '0 auto', padding: '32px 16px 64px' }}>
         <h1 style={{ margin: '0 0 8px' }}>
-          {lang === 'en' ? 'Batak Cultural Knowledge Quiz (F-20)' : 'Kuis Budaya Tanah Batak (F-20)'}
+          {lang === 'en' ? 'Batak Cultural Knowledge Quiz' : 'Kuis Budaya Tanah Batak'}
         </h1>
         <p style={{ margin: '0 0 24px', color: 'var(--color-text-secondary)', maxWidth: '68ch' }}>
           {lang === 'en'

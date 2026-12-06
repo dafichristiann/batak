@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  ELEV_SCALE,
   LANDMARK_COORDS,
   WATER_LEVEL_M,
   isCoastalOcean,
@@ -26,6 +27,9 @@ export interface ExplorerControlInput {
   steer: number; // -1..+1 (positive = turn left)
   boost: boolean;
   brake?: boolean;
+  jump?: boolean; // Spasi loncat saat mengendarai Motor
+  climb?: number; // -1..+1 (terbang naik/turun saat mode pesawat)
+  aircraftMode?: boolean;
   lookDeltaYaw: number;
   lookDeltaPitch: number;
   headlightOn?: boolean;
@@ -42,6 +46,10 @@ export interface ExplorerTelemetry {
   isBridgeDeck: boolean;
   waterBody: SurfaceSample['waterBody'];
   justTransformed: boolean;
+  crashed?: boolean;
+  justCrashed?: boolean;
+  justRespawned?: boolean;
+  justJumped?: boolean;
 }
 
 export interface TobaCharacterRig {
@@ -60,7 +68,6 @@ export interface TobaCharacterRig {
   getTelemetry: () => ExplorerTelemetry;
 }
 
-const ELEV_SCALE = 0.0058;
 const WORLD_LIMIT_X = 54.0;
 const WORLD_LIMIT_Z = 95.5;
 
@@ -77,6 +84,46 @@ const LANDMARK_WORLD_CORES: ReadonlyArray<{ x: number; z: number; radius: number
     return { x: pos.x, z: pos.z, radius };
   },
 );
+
+function buildCraftCapsuleColliders(
+  cx: number,
+  cz: number,
+  rotY: number,
+  spanHalfLen: number,
+  radius: number,
+): Array<{ x: number; z: number; radius: number }> {
+  const fx = Math.cos(rotY);
+  const fz = -Math.sin(rotY);
+  return [-spanHalfLen, 0, spanHalfLen].map((offset) => ({
+    x: cx + fx * offset,
+    z: cz + fz * offset,
+    radius,
+  }));
+}
+
+// Collider perahu Solu Bolon, perahu wisata/dagang, & dermaga sepanjang lambung agar perahu pemain tidak tembus
+const WATER_CRAFT_COLLIDERS: ReadonlyArray<{ x: number; z: number; radius: number }> = (() => {
+  const danau = lngLatToWorld(98.98, 2.40);
+  const tomok = lngLatToWorld(98.862, 2.62);
+  const balige = lngLatToWorld(99.0653, 2.3356);
+  const muara = lngLatToWorld(98.9239, 2.3553);
+  const barus = lngLatToWorld(98.3994, 2.0124);
+  return [
+    // Armada Solu Bolon Danau Toba (lambung utama 2.44u + 2 pengawal V-formasi)
+    ...buildCraftCapsuleColliders(danau.x, danau.z, Math.PI * 0.75, 0.78, 0.44),
+    ...buildCraftCapsuleColliders(danau.x - 1.05, danau.z + 1.35, Math.PI * 0.75, 0.34, 0.28),
+    ...buildCraftCapsuleColliders(danau.x + 1.35, danau.z - 1.05, Math.PI * 0.75, 0.34, 0.28),
+    // Perahu kanal Pangururan
+    ...buildCraftCapsuleColliders(PANGURURAN_POS.x + 0.12, PANGURURAN_POS.z + 1.52, Math.PI * 0.48, 0.34, 0.26),
+    ...buildCraftCapsuleColliders(PANGURURAN_POS.x - 0.14, PANGURURAN_POS.z + 2.25, -Math.PI * 0.44, 0.3, 0.25),
+    // Dermaga & perahu tepi danau/laut
+    ...buildCraftCapsuleColliders(tomok.x + 2.26, tomok.z - 0.12, Math.PI * 0.38, 0.38, 0.28),
+    ...buildCraftCapsuleColliders(balige.x - 0.36, balige.z - 1.72, 0.08, 0.42, 0.28),
+    ...buildCraftCapsuleColliders(balige.x + 0.78, balige.z - 1.68, -0.35, 0.34, 0.26),
+    ...buildCraftCapsuleColliders(muara.x + 1.26, muara.z - 1.08, Math.PI * 0.6, 0.44, 0.3),
+    ...buildCraftCapsuleColliders(barus.x - 1.95, barus.z + 1.15, Math.PI * 0.18, 0.54, 0.36),
+  ];
+})();
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -203,15 +250,20 @@ export function sampleExplorerSurface(
 /**
  * Menjaga karakter tetap di dalam lempeng diorama dan mencegah menembus inti bangunan landmark.
  */
-function resolveCollisions(
+export function resolveCollisions(
   x: number,
   z: number,
   vehicle: VehicleKind,
   isBridgeDeck: boolean,
-  envColliders: ReadonlyArray<TerrainCollider>,
+  envColliders: ReadonlyArray<TerrainCollider> = [],
 ): { x: number; z: number } {
   let rx = Math.max(-WORLD_LIMIT_X, Math.min(WORLD_LIMIT_X, x));
   let rz = Math.max(-WORLD_LIMIT_Z, Math.min(WORLD_LIMIT_Z, z));
+
+  // Pesawat terbang bebas di udara di atas seluruh daratan, jembatan, dan puncak gunung
+  if (vehicle === 'pesawat') {
+    return { x: rx, z: rz };
+  }
 
   // Di atas dek Jembatan Tano Ponggol: jaga di jalur aspal agar tidak menembus pagar samping jembatan
   const bx = rx - PANGURURAN_POS.x;
@@ -243,6 +295,24 @@ function resolveCollisions(
       const scale = core.radius / dist;
       rx = core.x + dx * scale;
       rz = core.z + dz * scale;
+    }
+  }
+
+  // Dorongan halus keluar dari perahu Solu Bolon & perahu tambat (2 iterasi agar kapsul lambung kokoh dari segala arah)
+  if (vehicle === 'perahu') {
+    const playerBoatMargin = 0.44;
+    for (let pass = 0; pass < 2; pass++) {
+      for (const craft of WATER_CRAFT_COLLIDERS) {
+        const dx = rx - craft.x;
+        const dz = rz - craft.z;
+        const minDist = craft.radius + playerBoatMargin;
+        const dist = Math.hypot(dx, dz);
+        if (dist < minDist && dist > 1e-4) {
+          const scale = minDist / dist;
+          rx = craft.x + dx * scale;
+          rz = craft.z + dz * scale;
+        }
+      }
     }
   }
 
@@ -283,8 +353,8 @@ export function getSpawnCoordinatesForPlace(placeSlug?: string | null): { x: num
   }
 
   if (placeSlug === 'danau-toba') {
-    const pos = lngLatToWorld(98.92, 2.545);
-    return { x: pos.x, z: pos.z, yaw: Math.PI * 0.25 };
+    const pos = lngLatToWorld(98.98, 2.40);
+    return { x: pos.x - 1.65, z: pos.z - 1.45, yaw: -Math.PI * 0.25 };
   }
 
   const idxMap: Record<string, [number, number, number]> = {
@@ -371,6 +441,26 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
     ulosRed: new THREE.MeshStandardMaterial({ color: '#B02A22', roughness: 0.66, side: THREE.DoubleSide }),
     helmet: new THREE.MeshStandardMaterial({ color: '#F6F2E9', roughness: 0.32, metalness: 0.15 }),
     visor: new THREE.MeshStandardMaterial({ color: '#1B2D38', roughness: 0.12, metalness: 0.75 }),
+    planeWhite: new THREE.MeshStandardMaterial({ color: '#FBF8F1', roughness: 0.28, metalness: 0.22 }),
+    planeGlass: new THREE.MeshStandardMaterial({
+      color: '#9BE3F0',
+      roughness: 0.08,
+      metalness: 0.45,
+      transparent: true,
+      opacity: 0.55,
+    }),
+    navPort: new THREE.MeshStandardMaterial({
+      color: '#FF4E42',
+      emissive: '#FF3B2F',
+      emissiveIntensity: 1.25,
+      roughness: 0.2,
+    }),
+    navStarboard: new THREE.MeshStandardMaterial({
+      color: '#4EE88A',
+      emissive: '#2EDB73',
+      emissiveIntensity: 1.25,
+      roughness: 0.2,
+    }),
   };
 
   // =========================================================================
@@ -527,18 +617,199 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
   propBlade.position.z = 0.045;
   rudderGroup.add(propHub, propBlade);
 
-  // Dayung pendayung kiri-kanan bergerak ritmis
-  const paddleLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.28, 8), M.woodDeck);
-  paddleLeft.rotation.z = -0.78;
-  paddleLeft.position.set(-0.15, 0.12, -0.02);
-  const paddleRight = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.28, 8), M.woodDeck);
-  paddleRight.rotation.z = 0.78;
-  paddleRight.position.set(0.15, 0.12, -0.02);
+  // Dayung pendayung kiri-kanan berengsel di tepi perahu (lengkap dengan bilah kayu lebar untuk animasi kayuh elips masuk-air)
+  const makeArticulatedOar = (side: -1 | 1) => {
+    const oarPivot = new THREE.Group();
+    oarPivot.position.set(side * 0.118, 0.135, -0.01);
+
+    const oarArm = new THREE.Group();
+    oarArm.rotation.z = side * 0.72;
+
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.008, 0.23, 8), M.woodDeck);
+    handle.position.set(0, -0.045, 0);
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.11, 0.009), M.woodHull);
+    blade.position.set(0, -0.175, 0);
+    const bladeTrim = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.014, 0.011), M.crimson);
+    bladeTrim.position.set(0, -0.13, 0);
+
+    oarArm.add(handle, blade, bladeTrim);
+    oarPivot.add(oarArm);
+    return oarPivot;
+  };
+  const paddleLeft = makeArticulatedOar(-1);
+  const paddleRight = makeArticulatedOar(1);
 
   boatGroup.add(prowStem, prowFinial, prowPennant, sternStem, rudderGroup, paddleLeft, paddleRight);
   boatGroup.scale.setScalar(0.001);
   boatGroup.visible = false;
   tiltPivot.add(boatGroup);
+
+  // =========================================================================
+  // 2B. MODEL PESAWAT PERINTIS BATAK (Amfibi sayap tinggi & pelampung, hadap -Z)
+  // =========================================================================
+  const planeGroup = new THREE.Group();
+  planeGroup.name = 'explorer-pesawat';
+
+  // Grup eksterior lengkap (tampak pada TPP & animasi morphing)
+  const planeExteriorGroup = new THREE.Group();
+
+  // Badan pesawat utama + moncong aerodinamis + ekor tirus (-Y belakang +Z, +Y depan -Z)
+  const fuselageMain = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.072, 0.54, 16), M.planeWhite);
+  fuselageMain.rotation.x = -Math.PI / 2;
+  fuselageMain.position.set(0, 0.265, 0.02);
+
+  const fuselageNose = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.084, 0.2, 16), M.crimson);
+  fuselageNose.rotation.x = -Math.PI / 2;
+  fuselageNose.position.set(0, 0.258, -0.34);
+
+  const fuselageTail = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.024, 0.32, 14), M.planeWhite);
+  fuselageTail.rotation.x = -Math.PI / 2;
+  fuselageTail.position.set(0, 0.275, 0.44);
+
+  // Garis livery Ulos merah & emas sepanjang sisi badan pesawat
+  const fuselageStripe = new THREE.Mesh(new THREE.BoxGeometry(0.182, 0.024, 0.62), M.gold);
+  fuselageStripe.position.set(0, 0.25, 0.04);
+
+  // Kanopi kaca kokpit TPP
+  const canopyMesh = new THREE.Mesh(new THREE.SphereGeometry(0.084, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), M.planeGlass);
+  canopyMesh.scale.set(0.95, 0.86, 1.85);
+  canopyMesh.position.set(0, 0.345, -0.04);
+
+  // Sayap tinggi membentang lebar
+  const mainWing = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.024, 0.22), M.planeWhite);
+  mainWing.position.set(0, 0.455, 0.05);
+  const wingStripe = new THREE.Mesh(new THREE.BoxGeometry(1.19, 0.026, 0.044), M.crimson);
+  wingStripe.position.set(0, 0.456, -0.01);
+
+  const wingTipL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.028, 0.23), M.gold);
+  wingTipL.position.set(-0.62, 0.46, 0.05);
+  const wingTipR = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.028, 0.23), M.gold);
+  wingTipR.position.set(0.62, 0.46, 0.05);
+
+  const navLightPort = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), M.navPort);
+  navLightPort.position.set(-0.665, 0.464, 0.0);
+  const navLightStarboard = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), M.navStarboard);
+  navLightStarboard.position.set(0.665, 0.464, 0.0);
+
+  // Penyangga sayap (wing struts) kiri-kanan
+  const makeStrut = (sx: number) => {
+    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.36, 8), M.charcoal);
+    strut.rotation.z = sx * -0.94;
+    strut.position.set(sx * 0.22, 0.345, 0.03);
+    return strut;
+  };
+  const wingStrutL = makeStrut(-1);
+  const wingStrutR = makeStrut(1);
+
+  // Stabilizer ekor vertikal & horizontal
+  const tailFin = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.19, 0.16), M.crimson);
+  tailFin.position.set(0, 0.39, 0.54);
+  const tailFinEmblem = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.055, 0.07), M.gold);
+  tailFinEmblem.position.set(0, 0.42, 0.545);
+  const tailPlane = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.018, 0.12), M.planeWhite);
+  tailPlane.position.set(0, 0.31, 0.54);
+
+  // Pelampung amfibi kembar di bawah badan pesawat
+  const makeFloat = (sx: number) => {
+    const floatGrp = new THREE.Group();
+    const pontoon = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.024, 0.52, 12), M.charcoal);
+    pontoon.rotation.x = Math.PI / 2;
+    pontoon.position.set(sx * 0.145, 0.075, -0.02);
+    const pontoonNose = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.09, 12), M.gold);
+    pontoonNose.rotation.x = -Math.PI / 2;
+    pontoonNose.position.set(sx * 0.145, 0.075, -0.325);
+    const strutF = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.19, 8), M.chrome);
+    strutF.rotation.z = sx * 0.25;
+    strutF.position.set(sx * 0.105, 0.165, -0.14);
+    const strutR = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.19, 8), M.chrome);
+    strutR.rotation.z = sx * 0.25;
+    strutR.position.set(sx * 0.105, 0.165, 0.11);
+    floatGrp.add(pontoon, pontoonNose, strutF, strutR);
+    return floatGrp;
+  };
+  const floatLeft = makeFloat(-1);
+  const floatRight = makeFloat(1);
+
+  // Baling-baling hidung pesawat ramping untuk eksterior TPP
+  const planePropGroup = new THREE.Group();
+  planePropGroup.position.set(0, 0.252, -0.455);
+  const planeSpinner = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.068, 14), M.gold);
+  planeSpinner.rotation.x = -Math.PI / 2;
+  planeSpinner.position.z = -0.026;
+  const planeBladeA = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.013, 0.005), M.charcoal);
+  const planeBladeB = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.34, 0.005), M.charcoal);
+  const planePropDiscMat = new THREE.MeshBasicMaterial({
+    color: '#E6ECEF',
+    transparent: true,
+    opacity: 0.14,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const planePropDisc = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.14, 24), planePropDiscMat);
+  planePropGroup.add(planeSpinner, planeBladeA, planeBladeB, planePropDisc);
+
+  planeExteriorGroup.add(
+    fuselageMain,
+    fuselageNose,
+    fuselageTail,
+    fuselageStripe,
+    canopyMesh,
+    mainWing,
+    wingStripe,
+    wingTipL,
+    wingTipR,
+    navLightPort,
+    navLightStarboard,
+    wingStrutL,
+    wingStrutR,
+    tailFin,
+    tailFinEmblem,
+    tailPlane,
+    floatLeft,
+    floatRight,
+    planePropGroup,
+  );
+
+  // Grup kokpit FPP terhubung rapi (kap mesin rendah menyatu ke moncong tirus + panel avionic bersih di atasnya)
+  const planeFppCockpitGroup = new THREE.Group();
+  planeFppCockpitGroup.name = 'explorer-pesawat-fpp-cockpit';
+  const fppCowling = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.078, 0.3, 16), M.planeWhite);
+  fppCowling.rotation.x = -Math.PI / 2 - 0.14;
+  fppCowling.position.set(0, 0.248, -0.22);
+  const fppNoseTip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.054, 0.19, 16), M.crimson);
+  fppNoseTip.rotation.x = -Math.PI / 2 - 0.16;
+  fppNoseTip.position.set(0, 0.222, -0.45);
+  const fppSpinnerCone = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.05, 14), M.gold);
+  fppSpinnerCone.rotation.x = -Math.PI / 2 - 0.16;
+  fppSpinnerCone.position.set(0, 0.205, -0.56);
+  const fppGlareShield = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.026, 0.046), M.charcoal);
+  fppGlareShield.position.set(0, 0.326, -0.26);
+  const fppTrimGold = new THREE.Mesh(new THREE.BoxGeometry(0.184, 0.004, 0.012), M.gold);
+  fppTrimGold.position.set(0, 0.34, -0.241);
+  const fppAvionic = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.014, 0.008), M.dashGlow);
+  fppAvionic.position.set(0, 0.328, -0.234);
+  const fppDialL = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.006, 12), M.gold);
+  fppDialL.rotation.x = Math.PI / 2;
+  fppDialL.position.set(-0.06, 0.328, -0.235);
+  const fppDialR = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.006, 12), M.gold);
+  fppDialR.rotation.x = Math.PI / 2;
+  fppDialR.position.set(0.06, 0.328, -0.235);
+  planeFppCockpitGroup.add(
+    fppCowling,
+    fppNoseTip,
+    fppSpinnerCone,
+    fppGlareShield,
+    fppTrimGold,
+    fppAvionic,
+    fppDialL,
+    fppDialR,
+  );
+  planeFppCockpitGroup.visible = false;
+
+  planeGroup.add(planeExteriorGroup, planeFppCockpitGroup);
+  planeGroup.scale.setScalar(0.001);
+  planeGroup.visible = false;
+  tiltPivot.add(planeGroup);
 
   // =========================================================================
   // 3. KARAKTER PENJELAJAH BATAK (Duduk mengemudi + Syal Ulos berkibar)
@@ -616,6 +887,9 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
       obj.receiveShadow = true;
     }
   });
+  canopyMesh.castShadow = false;
+  planePropDisc.castShadow = false;
+  planePropDisc.receiveShadow = false;
 
   // Cincin percikan transformasi Motor <-> Perahu
   const splashMat = new THREE.MeshBasicMaterial({
@@ -646,27 +920,258 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
     droplets.push({ mesh: dMesh, vel: new THREE.Vector3() });
   }
 
-  // Pool jejak riak air / kepulan debu daratan (zero-allocation di render loop)
-  const wakePool: Array<{
+  // Pool kepulan asap knalpot motor, debu ban daratan, uap knalpot tempel & percikan dayung perahu (volumetric Fresnel shader)
+  type SmokeKind = 'exhaust' | 'dust' | 'boatSteam' | 'spray';
+  const smokePool: Array<{
     mesh: THREE.Mesh;
-    mat: THREE.MeshBasicMaterial;
+    mat: THREE.ShaderMaterial;
+    vel: THREE.Vector3;
     age: number;
     life: number;
-    isWaterWake: boolean;
+    baseScale: number;
+    endScale: number;
+    maxOpacity: number;
+    kind: SmokeKind;
   }> = [];
-  const wakeGeo = new THREE.RingGeometry(0.05, 0.11, 16);
-  wakeGeo.rotateX(-Math.PI / 2);
-  for (let i = 0; i < 18; i++) {
-    const wMat = new THREE.MeshBasicMaterial({
-      color: '#DDF6FA',
+  const smokePuffGeo = new THREE.SphereGeometry(0.052, 10, 8);
+  const SMOKE_VERT = `
+    varying vec3 vViewNorm;
+    varying vec3 vViewDir;
+    varying vec3 vLocalPos;
+    void main() {
+      vLocalPos = normalize(position);
+      vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+      vViewNorm = normalize(normalMatrix * normal);
+      vViewDir = normalize(-mvPos.xyz);
+      gl_Position = projectionMatrix * mvPos;
+    }
+  `;
+  const SMOKE_FRAG = `
+    varying vec3 vViewNorm;
+    varying vec3 vViewDir;
+    varying vec3 vLocalPos;
+    uniform vec3 uColor;
+    uniform float uOpacity;
+    uniform float uSeed;
+    void main() {
+      float ndv = abs(dot(normalize(vViewNorm), normalize(vViewDir)));
+      float edgeSoft = pow(clamp(ndv, 0.0, 1.0), 1.85);
+      float wisp = 0.78 + 0.22 * sin(vLocalPos.x * 6.5 + uSeed) * cos(vLocalPos.y * 5.8 - uSeed * 0.7) * sin(vLocalPos.z * 6.2 + uSeed * 0.4);
+      float alpha = clamp(edgeSoft * wisp * uOpacity, 0.0, 1.0);
+      gl_FragColor = vec4(uColor, alpha);
+    }
+  `;
+  for (let i = 0; i < 34; i++) {
+    const sMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        uColor: { value: new THREE.Color('#D5D2CD') },
+        uOpacity: { value: 0 },
+        uSeed: { value: i * 1.37 },
+      },
+      vertexShader: SMOKE_VERT,
+      fragmentShader: SMOKE_FRAG,
+    });
+    const sMesh = new THREE.Mesh(smokePuffGeo, sMat);
+    sMesh.visible = false;
+    sMesh.frustumCulled = false;
+    vfxGroup.add(sMesh);
+    smokePool.push({
+      mesh: sMesh,
+      mat: sMat,
+      vel: new THREE.Vector3(),
+      age: 1,
+      life: 0.9,
+      baseScale: 0.4,
+      endScale: 1.8,
+      maxOpacity: 0.42,
+      kind: 'exhaust',
+    });
+  }
+
+  // Pita jejak ombak huruf V kontinu di kanan-kiri haluan Perahu Solu (menggantikan cincin datar patah)
+  const WAKE_POINTS = 24;
+  const boatWakeMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uOpacity: { value: 0.42 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying vec2 vUv;
+      uniform float uOpacity;
+      void main() {
+        float headFade = smoothstep(0.0, 0.14, vUv.x);
+        float tailFade = pow(1.0 - vUv.x, 1.55);
+        float across = sin(clamp(vUv.y, 0.0, 1.0) * 3.14159265);
+        float alpha = headFade * tailFade * pow(across, 1.15) * uOpacity;
+        vec3 foam = mix(vec3(0.68, 0.93, 0.98), vec3(0.96, 0.99, 1.0), 1.0 - vUv.x * 0.65);
+        gl_FragColor = vec4(foam, alpha);
+      }
+    `,
+  });
+  const makeWakeRibbon = (side: -1 | 1) => {
+    const geo = new THREE.BufferGeometry();
+    const positions = new Float32Array(WAKE_POINTS * 2 * 3);
+    const uvs = new Float32Array(WAKE_POINTS * 2 * 2);
+    const indices: number[] = [];
+    for (let i = 0; i < WAKE_POINTS; i++) {
+      const t = i / (WAKE_POINTS - 1);
+      const vIdx = i * 4;
+      uvs[vIdx] = t;
+      uvs[vIdx + 1] = 0;
+      uvs[vIdx + 2] = t;
+      uvs[vIdx + 3] = 1;
+      if (i < WAKE_POINTS - 1) {
+        const a = i * 2;
+        const b = i * 2 + 1;
+        const c = (i + 1) * 2;
+        const d = (i + 1) * 2 + 1;
+        indices.push(a, b, c, b, d, c);
+      }
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    const mesh = new THREE.Mesh(geo, boatWakeMat);
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    vfxGroup.add(mesh);
+    return {
+      side,
+      mesh,
+      geo,
+      positions,
+      history: [] as Array<{ x: number; y: number; z: number; rx: number; rz: number }>,
+    };
+  };
+  const boatWakeRibbons = [makeWakeRibbon(-1), makeWakeRibbon(1)];
+
+  // Pita uap contrail kontinu di kedua ujung sayap pesawat (triangle-strip ribbon halus tanpa partikel patah-patah)
+  const RIBBON_POINTS = 32;
+  const contrailRibbonMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uOpacity: { value: 0.44 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying vec2 vUv;
+      uniform float uOpacity;
+      void main() {
+        float headFade = smoothstep(0.0, 0.12, vUv.x);
+        float tailFade = pow(1.0 - vUv.x, 1.45);
+        float across = sin(clamp(vUv.y, 0.0, 1.0) * 3.14159265);
+        float edgeSoft = pow(across, 1.35);
+        float alpha = headFade * tailFade * edgeSoft * uOpacity;
+        vec3 col = mix(vec3(0.76, 0.91, 0.98), vec3(0.99, 0.995, 1.0), 1.0 - vUv.x * 0.45);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+
+  const makeWingRibbon = (side: -1 | 1) => {
+    const geo = new THREE.BufferGeometry();
+    const positions = new Float32Array(RIBBON_POINTS * 2 * 3);
+    const uvs = new Float32Array(RIBBON_POINTS * 2 * 2);
+    const indices: number[] = [];
+    for (let i = 0; i < RIBBON_POINTS; i++) {
+      const t = i / (RIBBON_POINTS - 1);
+      const vIdx = i * 4;
+      uvs[vIdx] = t;
+      uvs[vIdx + 1] = 0;
+      uvs[vIdx + 2] = t;
+      uvs[vIdx + 3] = 1;
+      if (i < RIBBON_POINTS - 1) {
+        const a = i * 2;
+        const b = i * 2 + 1;
+        const c = (i + 1) * 2;
+        const d = (i + 1) * 2 + 1;
+        indices.push(a, b, c, b, d, c);
+      }
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    const mesh = new THREE.Mesh(geo, contrailRibbonMat);
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    vfxGroup.add(mesh);
+    return {
+      side,
+      mesh,
+      geo,
+      positions,
+      history: [] as Array<{ x: number; y: number; z: number; rx: number; ry: number; rz: number }>,
+    };
+  };
+  const wingRibbons = [makeWingRibbon(-1), makeWingRibbon(1)];
+  const upAxisVec = new THREE.Vector3(0, 1, 0);
+  const tmpTipLocal = new THREE.Vector3();
+  const tmpRightLocal = new THREE.Vector3();
+
+  // VFX Ledakan Kecelakaan Pesawat (Bola api + gelombang kejut + serpihan asap/bara)
+  const explosionGroup = new THREE.Group();
+  explosionGroup.name = 'explorer-plane-explosion';
+  explosionGroup.visible = false;
+  vfxGroup.add(explosionGroup);
+
+  const fireballMat = new THREE.MeshBasicMaterial({
+    color: '#FF7B1C',
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+  const fireballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), fireballMat);
+  explosionGroup.add(fireballMesh);
+
+  const shockRingMat = new THREE.MeshBasicMaterial({
+    color: '#FFD24C',
+    transparent: true,
+    opacity: 0,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const shockRingMesh = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.38, 28), shockRingMat);
+  shockRingMesh.rotation.x = -Math.PI / 2;
+  explosionGroup.add(shockRingMesh);
+
+  const debrisGeo = new THREE.SphereGeometry(0.065, 8, 6);
+  const debrisParticles: Array<{
+    mesh: THREE.Mesh;
+    mat: THREE.MeshBasicMaterial;
+    vel: THREE.Vector3;
+    isSmoke: boolean;
+  }> = [];
+  for (let i = 0; i < 20; i++) {
+    const isSmoke = i % 2 === 1;
+    const pMat = new THREE.MeshBasicMaterial({
+      color: isSmoke ? '#4A433E' : '#FF8A24',
       transparent: true,
       opacity: 0,
-      side: THREE.DoubleSide,
+      depthWrite: false,
     });
-    const wMesh = new THREE.Mesh(wakeGeo, wMat);
-    wMesh.visible = false;
-    vfxGroup.add(wMesh);
-    wakePool.push({ mesh: wMesh, mat: wMat, age: 1, life: 0.8, isWaterWake: true });
+    const pMesh = new THREE.Mesh(debrisGeo, pMat);
+    pMesh.visible = false;
+    explosionGroup.add(pMesh);
+    debrisParticles.push({ mesh: pMesh, mat: pMat, vel: new THREE.Vector3(), isSmoke });
   }
 
   // =========================================================================
@@ -680,16 +1185,101 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
   let camPitch = -0.14;
   let speed = 0;
   let currentVehicle: VehicleKind = 'motor';
-  let morphProgress = 0; // 0 = full motor, 1 = full perahu
+  let morphProgress = 0; // 0 = full motor, 1 = full perahu (saat mode darat/air)
+  let planeWeight = 0; // 0 = motor/perahu, 1 = full pesawat
+  let planePitch = 0; // radian (+ hidung naik, - hidung menukik)
+  let verticalVel = 0;
+  let takeoffGraceTimer = 0;
+  let crashTimer = 0;
+  const CRASH_DURATION = 1.85;
+  let crashX = posX;
+  let crashY = posY;
+  let crashZ = posZ;
+  const respawnAnchor = { x: initSpawn.x, z: initSpawn.z, yaw: initSpawn.yaw };
   let transformPulse = 0;
   let splashTimer = 0;
-  let wakeSpawnAccum = 0;
-  let wakePoolCursor = 0;
+  let motorJumpHeight = 0;
+  let motorJumpVel = 0;
+  let motorJumpSquash = 0;
+  let oarPhase = 0;
+  let exhaustSpawnAccum = 0;
+  let dustSpawnAccum = 0;
+  let spraySpawnAccum = 0;
+  let smokeCursor = 0;
   let wheelAngle = 0;
+  let propAngle = 0;
   let smoothedNormal = new THREE.Vector3(0, 1, 0);
   const smoothedCamPos = new THREE.Vector3(posX, posY + 1, posZ + 1.8);
   const smoothedCamLook = new THREE.Vector3(posX, posY + 0.3, posZ);
   let camInitialized = false;
+
+  const spawnSmokePuff = (
+    kind: SmokeKind,
+    x: number,
+    y: number,
+    z: number,
+    vx: number,
+    vy: number,
+    vz: number,
+    life: number,
+    baseScale: number,
+    endScale: number,
+    maxOpacity: number,
+    hexColor: string,
+  ) => {
+    const slot = smokePool[smokeCursor];
+    smokeCursor = (smokeCursor + 1) % smokePool.length;
+    slot.kind = kind;
+    slot.age = 0;
+    slot.life = life;
+    slot.baseScale = baseScale;
+    slot.endScale = endScale;
+    slot.maxOpacity = maxOpacity;
+    slot.vel.set(vx, vy, vz);
+    slot.mat.uniforms.uColor.value.set(hexColor);
+    slot.mat.uniforms.uOpacity.value = maxOpacity;
+    slot.mesh.position.set(x, y, z);
+    slot.mesh.scale.setScalar(baseScale);
+    slot.mesh.visible = true;
+  };
+
+  const hideExplosion = () => {
+    explosionGroup.visible = false;
+    fireballMat.opacity = 0;
+    shockRingMat.opacity = 0;
+    for (const d of debrisParticles) {
+      d.mesh.visible = false;
+      d.mat.opacity = 0;
+    }
+  };
+
+  const triggerExplosion = (x: number, y: number, z: number) => {
+    crashTimer = CRASH_DURATION;
+    crashX = x;
+    crashY = y;
+    crashZ = z;
+    speed = 0;
+    verticalVel = 0;
+    explosionGroup.position.set(x, y, z);
+    explosionGroup.visible = true;
+    fireballMesh.scale.setScalar(0.5);
+    fireballMat.color.set('#FFB338');
+    fireballMat.opacity = 0.96;
+    shockRingMesh.scale.setScalar(0.6);
+    shockRingMat.opacity = 0.9;
+    for (let i = 0; i < debrisParticles.length; i++) {
+      const d = debrisParticles[i];
+      const ang = (i / debrisParticles.length) * Math.PI * 2 + (i % 3) * 0.22;
+      const radialSpd = d.isSmoke ? 1.1 + (i % 4) * 0.45 : 2.2 + (i % 5) * 0.65;
+      const upSpd = d.isSmoke ? 1.8 + (i % 3) * 0.7 : 2.6 + (i % 4) * 0.85;
+      d.mesh.position.set(0, 0.08, 0);
+      d.mesh.scale.setScalar(d.isSmoke ? 1.6 : 0.85);
+      d.vel.set(Math.cos(ang) * radialSpd, upSpd, Math.sin(ang) * radialSpd);
+      d.mat.color.set(d.isSmoke ? '#4A433E' : '#FF7B1C');
+      d.mat.opacity = 0.92;
+      d.mesh.visible = true;
+    }
+  };
 
   const triggerSplash = (x: number, y: number, z: number, intoWater: boolean) => {
     splashTimer = 0.55;
@@ -726,12 +1316,35 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
     posX = x;
     posZ = z;
     if (typeof newYaw === 'number') yaw = newYaw;
+    respawnAnchor.x = posX;
+    respawnAnchor.z = posZ;
+    respawnAnchor.yaw = yaw;
     const probe = sampleExplorerSurface(posX, posZ, 'motor', 1.5);
     currentVehicle = probe.isWater ? 'perahu' : 'motor';
     const surface = sampleExplorerSurface(posX, posZ, currentVehicle, probe.y);
     posY = surface.y;
     speed = 0;
+    planePitch = 0;
+    verticalVel = 0;
+    motorJumpHeight = 0;
+    motorJumpVel = 0;
+    motorJumpSquash = 0;
+    takeoffGraceTimer = 0;
+    crashTimer = 0;
+    hideExplosion();
     morphProgress = currentVehicle === 'perahu' ? 1 : 0;
+    planeWeight = 0;
+    for (const rb of wingRibbons) {
+      rb.history.length = 0;
+      rb.mesh.visible = false;
+    }
+    for (const wb of boatWakeRibbons) {
+      wb.history.length = 0;
+      wb.mesh.visible = false;
+    }
+    for (const s of smokePool) {
+      s.mesh.visible = false;
+    }
     smoothedNormal.copy(surface.normal);
     camInitialized = false;
     root.position.set(posX, posY, posZ);
@@ -748,6 +1361,9 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
       isBridgeDeck: surface.isBridgeDeck,
       waterBody: surface.waterBody,
       justTransformed: false,
+      crashed: false,
+      justCrashed: false,
+      justRespawned: false,
     };
     return lastTelemetry;
   };
@@ -764,35 +1380,176 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
     teleportTo: (x: number, z: number, newYaw?: number) => applyTransformInstant(x, z, newYaw),
     update: (dt, elapsedTime, input, viewMode, camera, reducedMotion) => {
       const safeDt = Math.min(Math.max(dt, 0.001), 0.05);
+      const flying = Boolean(input.aircraftMode);
+      const climbCmd = input.climb ?? 0;
+
+      // 0. Jika pesawat baru meledak: jalankan animasi ledakan lalu auto-respawn
+      if (crashTimer > 0) {
+        crashTimer = Math.max(0, crashTimer - safeDt);
+        const prog = 1 - crashTimer / CRASH_DURATION;
+
+        motorGroup.visible = false;
+        boatGroup.visible = false;
+        planeGroup.visible = false;
+        riderGroup.visible = false;
+        headlightSpot.intensity = 0;
+        for (const rb of wingRibbons) {
+          if (rb.history.length > 0) {
+            rb.history.length = 0;
+            rb.mesh.visible = false;
+          }
+        }
+
+        // Animasi bola api, gelombang kejut & serpihan bara/asap
+        fireballMesh.scale.setScalar(0.6 + Math.sin(Math.min(1, prog * 1.4) * Math.PI * 0.5) * 3.8);
+        fireballMat.opacity = Math.max(0, (1 - prog * 1.18) * 0.95);
+        fireballMat.color.set(prog < 0.3 ? '#FFD24C' : prog < 0.65 ? '#FF6B1A' : '#4E433D');
+
+        shockRingMesh.scale.setScalar(0.6 + prog * 6.2);
+        shockRingMat.opacity = Math.max(0, (1 - prog * 1.35) * 0.85);
+
+        for (const d of debrisParticles) {
+          d.vel.y -= (d.isSmoke ? 1.8 : 7.4) * safeDt;
+          d.mesh.position.addScaledVector(d.vel, safeDt);
+          if (d.isSmoke) {
+            d.mesh.scale.addScalar(1.4 * safeDt);
+          }
+          d.mat.opacity = Math.max(0, (1 - prog) * (d.isSmoke ? 0.62 : 0.92));
+        }
+
+        // Kamera mengamati titik ledakan dengan jelas (meski sebelumnya FPP)
+        const fwdCrashX = -Math.sin(yaw);
+        const fwdCrashZ = -Math.cos(yaw);
+        const boomCamPos = new THREE.Vector3(
+          crashX - fwdCrashX * 2.55,
+          crashY + 1.25 + prog * 0.45,
+          crashZ - fwdCrashZ * 2.55,
+        );
+        camera.position.lerp(boomCamPos, Math.min(1, 9 * safeDt));
+        camera.lookAt(crashX, crashY + 0.25, crashZ);
+
+        if (crashTimer === 0) {
+          hideExplosion();
+          posX = respawnAnchor.x;
+          posZ = respawnAnchor.z;
+          yaw = respawnAnchor.yaw;
+          const respSurf = sampleExplorerSurface(posX, posZ, flying ? 'pesawat' : 'motor', 2.0);
+          if (flying) {
+            currentVehicle = 'pesawat';
+            posY = respSurf.y + 1.85;
+            verticalVel = 0.45;
+            planePitch = 0.05;
+            speed = 5.4;
+            takeoffGraceTimer = 0.95;
+            planeWeight = 1;
+          } else {
+            currentVehicle = respSurf.isWater ? 'perahu' : 'motor';
+            posY = respSurf.y;
+            verticalVel = 0;
+            planePitch = 0;
+            speed = 0;
+            takeoffGraceTimer = 0;
+            planeWeight = 0;
+            morphProgress = currentVehicle === 'perahu' ? 1 : 0;
+          }
+          camInitialized = false;
+          root.position.set(posX, posY, posZ);
+          root.rotation.set(0, yaw, 0);
+
+          lastTelemetry = {
+            x: posX,
+            y: posY,
+            z: posZ,
+            yaw,
+            speedKmh: Math.round(Math.abs(speed) * 14),
+            elevationMeters: flying
+              ? Math.round(WATER_LEVEL_M + posY / ELEV_SCALE)
+              : respSurf.elevationMeters,
+            vehicle: currentVehicle,
+            isBridgeDeck: respSurf.isBridgeDeck,
+            waterBody: respSurf.waterBody,
+            justTransformed: false,
+            crashed: false,
+            justCrashed: false,
+            justRespawned: true,
+          };
+          return lastTelemetry;
+        }
+
+        lastTelemetry = {
+          x: crashX,
+          y: crashY,
+          z: crashZ,
+          yaw,
+          speedKmh: 0,
+          elevationMeters: Math.round(WATER_LEVEL_M + crashY / ELEV_SCALE),
+          vehicle: currentVehicle,
+          isBridgeDeck: false,
+          waterBody: 'none',
+          justTransformed: false,
+          crashed: true,
+          justCrashed: false,
+          justRespawned: false,
+        };
+        return lastTelemetry;
+      }
 
       // 1. Rotasi arah FPS & kemudi A/D (keduanya mengendalikan heading yaw secara mulus)
       yaw += input.lookDeltaYaw;
-      camPitch = Math.max(-0.55, Math.min(0.68, camPitch + input.lookDeltaPitch));
+      camPitch = Math.max(-0.58, Math.min(0.68, camPitch + input.lookDeltaPitch));
 
-      const turnRate = currentVehicle === 'perahu' ? 1.85 : 2.35;
-      const steerFactor = Math.abs(speed) > 0.15 ? Math.sign(speed) : 1;
+      const turnRate = flying ? 1.55 : currentVehicle === 'perahu' ? 1.85 : 2.35;
+      const steerFactor = flying ? 1 : Math.abs(speed) > 0.15 ? Math.sign(speed) : 1;
       yaw += input.steer * turnRate * steerFactor * safeDt;
 
-      // Kontrol lampu sorot senja/malam
-      headlightSpot.intensity = input.headlightOn ? 3.2 : 0;
+      // Kontrol lampu sorot senja/malam (di pesawat diarahkan miring ke bawah menyinari danau/bukit)
+      headlightSpot.intensity = input.headlightOn ? (flying ? 4.4 : 3.2) : 0;
+      headlightTarget.position.set(0, flying ? -1.4 : 0.02, flying ? -5.8 : -4.5);
 
-      // Akselerasi, rem Space & gesekan darat / air
-      const maxForward =
-        (currentVehicle === 'perahu' ? 4.8 : 5.4) * (input.boost ? 1.65 : 1.0);
-      const maxReverse = -1.6;
-      const accel = currentVehicle === 'perahu' ? 6.4 : 8.8;
-      const drag = input.brake ? 14.0 : currentVehicle === 'perahu' ? 2.4 : 4.2;
+      // 2. Akselerasi, gravitasi & aerodinamika pesawat vs darat/air
+      if (flying) {
+        if (Math.abs(climbCmd) > 0.05) {
+          const targetPitch = climbCmd > 0 ? 0.52 : -0.62;
+          planePitch += (targetPitch - planePitch) * Math.min(1, 3.8 * safeDt);
+        } else {
+          planePitch += (-0.025 - planePitch) * Math.min(1, 1.5 * safeDt);
+        }
 
-      if (input.brake) {
-        speed *= Math.exp(-drag * safeDt);
-        if (Math.abs(speed) < 0.03) speed = 0;
-      } else if (Math.abs(input.forward) > 0.05) {
-        const targetSpd = input.forward > 0 ? maxForward : maxReverse;
-        const rate = input.forward > 0 ? accel : accel * 1.1;
-        speed += (targetSpd - speed) * Math.min(1, rate * safeDt);
+        const cruiseBase = 4.8;
+        const maxAirspeed = input.boost ? 22.5 : 13.5;
+        const minAirspeed = 2.0;
+        let targetAirSpd = cruiseBase;
+        if (input.forward > 0.05) {
+          targetAirSpd = maxAirspeed;
+        } else if (input.forward < -0.05) {
+          targetAirSpd = minAirspeed;
+        } else if (input.boost) {
+          targetAirSpd = 16.8;
+        }
+        speed += (targetAirSpd - speed) * Math.min(1, 3.2 * safeDt);
+        // Energi gravitasi saat menukik (menambah laju) vs mendaki tajam (mengurangi sedikit laju)
+        speed += -Math.sin(planePitch) * (planePitch < 0 ? 7.6 : 3.2) * safeDt;
+        speed = Math.max(1.6, Math.min(25.0, speed));
       } else {
-        speed *= Math.exp(-drag * safeDt);
-        if (Math.abs(speed) < 0.02) speed = 0;
+        planePitch *= Math.exp(-6 * safeDt);
+        verticalVel = 0;
+        const maxForward =
+          (currentVehicle === 'perahu' ? 4.8 : 5.4) * (input.boost ? 1.65 : 1.0);
+        const maxReverse = -1.6;
+        const accel = currentVehicle === 'perahu' ? 6.4 : 8.8;
+        const drag = input.brake ? 14.0 : currentVehicle === 'perahu' ? 2.4 : 4.2;
+
+        if (input.brake) {
+          speed *= Math.exp(-drag * safeDt);
+          if (Math.abs(speed) < 0.03) speed = 0;
+        } else if (Math.abs(input.forward) > 0.05) {
+          const targetSpd = input.forward > 0 ? maxForward : maxReverse;
+          const rate = input.forward > 0 ? accel : accel * 1.1;
+          speed += (targetSpd - speed) * Math.min(1, rate * safeDt);
+        } else {
+          speed *= Math.exp(-drag * safeDt);
+          if (Math.abs(speed) < 0.02) speed = 0;
+        }
       }
 
       // 3. Integrasi posisi pada bidang XZ (maju lokal = -Z)
@@ -801,67 +1558,261 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
       const nextX = posX + fwdX * speed * safeDt;
       const nextZ = posZ + fwdZ * speed * safeDt;
 
-      const preSurf = sampleExplorerSurface(nextX, nextZ, currentVehicle, posY);
-      const resolved = resolveCollisions(nextX, nextZ, currentVehicle, preSurf.isBridgeDeck, envColliders);
+      const activeVehicleProbe: VehicleKind = flying ? 'pesawat' : currentVehicle;
+      const preSurf = sampleExplorerSurface(nextX, nextZ, activeVehicleProbe, posY);
+      const resolved = resolveCollisions(nextX, nextZ, activeVehicleProbe, preSurf.isBridgeDeck, envColliders);
       posX = resolved.x;
       posZ = resolved.z;
 
-      const surf = sampleExplorerSurface(posX, posZ, currentVehicle, posY);
-      const targetVehicle: VehicleKind = surf.isWater ? 'perahu' : 'motor';
+      const surf = sampleExplorerSurface(posX, posZ, activeVehicleProbe, posY);
+      const keepAirborneMotor = !flying && currentVehicle === 'motor' && motorJumpHeight > 0.14;
+      const targetVehicle: VehicleKind = flying
+        ? 'pesawat'
+        : keepAirborneMotor
+          ? 'motor'
+          : surf.isWater
+            ? 'perahu'
+            : 'motor';
       const justTransformed = targetVehicle !== currentVehicle;
 
       if (justTransformed) {
+        const wasFlying = currentVehicle === 'pesawat';
         currentVehicle = targetVehicle;
-        triggerSplash(posX, surf.y, posZ, targetVehicle === 'perahu');
+        if (targetVehicle === 'pesawat') {
+          motorJumpHeight = 0;
+          motorJumpVel = 0;
+          respawnAnchor.x = posX;
+          respawnAnchor.z = posZ;
+          respawnAnchor.yaw = yaw;
+          takeoffGraceTimer = 0.85;
+          verticalVel = 2.6;
+          planePitch = 0.16;
+          speed = Math.max(speed, 5.2);
+          splashTimer = 0;
+          splashRing.visible = false;
+          for (const d of droplets) d.mesh.visible = false;
+        } else {
+          takeoffGraceTimer = 0;
+          if (wasFlying) {
+            speed = Math.min(speed, 4.2);
+          }
+          if (targetVehicle === 'perahu') {
+            motorJumpHeight = 0;
+            motorJumpVel = 0;
+          }
+          triggerSplash(posX, surf.y, posZ, targetVehicle === 'perahu');
+        }
       }
 
-      // 4. Interpolasi tinggi permukaan + efek bobbing air / suspensi tanah
-      posY += (surf.y - posY) * Math.min(1, 16 * safeDt);
+      // 4. Fisika vertikal: Gravitasi & Gaya Angkat Pesawat vs Loncat Motor & Permukaan Darat/Air
+      const maxFlightCeilingY = 13.8;
+      let justCrashed = false;
+      let justJumped = false;
+
+      if (currentVehicle === 'pesawat') {
+        motorJumpHeight = 0;
+        motorJumpVel = 0;
+        if (takeoffGraceTimer > 0) {
+          takeoffGraceTimer = Math.max(0, takeoffGraceTimer - safeDt);
+          const takeoffVert = Math.max(1.85, climbCmd * 4.8);
+          verticalVel += (takeoffVert - verticalVel) * Math.min(1, 6.5 * safeDt);
+          posY = Math.min(maxFlightCeilingY, posY + verticalVel * safeDt);
+          if (posY < surf.y + 0.28) {
+            posY = surf.y + 0.28;
+          }
+        } else {
+          const climbLift = Math.sin(planePitch) * speed * 0.78;
+          const stallDrop = Math.max(0, 1 - speed / 4.2) * 3.4;
+          const baseGravitySink = 0.28;
+          const targetVert = Math.max(-9.0, Math.min(8.0, climbLift - stallDrop - baseGravitySink));
+          verticalVel += (targetVert - verticalVel) * Math.min(1, 5.2 * safeDt);
+          posY = Math.min(maxFlightCeilingY, posY + verticalVel * safeDt);
+
+          // Deteksi tabrakan pesawat dengan gunung, daratan, air Danau Toba, bangunan adat, atau pepohonan
+          const hitTerrain = posY <= surf.y + 0.18;
+          const hitLandmark =
+            posY <= surf.y + 0.85 &&
+            LANDMARK_WORLD_CORES.some(
+              (c) => c.radius > 0 && Math.hypot(posX - c.x, posZ - c.z) < c.radius * 0.85,
+            );
+          const hitEnvProp =
+            posY <= surf.y + 0.62 &&
+            envColliders.some((col) => Math.hypot(posX - col.x, posZ - col.z) < col.radius + 0.2);
+
+          if (hitTerrain || hitLandmark || hitEnvProp) {
+            const impactY = Math.max(posY, surf.y + 0.18);
+            triggerExplosion(posX, impactY, posZ);
+            justCrashed = true;
+            planeGroup.visible = false;
+            for (const rb of wingRibbons) {
+              rb.history.length = 0;
+              rb.mesh.visible = false;
+            }
+            lastTelemetry = {
+              x: posX,
+              y: impactY,
+              z: posZ,
+              yaw,
+              speedKmh: 0,
+              elevationMeters: Math.round(WATER_LEVEL_M + impactY / ELEV_SCALE),
+              vehicle: currentVehicle,
+              isBridgeDeck: false,
+              waterBody: surf.waterBody,
+              justTransformed: false,
+              crashed: true,
+              justCrashed: true,
+              justRespawned: false,
+            };
+            return lastTelemetry;
+          }
+        }
+      } else {
+        posY += (surf.y - posY) * Math.min(1, 16 * safeDt);
+        if (currentVehicle === 'motor') {
+          if (input.jump && motorJumpHeight <= 0.002 && motorJumpVel <= 0) {
+            motorJumpVel = input.boost ? 4.05 : 3.35;
+            justJumped = true;
+            if (!reducedMotion) {
+              for (let i = 0; i < 6; i++) {
+                const ang = (i / 6) * Math.PI * 2;
+                spawnSmokePuff(
+                  'dust',
+                  posX - fwdX * 0.16 + Math.cos(ang) * 0.06,
+                  surf.y + 0.05,
+                  posZ - fwdZ * 0.16 + Math.sin(ang) * 0.06,
+                  Math.cos(ang) * 0.55 - fwdX * 0.25,
+                  0.45 + (i % 3) * 0.12,
+                  Math.sin(ang) * 0.55 - fwdZ * 0.25,
+                  0.58,
+                  0.55,
+                  1.95,
+                  0.42,
+                  '#C4AE8A',
+                );
+              }
+            }
+          }
+          if (motorJumpHeight > 0 || motorJumpVel > 0) {
+            motorJumpVel -= 11.4 * safeDt;
+            motorJumpHeight += motorJumpVel * safeDt;
+            if (motorJumpHeight <= 0) {
+              motorJumpHeight = 0;
+              if (motorJumpVel < -1.1) {
+                motorJumpSquash = 1.0;
+                if (!reducedMotion) {
+                  for (let i = 0; i < 6; i++) {
+                    const ang = (i / 6) * Math.PI * 2 + 0.25;
+                    spawnSmokePuff(
+                      'dust',
+                      posX + Math.cos(ang) * 0.09,
+                      surf.y + 0.04,
+                      posZ + Math.sin(ang) * 0.09,
+                      Math.cos(ang) * 0.72,
+                      0.35 + (i % 2) * 0.15,
+                      Math.sin(ang) * 0.72,
+                      0.65,
+                      0.65,
+                      2.25,
+                      0.46,
+                      '#B8A27F',
+                    );
+                  }
+                }
+              }
+              motorJumpVel = 0;
+            }
+          }
+          motorJumpSquash = Math.max(0, motorJumpSquash - safeDt * 4.8);
+        } else {
+          motorJumpHeight = 0;
+          motorJumpVel = 0;
+          motorJumpSquash = 0;
+        }
+      }
+
       const bobOffset =
         currentVehicle === 'perahu' && !reducedMotion
-          ? Math.sin(elapsedTime * 2.5) * 0.018 + Math.cos(elapsedTime * 1.7) * 0.008
-          : 0;
+          ? surf.waterBody === 'barus-ocean'
+            ? Math.sin(elapsedTime * 1.9) * 0.036 + Math.cos(elapsedTime * 1.15) * 0.018
+            : surf.waterBody === 'sidihoni'
+              ? Math.sin(elapsedTime * 2.1) * 0.009
+              : Math.sin(elapsedTime * 2.5) * 0.018 + Math.cos(elapsedTime * 1.7) * 0.008
+          : currentVehicle === 'pesawat' && !reducedMotion
+            ? Math.sin(elapsedTime * 2.0) * 0.016
+            : 0;
       const hopArc =
         splashTimer > 0 && !reducedMotion ? Math.sin((splashTimer / 0.55) * Math.PI) * 0.11 : 0;
+      const squashDip = motorJumpSquash > 0 ? Math.sin(motorJumpSquash * Math.PI) * 0.032 : 0;
 
-      root.position.set(posX, posY + bobOffset + hopArc, posZ);
+      root.position.set(posX, posY + bobOffset + hopArc + motorJumpHeight - squashDip, posZ);
       root.rotation.set(0, yaw, 0);
 
-      // 5. Kemiringan lereng geologi (pitch/roll) & banking saat belok
-      smoothedNormal.lerp(surf.normal, Math.min(1, 11 * safeDt)).normalize();
-      const rightX = Math.cos(yaw);
-      const rightZ = -Math.sin(yaw);
-      const pitchSlope = Math.asin(
-        Math.max(-0.55, Math.min(0.55, -(smoothedNormal.x * fwdX + smoothedNormal.z * fwdZ))),
-      );
-      const rollSlope = Math.asin(
-        Math.max(-0.45, Math.min(0.45, smoothedNormal.x * rightX + smoothedNormal.z * rightZ)),
-      );
-      const turnBank = input.steer * Math.min(1, Math.abs(speed) / 3.2) * (currentVehicle === 'perahu' ? 0.14 : 0.24);
-      const waveRoll =
-        currentVehicle === 'perahu' && !reducedMotion ? Math.sin(elapsedTime * 2.1) * 0.035 : 0;
+      // 5. Kemiringan lereng geologi (darat/air) atau pitch & banking aerodinamis pesawat
+      if (currentVehicle === 'pesawat') {
+        const planeBank = Math.max(
+          -0.58,
+          Math.min(0.58, input.steer * 0.46 + Math.max(-0.2, Math.min(0.2, input.lookDeltaYaw * 12))),
+        );
+        const airMicroRoll = !reducedMotion ? Math.sin(elapsedTime * 1.6) * 0.02 : 0;
+        tiltPivot.rotation.set(planePitch, 0, planeBank + airMicroRoll);
+      } else {
+        smoothedNormal.lerp(surf.normal, Math.min(1, 11 * safeDt)).normalize();
+        const rightX = Math.cos(yaw);
+        const rightZ = -Math.sin(yaw);
+        const pitchSlope = Math.asin(
+          Math.max(-0.55, Math.min(0.55, -(smoothedNormal.x * fwdX + smoothedNormal.z * fwdZ))),
+        );
+        const rollSlope = Math.asin(
+          Math.max(-0.45, Math.min(0.45, smoothedNormal.x * rightX + smoothedNormal.z * rightZ)),
+        );
+        const jumpWheelie =
+          currentVehicle === 'motor' && motorJumpHeight > 0.01
+            ? Math.max(-0.24, Math.min(0.34, motorJumpVel * 0.088))
+            : 0;
+        const turnBank = input.steer * Math.min(1, Math.abs(speed) / 3.2) * (currentVehicle === 'perahu' ? 0.14 : 0.24);
+        const waveRoll =
+          currentVehicle === 'perahu' && !reducedMotion
+            ? surf.waterBody === 'barus-ocean'
+              ? Math.sin(elapsedTime * 1.75) * 0.068
+              : surf.waterBody === 'sidihoni'
+                ? Math.sin(elapsedTime * 1.8) * 0.016
+                : Math.sin(elapsedTime * 2.1) * 0.035
+            : 0;
 
-      tiltPivot.rotation.set(-pitchSlope, 0, rollSlope + turnBank + waveRoll);
+        tiltPivot.rotation.set(-pitchSlope + jumpWheelie, 0, rollSlope + turnBank + waveRoll);
+      }
 
-      // 6. Animasi Transisi Morph Motor <-> Perahu Solu
-      const morphTarget = currentVehicle === 'perahu' ? 1 : 0;
+      // 6. Animasi Transisi Morph 3 Arah (Motor <-> Perahu Solu <-> Pesawat)
       const morphStep = reducedMotion ? 1 : Math.min(1, 7.5 * safeDt);
-      morphProgress += (morphTarget - morphProgress) * morphStep;
-      if (Math.abs(morphProgress - morphTarget) < 0.005) morphProgress = morphTarget;
+      if (currentVehicle !== 'pesawat') {
+        const boatTarget = currentVehicle === 'perahu' ? 1 : 0;
+        morphProgress += (boatTarget - morphProgress) * morphStep;
+        if (Math.abs(morphProgress - boatTarget) < 0.005) morphProgress = boatTarget;
+      }
+      const planeTarget = currentVehicle === 'pesawat' ? 1 : 0;
+      planeWeight += (planeTarget - planeWeight) * morphStep;
+      if (Math.abs(planeWeight - planeTarget) < 0.005) planeWeight = planeTarget;
 
-      const motorScale = Math.max(0.001, 1 - morphProgress);
-      const boatScale = Math.max(0.001, morphProgress);
+      const motorScale = Math.max(0.001, (1 - planeWeight) * (1 - morphProgress));
+      const boatScale = Math.max(0.001, (1 - planeWeight) * morphProgress);
+      const planeScale = Math.max(0.001, planeWeight);
+
       motorGroup.scale.setScalar(motorScale);
       motorGroup.visible = motorScale > 0.015;
       boatGroup.scale.setScalar(boatScale);
       boatGroup.visible = boatScale > 0.015;
+      planeGroup.scale.setScalar(planeScale);
+      planeGroup.visible = planeScale > 0.015;
 
-      // Sesuaikan ketinggian duduk pengendara & posisi kaki di Motor vs di dalam lambung Perahu
+      // Sesuaikan posisi & skala pengendara saat di Motor/Perahu vs masuk kokpit Pesawat
+      const groundRiderScale = Math.max(0.001, 1 - planeWeight * 0.92);
+      riderGroup.scale.setScalar(groundRiderScale);
+      riderGroup.visible = planeWeight < 0.55;
       riderGroup.position.y = 0.23 * (1 - morphProgress) + 0.165 * morphProgress;
       legLeft.rotation.z = -0.18 * (1 - morphProgress) - 0.08 * morphProgress;
       legRight.rotation.z = 0.18 * (1 - morphProgress) + 0.08 * morphProgress;
 
-      // 7. Animasi bagian bergerak (roda motor, setang, baling & dayung perahu, syal ulos)
+      // 7. Animasi bagian bergerak (roda motor, baling & dayung perahu, baling pesawat, syal ulos)
       wheelAngle -= (speed * safeDt) / 0.085;
       frontWheel.rotation.x = wheelAngle;
       rearWheel.rotation.x = wheelAngle;
@@ -871,18 +1822,47 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
       rudderGroup.rotation.y = -input.steer * 0.45;
       prowPennant.rotation.y = Math.PI / 2 + Math.sin(elapsedTime * 5.2 + Math.abs(speed)) * 0.22;
 
-      const paddleWave = Math.sin(elapsedTime * (3.2 + Math.abs(speed) * 1.4));
-      paddleLeft.rotation.x = paddleWave * (Math.abs(speed) > 0.2 ? 0.35 : 0.06);
-      paddleRight.rotation.x = -paddleWave * (Math.abs(speed) > 0.2 ? 0.35 : 0.06);
+      const isPlaneFpp = viewMode === 'fpp' && planeWeight >= 0.72;
+      planeExteriorGroup.visible = !isPlaneFpp;
+      planeFppCockpitGroup.visible = isPlaneFpp;
 
-      scarfTail.rotation.x = 0.65 + Math.min(0.65, Math.abs(speed) * 0.14) + Math.sin(elapsedTime * 7.5) * 0.14;
+      propAngle += (16 + Math.abs(speed) * 2.4) * safeDt;
+      planePropGroup.rotation.z = propAngle;
+      planePropGroup.visible = planeScale > 0.1 && !isPlaneFpp;
+      fppSpinnerCone.rotation.z = propAngle;
+
+      // Kayuhan elips realistis: jangkau ke depan -> celup bilah ke air -> tarik kuat ke belakang -> angkat bilah
+      const spdMag = Math.abs(speed);
+      if (spdMag > 0.12 && morphProgress > 0.45) {
+        const strokeDir = speed >= -0.05 ? 1 : -1;
+        oarPhase += (2.6 + spdMag * 2.05) * strokeDir * safeDt;
+        const leftAmp = Math.max(0.35, 1 - input.steer * 0.32);
+        const rightAmp = Math.max(0.35, 1 + input.steer * 0.32);
+        const sweep = -Math.sin(oarPhase);
+        const dip = Math.cos(oarPhase);
+        paddleLeft.rotation.x = sweep * 0.5 * leftAmp;
+        paddleRight.rotation.x = sweep * 0.5 * rightAmp;
+        paddleLeft.rotation.z = -(dip < 0 ? -dip * 0.26 : -dip * 0.1);
+        paddleRight.rotation.z = dip < 0 ? -dip * 0.26 : -dip * 0.1;
+      } else {
+        const idleWave = Math.sin(elapsedTime * 1.65) * 0.04;
+        paddleLeft.rotation.x += (idleWave - paddleLeft.rotation.x) * Math.min(1, 6 * safeDt);
+        paddleRight.rotation.x += (idleWave - paddleRight.rotation.x) * Math.min(1, 6 * safeDt);
+        paddleLeft.rotation.z += (-0.04 - paddleLeft.rotation.z) * Math.min(1, 6 * safeDt);
+        paddleRight.rotation.z += (0.04 - paddleRight.rotation.z) * Math.min(1, 6 * safeDt);
+      }
+
+      scarfTail.rotation.x = 0.65 + Math.min(0.65, spdMag * 0.14) + Math.sin(elapsedTime * 7.5) * 0.14;
+      const boatArmPull = morphProgress > 0.5 && spdMag > 0.12 ? -Math.sin(oarPhase) * 0.16 : 0;
       armLeft.rotation.y = input.steer * 0.22;
       armRight.rotation.y = input.steer * 0.22;
+      armLeft.rotation.x = boatArmPull;
+      armRight.rotation.x = boatArmPull;
 
-      // Visibilitas kepala hanya di TPP agar FPP murni melihat ke depan lewat setang / haluan
-      headGroup.visible = viewMode === 'tpp';
+      // Visibilitas kepala hanya di TPP agar FPP murni melihat ke depan lewat setang / haluan / kokpit
+      headGroup.visible = viewMode === 'tpp' && planeWeight < 0.55;
 
-      // 8. VFX Percikan Transformasi & Jejak Roda / Buih Perahu
+      // 8. VFX Percikan Transformasi, Asap Realistis Motor/Perahu, Ombak V & Contrail Pesawat
       if (splashTimer > 0) {
         splashTimer = Math.max(0, splashTimer - safeDt);
         const prog = 1 - splashTimer / 0.55;
@@ -902,83 +1882,337 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
         transformPulse = Math.max(0, transformPulse - safeDt * 2.2);
       }
 
-      // Jejak debu / buih ombak saat bergerak cukup cepat
-      if (!reducedMotion && Math.abs(speed) > 0.45) {
-        wakeSpawnAccum += safeDt * (currentVehicle === 'perahu' ? 14 : 9);
-        if (wakeSpawnAccum >= 1) {
-          wakeSpawnAccum = 0;
-          const slot = wakePool[wakePoolCursor];
-          wakePoolCursor = (wakePoolCursor + 1) % wakePool.length;
-          slot.age = 0;
-          slot.life = currentVehicle === 'perahu' ? 0.85 : 0.45;
-          slot.isWaterWake = currentVehicle === 'perahu';
-          const trailBack = currentVehicle === 'perahu' ? 0.36 : 0.22;
-          slot.mesh.position.set(posX - fwdX * trailBack, posY + 0.028, posZ - fwdZ * trailBack);
-          slot.mesh.scale.setScalar(currentVehicle === 'perahu' ? 1.0 : 0.65);
-          slot.mat.color.set(currentVehicle === 'perahu' ? '#E4F9FC' : '#C9B38C');
-          slot.mesh.visible = true;
+      // Emisi asap knalpot motor & debu ban, atau uap knalpot tempel & percikan dayung perahu
+      if (!reducedMotion && currentVehicle !== 'pesawat') {
+        if (currentVehicle === 'motor' && motorScale > 0.4) {
+          const throttleRatio = Math.min(1, spdMag / 5.4);
+          const exhaustRate = 4.5 + throttleRatio * 15.0 + (input.boost ? 5.0 : 0);
+          exhaustSpawnAccum += safeDt * exhaustRate;
+          if (exhaustSpawnAccum >= 1) {
+            exhaustSpawnAccum = 0;
+            tmpTipLocal
+              .set(0.055, 0.108, 0.265)
+              .applyEuler(tiltPivot.rotation)
+              .applyAxisAngle(upAxisVec, yaw)
+              .add(root.position);
+            const jitter = ((smokeCursor % 5) - 2) * 0.04;
+            spawnSmokePuff(
+              'exhaust',
+              tmpTipLocal.x,
+              tmpTipLocal.y,
+              tmpTipLocal.z,
+              -fwdX * (0.45 + throttleRatio * 0.85) + jitter,
+              0.36 + throttleRatio * 0.24,
+              -fwdZ * (0.45 + throttleRatio * 0.85) - jitter,
+              0.72 + throttleRatio * 0.35,
+              0.32 + throttleRatio * 0.12,
+              1.45 + throttleRatio * 0.65,
+              0.24 + throttleRatio * 0.18,
+              throttleRatio > 0.65 ? '#B8B5AF' : '#DCDAD4',
+            );
+          }
+
+          if (spdMag > 0.75 && !surf.isBridgeDeck && motorJumpHeight < 0.06) {
+            dustSpawnAccum += safeDt * (5 + throttleRatio * 10);
+            if (dustSpawnAccum >= 1) {
+              dustSpawnAccum = 0;
+              spawnSmokePuff(
+                'dust',
+                posX - fwdX * 0.24 + ((smokeCursor % 3) - 1) * 0.04,
+                surf.y + 0.045,
+                posZ - fwdZ * 0.24 + (((smokeCursor + 1) % 3) - 1) * 0.04,
+                -fwdX * 0.28 + ((smokeCursor % 5) - 2) * 0.05,
+                0.18 + throttleRatio * 0.16,
+                -fwdZ * 0.28,
+                0.55,
+                0.42,
+                1.55,
+                0.34,
+                '#BDA783',
+              );
+            }
+          }
+        } else if (currentVehicle === 'perahu' && boatScale > 0.4) {
+          const throttleRatio = Math.min(1, spdMag / 4.8);
+          const steamRate = spdMag > 0.25 ? 4.5 + throttleRatio * 11.0 : 2.0;
+          exhaustSpawnAccum += safeDt * steamRate;
+          if (exhaustSpawnAccum >= 1) {
+            exhaustSpawnAccum = 0;
+            tmpTipLocal
+              .set(0, 0.125, 0.44)
+              .applyEuler(tiltPivot.rotation)
+              .applyAxisAngle(upAxisVec, yaw)
+              .add(root.position);
+            spawnSmokePuff(
+              'boatSteam',
+              tmpTipLocal.x,
+              tmpTipLocal.y,
+              tmpTipLocal.z,
+              -fwdX * (0.3 + throttleRatio * 0.55) + ((smokeCursor % 3) - 1) * 0.04,
+              0.28 + throttleRatio * 0.2,
+              -fwdZ * (0.3 + throttleRatio * 0.55),
+              0.85,
+              0.3,
+              1.48,
+              0.2 + throttleRatio * 0.16,
+              '#DFEDF2',
+            );
+          }
+
+          if (spdMag > 0.5) {
+            spraySpawnAccum += safeDt * (6 + throttleRatio * 10);
+            if (spraySpawnAccum >= 1) {
+              spraySpawnAccum = 0;
+              const sideSign = smokeCursor % 2 === 0 ? -1 : 1;
+              tmpTipLocal
+                .set(sideSign * 0.21, 0.03, 0.08)
+                .applyEuler(tiltPivot.rotation)
+                .applyAxisAngle(upAxisVec, yaw)
+                .add(root.position);
+              spawnSmokePuff(
+                'spray',
+                tmpTipLocal.x,
+                posY + 0.04,
+                tmpTipLocal.z,
+                -fwdX * 0.38 + sideSign * Math.cos(yaw) * 0.22,
+                0.22 + throttleRatio * 0.15,
+                -fwdZ * 0.38 - sideSign * Math.sin(yaw) * 0.22,
+                0.42,
+                0.35,
+                1.22,
+                0.42,
+                '#E9FBFF',
+              );
+            }
+          }
         }
       }
-      for (const w of wakePool) {
-        if (!w.mesh.visible) continue;
-        w.age += safeDt;
-        const p = w.age / w.life;
+
+      for (const s of smokePool) {
+        if (!s.mesh.visible) continue;
+        s.age += safeDt;
+        const p = s.age / s.life;
         if (p >= 1) {
-          w.mesh.visible = false;
+          s.mesh.visible = false;
           continue;
         }
-        const grow = w.isWaterWake ? 1 + p * 2.5 : 0.65 + p * 1.4;
-        w.mesh.scale.setScalar(grow);
-        w.mat.opacity = (1 - p) * (w.isWaterWake ? 0.56 : 0.38);
+        s.vel.multiplyScalar(Math.exp(-(s.kind === 'spray' ? 3.2 : 1.6) * safeDt));
+        if (s.kind === 'spray') {
+          s.vel.y -= 1.35 * safeDt;
+        }
+        s.mesh.position.addScaledVector(s.vel, safeDt);
+        const curScale = s.baseScale + (s.endScale - s.baseScale) * Math.pow(p, 0.72);
+        s.mesh.scale.setScalar(curScale);
+        const fadeIn = Math.min(1, p * 4.5);
+        const fadeOut = Math.pow(1 - p, 1.35);
+        s.mat.uniforms.uOpacity.value = s.maxOpacity * fadeIn * fadeOut;
+      }
+
+      // Pita ombak huruf V kontinu di kanan-kiri haluan Perahu Solu
+      const showBoatWake =
+        !reducedMotion &&
+        currentVehicle === 'perahu' &&
+        boatScale > 0.45 &&
+        spdMag > 0.35;
+
+      if (showBoatWake) {
+        boatWakeMat.uniforms.uOpacity.value = 0.46 * Math.min(1, spdMag / 3.8);
+        const rightX = Math.cos(yaw);
+        const rightZ = -Math.sin(yaw);
+        for (const wb of boatWakeRibbons) {
+          tmpTipLocal
+            .set(wb.side * 0.115 * boatScale, 0.015, 0.12 * boatScale)
+            .applyEuler(tiltPivot.rotation)
+            .applyAxisAngle(upAxisVec, yaw)
+            .add(root.position);
+          const wx = tmpTipLocal.x;
+          const wy = posY + 0.016;
+          const wz = tmpTipLocal.z;
+          const curPt = { x: wx, y: wy, z: wz, rx: rightX, rz: rightZ };
+
+          if (wb.history.length === 0) {
+            wb.history.push(curPt, { ...curPt });
+          } else {
+            wb.history[0] = curPt;
+            const prev = wb.history[1];
+            const dist = Math.hypot(wx - prev.x, wz - prev.z);
+            if (dist >= 0.09) {
+              wb.history.unshift({ ...curPt });
+              if (wb.history.length > WAKE_POINTS) {
+                wb.history.length = WAKE_POINTS;
+              }
+            }
+          }
+
+          for (let i = 1; i < wb.history.length; i++) {
+            wb.history[i].x += wb.side * wb.history[i].rx * 0.16 * safeDt;
+            wb.history[i].z += wb.side * wb.history[i].rz * 0.16 * safeDt;
+          }
+
+          const count = wb.history.length;
+          const uvAttr = wb.geo.getAttribute('uv') as THREE.BufferAttribute;
+          const uvsArr = uvAttr.array as Float32Array;
+          const posAttr = wb.geo.getAttribute('position') as THREE.BufferAttribute;
+          for (let i = 0; i < count; i++) {
+            const t = count > 1 ? i / (count - 1) : 0;
+            const pt = wb.history[i];
+            const halfW = (0.025 + t * 0.09) * boatScale;
+            const pIdx = i * 6;
+            wb.positions[pIdx] = pt.x - pt.rx * halfW;
+            wb.positions[pIdx + 1] = pt.y;
+            wb.positions[pIdx + 2] = pt.z - pt.rz * halfW;
+            wb.positions[pIdx + 3] = pt.x + pt.rx * halfW;
+            wb.positions[pIdx + 4] = pt.y;
+            wb.positions[pIdx + 5] = pt.z + pt.rz * halfW;
+
+            const uIdx = i * 4;
+            uvsArr[uIdx] = t;
+            uvsArr[uIdx + 1] = 0;
+            uvsArr[uIdx + 2] = t;
+            uvsArr[uIdx + 3] = 1;
+          }
+          posAttr.needsUpdate = true;
+          uvAttr.needsUpdate = true;
+          wb.geo.setDrawRange(0, Math.max(0, (count - 1) * 6));
+          wb.mesh.visible = count >= 2;
+        }
+      } else {
+        for (const wb of boatWakeRibbons) {
+          if (wb.history.length > 0) {
+            wb.history.length = 0;
+            wb.mesh.visible = false;
+          }
+        }
+      }
+
+      // Pita uap contrail kontinu di kedua ujung sayap pesawat (smooth feathered ribbon)
+      const showWingRibbons =
+        !reducedMotion &&
+        currentVehicle === 'pesawat' &&
+        planeScale > 0.55 &&
+        Math.abs(speed) > 1.0 &&
+        viewMode === 'tpp';
+
+      if (showWingRibbons) {
+        contrailRibbonMat.uniforms.uOpacity.value = 0.5 * Math.min(1, Math.abs(speed) / 5.5);
+        tmpRightLocal.set(1, 0, 0).applyEuler(tiltPivot.rotation).applyAxisAngle(upAxisVec, yaw).normalize();
+        const rx = tmpRightLocal.x;
+        const ry = tmpRightLocal.y;
+        const rz = tmpRightLocal.z;
+
+        for (const rb of wingRibbons) {
+          tmpTipLocal
+            .set(rb.side * 0.61 * planeScale, 0.458 * planeScale, 0.08 * planeScale)
+            .applyEuler(tiltPivot.rotation)
+            .applyAxisAngle(upAxisVec, yaw)
+            .add(root.position);
+
+          const curPt = { x: tmpTipLocal.x, y: tmpTipLocal.y, z: tmpTipLocal.z, rx, ry, rz };
+          if (rb.history.length === 0) {
+            rb.history.push(curPt, { ...curPt });
+          } else {
+            rb.history[0] = curPt;
+            const prev = rb.history[1];
+            const dist = Math.hypot(curPt.x - prev.x, curPt.y - prev.y, curPt.z - prev.z);
+            if (dist >= 0.13) {
+              rb.history.unshift({ ...curPt });
+              if (rb.history.length > RIBBON_POINTS) {
+                rb.history.length = RIBBON_POINTS;
+              }
+            }
+          }
+
+          for (let i = 1; i < rb.history.length; i++) {
+            rb.history[i].y += 0.015 * safeDt;
+          }
+
+          const count = rb.history.length;
+          const uvAttr = rb.geo.getAttribute('uv') as THREE.BufferAttribute;
+          const uvsArr = uvAttr.array as Float32Array;
+          const posAttr = rb.geo.getAttribute('position') as THREE.BufferAttribute;
+
+          for (let i = 0; i < count; i++) {
+            const t = count > 1 ? i / (count - 1) : 0;
+            const pt = rb.history[i];
+            const halfW = (0.026 + t * 0.048) * planeScale;
+            const pIdx = i * 6;
+            rb.positions[pIdx] = pt.x - pt.rx * halfW;
+            rb.positions[pIdx + 1] = pt.y - pt.ry * halfW;
+            rb.positions[pIdx + 2] = pt.z - pt.rz * halfW;
+            rb.positions[pIdx + 3] = pt.x + pt.rx * halfW;
+            rb.positions[pIdx + 4] = pt.y + pt.ry * halfW;
+            rb.positions[pIdx + 5] = pt.z + pt.rz * halfW;
+
+            const uIdx = i * 4;
+            uvsArr[uIdx] = t;
+            uvsArr[uIdx + 1] = 0;
+            uvsArr[uIdx + 2] = t;
+            uvsArr[uIdx + 3] = 1;
+          }
+
+          posAttr.needsUpdate = true;
+          uvAttr.needsUpdate = true;
+          rb.geo.setDrawRange(0, Math.max(0, (count - 1) * 6));
+          rb.mesh.visible = count >= 2;
+        }
+      } else {
+        for (const rb of wingRibbons) {
+          if (rb.history.length > 0) {
+            rb.history.length = 0;
+            rb.mesh.visible = false;
+          }
+        }
       }
 
       // 9. Penempatan Kamera FPS/FPP dan TPP
       if (viewMode === 'fpp') {
-        // Duduk di kursi penjelajah melihat melewati setang spidometer (Motor) atau haluan Ulu ni Solu (Perahu)
-        const seatEyeLocal = new THREE.Vector3(
-          0,
-          0.425 * (1 - morphProgress) + 0.365 * morphProgress,
-          0.075 * (1 - morphProgress) + 0.04 * morphProgress,
-        );
+        const cockpitY = currentVehicle === 'pesawat' ? 0.425 : 0.425 * (1 - morphProgress) + 0.365 * morphProgress;
+        const cockpitZ = currentVehicle === 'pesawat' ? -0.06 : 0.075 * (1 - morphProgress) + 0.04 * morphProgress;
+        const seatEyeLocal = new THREE.Vector3(0, cockpitY, cockpitZ);
         seatEyeLocal.applyEuler(tiltPivot.rotation);
         seatEyeLocal.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
 
-        const eyePos = new THREE.Vector3(posX, posY + bobOffset + hopArc, posZ).add(seatEyeLocal);
-        const cosPitch = Math.cos(camPitch);
+        const eyePos = new THREE.Vector3(posX, posY + bobOffset + hopArc + motorJumpHeight - squashDip, posZ).add(seatEyeLocal);
+        const effPitch =
+          currentVehicle === 'pesawat'
+            ? Math.max(-0.55, Math.min(0.68, camPitch + tiltPivot.rotation.x))
+            : camPitch;
+        const cosPitch = Math.cos(effPitch);
         const lookDir = new THREE.Vector3(
           -Math.sin(yaw) * cosPitch,
-          Math.sin(camPitch),
+          Math.sin(effPitch),
           -Math.cos(yaw) * cosPitch,
         );
         camera.position.copy(eyePos);
         camera.lookAt(eyePos.clone().add(lookDir));
       } else {
-        // TPP: Kamera kejar halus di belakang karakter & di atas permukaan tanah/air
-        const chaseDist = currentVehicle === 'perahu' ? 1.85 : 1.55;
-        const pitchAdj = -camPitch; // camPitch negatif = melihat ke bawah dari atas belakang
-        const camHeight = Math.max(0.28, 0.72 + Math.sin(Math.max(-0.2, pitchAdj)) * 1.15);
+        // TPP: Kamera kejar halus di belakang kendaraan & menjaga jarak aman di atas bukit
+        const chaseDist = currentVehicle === 'pesawat' ? 2.55 : currentVehicle === 'perahu' ? 1.85 : 1.55;
+        const baseCamH = currentVehicle === 'pesawat' ? 0.88 : 0.72;
+        const pitchAdj = -camPitch;
+        const camHeight = Math.max(0.28, baseCamH + Math.sin(Math.max(-0.2, pitchAdj)) * 1.15);
         const backDist = chaseDist * Math.max(0.6, Math.cos(Math.max(-0.2, pitchAdj)));
 
         const desiredCamPos = new THREE.Vector3(
           posX - fwdX * backDist,
-          posY + camHeight + bobOffset * 0.4,
+          posY + camHeight + bobOffset * 0.4 + motorJumpHeight * 0.65,
           posZ - fwdZ * backDist,
         );
-        // Cegah kamera TPP terhalang lereng bukit atau menembus tanah di belakang pengendara
         for (const frac of [0.55, 0.82, 1.0]) {
           const sx = posX - fwdX * backDist * frac;
           const sz = posZ - fwdZ * backDist * frac;
           const sampleSurf = sampleExplorerSurface(sx, sz, 'motor', posY + camHeight);
-          const minY = sampleSurf.y + 0.26;
+          const minY = sampleSurf.y + 0.28;
           if (desiredCamPos.y < minY) {
             desiredCamPos.y = minY;
           }
         }
 
+        const lookFwdDist = currentVehicle === 'pesawat' ? 0.95 : 0.42;
         const desiredLook = new THREE.Vector3(
-          posX + fwdX * 0.42,
+          posX + fwdX * lookFwdDist,
           posY + 0.3 + Math.sin(camPitch) * 0.45,
-          posZ + fwdZ * 0.42,
+          posZ + fwdZ * lookFwdDist,
         );
 
         if (!camInitialized || reducedMotion) {
@@ -986,7 +2220,7 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
           smoothedCamLook.copy(desiredLook);
           camInitialized = true;
         } else {
-          const followAlpha = 1 - Math.exp(-10.5 * safeDt);
+          const followAlpha = 1 - Math.exp(-(currentVehicle === 'pesawat' ? 8.5 : 10.5) * safeDt);
           smoothedCamPos.lerp(desiredCamPos, followAlpha);
           smoothedCamLook.lerp(desiredLook, followAlpha);
         }
@@ -994,17 +2228,26 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
         camera.lookAt(smoothedCamLook);
       }
 
+      const displayElevationMeters =
+        currentVehicle === 'pesawat'
+          ? Math.round(WATER_LEVEL_M + posY / ELEV_SCALE)
+          : surf.elevationMeters;
+
       lastTelemetry = {
         x: posX,
         y: posY,
         z: posZ,
         yaw,
         speedKmh: Math.round(Math.abs(speed) * 14),
-        elevationMeters: surf.elevationMeters,
+        elevationMeters: displayElevationMeters,
         vehicle: currentVehicle,
         isBridgeDeck: surf.isBridgeDeck,
         waterBody: surf.waterBody,
         justTransformed,
+        crashed: false,
+        justCrashed,
+        justRespawned: false,
+        justJumped,
       };
       return lastTelemetry;
     },

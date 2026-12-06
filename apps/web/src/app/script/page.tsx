@@ -20,7 +20,7 @@ export default async function ScriptPage({
       <SiteHeader active="script" lang={lang} />
       <main id="main-content" style={{ maxWidth: '960px', margin: '0 auto', padding: '32px 16px 64px' }}>
         <h1 style={{ margin: '0 0 8px' }}>
-          {lang === 'en' ? 'Surat Batak Script Guide & Converter (F-22)' : 'Pengenalan & Konverter Surat Batak (F-22)'}
+          {lang === 'en' ? 'Surat Batak Script Guide & Converter' : 'Pengenalan & Konverter Surat Batak'}
         </h1>
         <p style={{ margin: '0 0 24px', color: 'var(--color-text-secondary)', maxWidth: '68ch' }}>
           {lang === 'en'
