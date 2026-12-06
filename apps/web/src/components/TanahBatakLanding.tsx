@@ -1908,7 +1908,12 @@ export function TanahBatakLanding({
           </div>
 
           <div className="tb-foot-meta">
-            <span>tanah-batak.archive · <span lang="bbc-Batk">ᯖᯉᯂ᯲ ᯅᯖᯂ᯲</span></span>
+            <span>
+              tanah-batak.archive · <span lang="bbc-Batk">ᯖᯉᯂ᯲ ᯅᯖᯂ᯲</span> · Made by{' '}
+              <Link href={`/profil${qs}`} style={{ color: '#FFFDF8', fontWeight: 700 }}>
+                Dafi Christian
+              </Link>
+            </span>
             <span>{lang === 'en' ? '6 Batak Puak · WCAG 2.2 AA' : '6 Puak Batak · WCAG 2.2 AA'}</span>
           </div>
         </div>

@@ -22,7 +22,10 @@ export function SiteFooter({ lang = 'id' }: { lang?: AppLocale }) {
           <span className="map-brand-dot" aria-hidden="true" />
           <strong>Tanah Batak</strong>
           <span className="site-footer-tagline">
-            · {isEn ? '6 Regions · Verified Cultural Atlas' : '6 Puak · Atlas Budaya Terverifikasi'}
+            · {isEn ? '6 Regions · Made by ' : '6 Puak · Made by '}
+            <Link href={withLang('/profil', lang)} style={{ fontWeight: 700, color: 'var(--color-text-primary)' }}>
+              Dafi Christian
+            </Link>
           </span>
         </div>
         <nav aria-label={isEn ? 'Footer Navigation' : 'Navigasi Bawah'} className="site-footer-links">

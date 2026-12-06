@@ -600,8 +600,11 @@ export function BatakArchiveDirectory({
         <footer className="archive-footer">
           <span>
             {locale === 'en'
-              ? 'Tanah Batak Cultural Archive · Six Regions'
-              : 'Arsip Budaya Tanah Batak · Enam Puak'}
+              ? 'Tanah Batak Cultural Archive · Made by '
+              : 'Arsip Budaya Tanah Batak · Made by '}
+            <Link href={link('/profil')} style={{ fontWeight: 700, color: 'var(--color-text-primary)' }}>
+              Dafi Christian
+            </Link>
           </span>
           <div className="archive-footer-links">
             <Link href={link('/')}>{locale === 'en' ? 'Landing Page' : 'Beranda'}</Link>
