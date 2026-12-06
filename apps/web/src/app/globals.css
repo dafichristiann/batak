@@ -367,10 +367,14 @@ html {
   top: 0;
   left: 0;
   right: 0;
-  pointer-events: auto;
-  background: var(--color-surface-floating);
-  backdrop-filter: blur(16px);
-  border-bottom: 1px solid var(--color-border-subtle);
+  padding: 10px 16px 6px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--color-bg-canvas) 35%, rgba(251, 247, 240, 0));
+  border-bottom: none;
+}
+
+[data-theme='dark'] .map-topbar-wrap--list {
+  background: linear-gradient(to bottom, var(--color-bg-canvas) 35%, rgba(20, 18, 16, 0));
 }
 
 .map-topbar {
@@ -387,8 +391,8 @@ html {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 40px;
-  padding: 0 6px;
+  height: 44px;
+  padding: 0 8px;
   border-radius: 999px;
   background: var(--color-surface-floating);
   backdrop-filter: blur(16px);
@@ -401,16 +405,7 @@ html {
 .map-topbar-wrap--list .map-topbar {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 6px 14px;
-}
-
-.map-topbar-wrap--list .map-topbar-island {
-  background: transparent;
-  backdrop-filter: none;
-  border: none;
-  box-shadow: none;
   padding: 0;
-  height: 36px;
 }
 
 .map-topbar-left,
@@ -1397,72 +1392,101 @@ html {
   border-color: var(--color-accent-primary);
 }
 
-/* Header & Tipografi Terpadu untuk Seluruh Halaman Arsip & Detail */
+/* Header & Tipografi Terpadu untuk Seluruh Halaman Arsip & Detail (Selaras Floating Pill Peta & Landing) */
 .site-header {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: var(--color-surface-floating);
-  border-bottom: 1px solid var(--color-border-subtle);
-  backdrop-filter: blur(12px);
+  padding: 10px 16px 6px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--color-bg-canvas) 35%, rgba(251, 247, 240, 0));
+}
+
+[data-theme='dark'] .site-header {
+  background: linear-gradient(to bottom, var(--color-bg-canvas) 35%, rgba(20, 18, 16, 0));
 }
 
 .site-header-inner {
-  max-width: 1120px;
+  pointer-events: auto;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 9px 16px;
+  min-height: 44px;
+  padding: 4px 8px 4px 12px;
+  border-radius: 999px;
+  background: var(--color-surface-floating);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: 0 6px 22px rgba(31, 26, 23, 0.08);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .site-header-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font-weight: 800;
-  font-size: 0.98rem;
+  font-size: 0.85rem;
   color: var(--color-text-primary);
   text-decoration: none;
   letter-spacing: -0.02em;
   white-space: nowrap;
+  padding: 0 6px 0 4px;
 }
 
 .site-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 
 .site-nav-link {
-  padding: 5px 10px;
-  border-radius: 8px;
+  padding: 0 11px;
+  border-radius: 999px;
   border: 1px solid transparent;
   background: transparent;
   font-family: inherit;
-  font-size: 0.78rem;
+  font-size: 0.77rem;
   font-weight: 600;
   text-decoration: none;
-  color: var(--color-text-primary);
-  min-height: 34px;
+  color: var(--color-text-secondary);
+  min-height: 32px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .site-nav-link:hover {
   background: var(--color-surface-subtle);
+  color: var(--color-text-primary);
 }
 
 .site-nav-link--active {
-  background: var(--color-accent-primary);
-  color: var(--color-text-on-accent);
+  background: rgba(158, 42, 34, 0.11);
+  border-color: rgba(158, 42, 34, 0.28);
+  color: var(--color-accent-primary);
   font-weight: 700;
 }
 
+[data-theme='dark'] .site-nav-link--active {
+  background: rgba(235, 115, 104, 0.16);
+  border-color: rgba(235, 115, 104, 0.34);
+  color: var(--color-accent-primary);
+}
+
 .site-nav-link--active:hover {
-  background: var(--color-accent-primary);
+  background: rgba(158, 42, 34, 0.16);
+  color: var(--color-accent-primary);
+}
+
+[data-theme='dark'] .site-nav-link--active:hover {
+  background: rgba(235, 115, 104, 0.22);
 }
 
 .site-nav-link--cms {
@@ -1476,11 +1500,11 @@ html {
 
 .site-nav-popover {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 10px);
   right: 0;
   min-width: 196px;
   padding: 8px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--color-surface-card);
   border: 1px solid var(--color-border-subtle);
   box-shadow: var(--shadow-floating);
@@ -1501,9 +1525,9 @@ html {
   display: flex;
   align-items: center;
   min-height: 34px;
-  padding: 5px 10px;
-  border-radius: 8px;
-  font-size: 0.78rem;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.77rem;
   font-weight: 600;
   color: var(--color-text-primary);
   text-decoration: none;
@@ -1515,38 +1539,47 @@ html {
 }
 
 .site-nav-menu-item--active {
-  background: var(--color-accent-primary);
-  color: var(--color-text-on-accent);
+  background: rgba(158, 42, 34, 0.11);
+  color: var(--color-accent-primary);
   font-weight: 700;
+}
+
+[data-theme='dark'] .site-nav-menu-item--active {
+  background: rgba(235, 115, 104, 0.16);
+  color: var(--color-accent-primary);
 }
 
 .site-nav-mobile-btn {
   display: none;
   align-items: center;
-  gap: 6px;
-  min-height: 36px;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
   padding: 0 11px;
-  border-radius: 8px;
+  border-radius: 999px;
   border: 1px solid var(--color-border-subtle);
   background: var(--color-surface-card);
   color: var(--color-text-primary);
   font-family: inherit;
-  font-size: 0.78rem;
+  font-size: 0.77rem;
   font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
 }
 
 .site-nav-sep {
   width: 1px;
-  height: 18px;
+  height: 16px;
   background: var(--color-border-subtle);
   margin: 0 4px;
 }
 
 .site-nav-icon-btn {
-  padding: 5px 8px;
-  min-width: 34px;
+  padding: 0;
+  min-width: 32px;
+  width: 32px;
   justify-content: center;
+  color: var(--color-text-secondary);
 }
 
 .site-nav-mobile-actions {
@@ -1556,10 +1589,14 @@ html {
 }
 
 .site-nav-mobile-drawer {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 10px 16px 14px;
-  border-top: 1px solid var(--color-border-subtle);
+  pointer-events: auto;
+  max-width: 1180px;
+  margin: 8px auto 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: var(--shadow-floating);
   display: flex;
   flex-direction: column;
   gap: 12px;

@@ -109,7 +109,8 @@ export function SiteHeader({ active, lang = 'id' }: { active?: string; lang?: Ap
     <header ref={headerRef} className="site-header">
       <div className="site-header-inner">
         <Link href={link('/')} className="site-header-brand">
-          Tanah Batak
+          <span className="map-brand-dot" aria-hidden="true" />
+          <span>Tanah Batak</span>
         </Link>
 
         <nav aria-label={lang === 'en' ? 'Main Navigation' : 'Navigasi Utama'} className="site-nav site-nav--desktop">
