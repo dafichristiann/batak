@@ -489,9 +489,9 @@ describe('Web App Data & GeoJSON Contracts', () => {
     expect(useMapStore.getState().explorerAircraftMode).toBe(false);
     store.toggleExplorerAircraftMode();
     expect(useMapStore.getState().explorerAircraftMode).toBe(true);
-    expect(useMapStore.getState().characterView).toBe('fpp');
-    store.toggleCharacterView();
     expect(useMapStore.getState().characterView).toBe('tpp');
+    store.toggleCharacterView();
+    expect(useMapStore.getState().characterView).toBe('fpp');
     store.cycleTimeOfDay();
     expect(useMapStore.getState().timeOfDay).toBe('senja');
     store.toggleExplorerAudio();

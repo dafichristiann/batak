@@ -1768,7 +1768,7 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
                 <span className="visually-hidden">Pindah titik mulai karakter</span>
                 <select
                   aria-label={locale === 'en' ? 'Jump character to location' : 'Pindahkan karakter ke lokasi'}
-                  value={characterSpawnSlug ?? 'pangururan'}
+                  value={characterSpawnSlug ?? 'pematang-purba'}
                   onChange={(e) => spawnCharacterAt(e.target.value)}
                   className="explorer-spawn-select"
                 >

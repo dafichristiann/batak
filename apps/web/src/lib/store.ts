@@ -125,7 +125,7 @@ export const useMapStore = create<MapExplorerState>((set) => ({
   tourStopIndex: 0,
   ambiencePlaying: false,
   characterMode: false,
-  characterView: 'fpp',
+  characterView: 'tpp',
   explorerAircraftMode: false,
   characterSpawnSlug: null,
   characterTeleportSeq: 0,
@@ -217,7 +217,7 @@ export const useMapStore = create<MapExplorerState>((set) => ({
       explorerAircraftMode: enabled ? s.explorerAircraftMode : false,
       selectedPlaceSlug: enabled ? null : s.selectedPlaceSlug,
       selectedPuakSlug: enabled ? null : s.selectedPuakSlug,
-      characterSpawnSlug: enabled ? (spawnSlug ?? s.characterSpawnSlug ?? 'pangururan') : s.characterSpawnSlug,
+      characterSpawnSlug: enabled ? (spawnSlug ?? s.characterSpawnSlug ?? 'pematang-purba') : s.characterSpawnSlug,
       characterTeleportSeq: enabled && spawnSlug !== undefined ? s.characterTeleportSeq + 1 : s.characterTeleportSeq,
       liveAnnouncement: enabled
         ? 'Mode Penjelajah Karakter aktif: Motor di daratan, otomatis berubah menjadi Perahu Solu di air, atau tekan F untuk Pesawat.'

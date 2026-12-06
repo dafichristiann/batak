@@ -357,6 +357,24 @@ export function getSpawnCoordinatesForPlace(placeSlug?: string | null): { x: num
     return { x: pos.x - 1.65, z: pos.z - 1.45, yaw: -Math.PI * 0.25 };
   }
 
+  if (placeSlug === 'pematang-purba') {
+    const pos = lngLatToWorld(98.685, 2.905);
+    return {
+      x: Math.max(-WORLD_LIMIT_X, Math.min(WORLD_LIMIT_X, pos.x + 2.45)),
+      z: Math.max(-WORLD_LIMIT_Z, Math.min(WORLD_LIMIT_Z, pos.z + 1.05)),
+      yaw: -2.69,
+    };
+  }
+
+  if (placeSlug === 'tarutung') {
+    const pos = lngLatToWorld(98.9688, 2.0167);
+    return {
+      x: Math.max(-WORLD_LIMIT_X, Math.min(WORLD_LIMIT_X, pos.x + 1.85)),
+      z: Math.max(-WORLD_LIMIT_Z, Math.min(WORLD_LIMIT_Z, pos.z + 1.85)),
+      yaw: Math.PI * 0.25,
+    };
+  }
+
   const idxMap: Record<string, [number, number, number]> = {
     'pulau-samosir': [98.79, 2.6074, 0.72],
     'pusuk-buhit': [98.65, 2.6, 0.92],
@@ -385,8 +403,8 @@ export function getSpawnCoordinatesForPlace(placeSlug?: string | null): { x: num
   if (entry) {
     const p = lngLatToWorld(entry[0], entry[1]);
     return {
-      x: Math.max(-WORLD_LIMIT_X, Math.min(WORLD_LIMIT_X, p.x + entry[2])),
-      z: Math.max(-WORLD_LIMIT_Z, Math.min(WORLD_LIMIT_Z, p.z + entry[2] * 0.7)),
+      x: Math.max(-WORLD_LIMIT_X, Math.min(WORLD_LIMIT_X, p.x + entry[2] * 2.2)),
+      z: Math.max(-WORLD_LIMIT_Z, Math.min(WORLD_LIMIT_Z, p.z + entry[2] * 1.55)),
       yaw: Math.PI * 0.22,
     };
   }
@@ -1177,7 +1195,7 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
   // =========================================================================
   // 4. STATE FISIKA & KAMERA
   // =========================================================================
-  const initSpawn = getSpawnCoordinatesForPlace('pangururan');
+  const initSpawn = getSpawnCoordinatesForPlace('pematang-purba');
   let posX = initSpawn.x;
   let posZ = initSpawn.z;
   let posY = sampleExplorerSurface(posX, posZ, 'motor', 0.4).y;

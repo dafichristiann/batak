@@ -461,7 +461,7 @@ export function BatakMapExplorer({
                 onClick={() => {
                   setOpenPopover('none');
                   if (mode === 'list') setMode('3d');
-                  setCharacterMode(!characterMode, selectedPlaceSlug ?? 'pangururan');
+                  setCharacterMode(!characterMode, selectedPlaceSlug ?? 'pematang-purba');
                 }}
                 className={`btn-topbar ${characterMode ? 'btn-topbar--active' : ''}`}
               >
