@@ -20,6 +20,7 @@ import type { PlaceDTO } from '@/lib/data';
 import { withLang } from '@/lib/locale';
 import { useMapStore } from '@/lib/store';
 import { SiteHeader } from './SiteHeader';
+import { SiteFooter } from './SiteFooter';
 
 interface CreatorProfileData {
   name: string;
@@ -181,7 +182,7 @@ export function CreatorProfileClient({
     <div style={{ minHeight: '100vh', background: 'var(--color-bg-canvas)', color: 'var(--color-text-primary)' }}>
       <SiteHeader active="profil" lang={lang} />
 
-      <main id="main-content" style={{ maxWidth: '1040px', margin: '0 auto', padding: '28px 18px 64px' }}>
+      <main id="main-content" style={{ maxWidth: '1180px', margin: '0 auto', padding: '32px 16px 40px' }}>
         {/* Kartu Identitas Utama */}
         <section
           aria-label={lang === 'en' ? 'Creator Identity Card' : 'Kartu Profil Dafi Christian'}
@@ -563,6 +564,7 @@ export function CreatorProfileClient({
           </section>
         </div>
       </main>
+      <SiteFooter lang={lang} />
     </div>
   );
 }

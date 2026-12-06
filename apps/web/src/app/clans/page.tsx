@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getServerSeedBundle } from '@/lib/data';
 import { resolveLocale } from '@/lib/locale';
 import { SiteHeader } from '@/components/SiteHeader';
+import { SiteFooter } from '@/components/SiteFooter';
 import { ClansDirectoryClient } from '@/components/ClansDirectoryClient';
 
 export const metadata: Metadata = {
@@ -21,7 +22,7 @@ export default async function ClansPage({
   return (
     <>
       <SiteHeader active="clans" lang={lang} />
-      <main id="main-content" style={{ maxWidth: '1120px', margin: '0 auto', padding: '32px 16px 64px' }}>
+      <main id="main-content" style={{ maxWidth: '1180px', margin: '0 auto', padding: '32px 16px 40px' }}>
         <h1 style={{ margin: '0 0 8px' }}>
           {lang === 'en' ? 'Batak Clans & Merga Directory' : 'Direktori Marga & Merga'}
         </h1>
@@ -32,6 +33,7 @@ export default async function ClansPage({
         </p>
         <ClansDirectoryClient clans={bundle.clans} puakList={bundle.puak} lang={lang} />
       </main>
+      <SiteFooter lang={lang} />
     </>
   );
 }

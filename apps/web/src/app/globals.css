@@ -934,7 +934,7 @@ html {
 
 /* Archive & Accessible Directory Section Below Diorama */
 .archive-main {
-  max-width: 1120px;
+  max-width: 1180px;
   width: 100%;
   margin: 0 auto;
   padding: 26px 16px 52px;
@@ -1741,15 +1741,15 @@ html {
 }
 
 #main-content:not(.archive-main) .card-surface {
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   box-shadow: 0 2px 10px rgba(31, 26, 23, 0.045);
 }
 
 #main-content:not(.archive-main) .btn-primary,
 #main-content:not(.archive-main) .btn-secondary {
   min-height: 38px;
-  padding: 6px 14px;
-  border-radius: 9px;
+  padding: 6px 15px;
+  border-radius: var(--radius-pill);
   font-size: 0.84rem;
 }
 
@@ -1757,6 +1757,88 @@ html {
 #main-content:not(.archive-main) select,
 #main-content:not(.archive-main) textarea {
   font-size: 0.9rem;
+}
+
+/* Puak Overview Accent Bar & Pill Spec */
+.puak-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.puak-batk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border-subtle);
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--color-text-primary);
+}
+
+/* Shared Directory Footer */
+.site-footer {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 16px 40px;
+}
+
+.site-footer-inner {
+  padding: 18px 20px;
+  border-radius: var(--radius-card);
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.site-footer-brand {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 0.86rem;
+  color: var(--color-text-primary);
+}
+
+.site-footer-tagline {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.site-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.site-footer-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.site-footer-chip:hover {
+  background: var(--color-surface-card);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
 }
 
 /* Active Tour Banner */

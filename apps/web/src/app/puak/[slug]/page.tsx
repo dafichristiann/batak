@@ -5,6 +5,7 @@ import { BATAK_BCP47_TAGS } from '@tanah-batak/shared';
 import { getServerSeedBundle } from '@/lib/data';
 import { resolveLocale, withLang } from '@/lib/locale';
 import { SiteHeader } from '@/components/SiteHeader';
+import { SiteFooter } from '@/components/SiteFooter';
 import { CulturalImage } from '@/components/CulturalImage';
 
 const SPECIMEN_BATK: Record<string, { bcp47: string; sample: string; gloss: string }> = {
@@ -280,6 +281,7 @@ export default async function PuakDetailPage({
           )}
         </article>
       </main>
+      <SiteFooter lang={lang} />
     </>
   );
 }

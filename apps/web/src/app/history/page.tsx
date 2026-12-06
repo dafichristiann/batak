@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { getServerSeedBundle } from '@/lib/data';
 import { resolveLocale, withLang } from '@/lib/locale';
 import { SiteHeader } from '@/components/SiteHeader';
+import { SiteFooter } from '@/components/SiteFooter';
 import { CulturalImage } from '@/components/CulturalImage';
 
 export const metadata: Metadata = {
@@ -23,7 +24,7 @@ export default async function HistoryPage({
   return (
     <>
       <SiteHeader active="history" lang={lang} />
-      <main id="main-content" style={{ maxWidth: '920px', margin: '0 auto', padding: '32px 16px 64px' }}>
+      <main id="main-content" style={{ maxWidth: '1180px', margin: '0 auto', padding: '32px 16px 40px' }}>
         <h1 style={{ margin: '0 0 8px' }}>
           {lang === 'en' ? 'History & Cultural Timeline' : 'Sejarah & Linimasa'}
         </h1>
@@ -65,6 +66,7 @@ export default async function HistoryPage({
           ))}
         </ol>
       </main>
+      <SiteFooter lang={lang} />
     </>
   );
 }

@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { getServerSeedBundle } from '@/lib/data';
 import { resolveLocale, withLang } from '@/lib/locale';
 import { SiteHeader } from '@/components/SiteHeader';
+import { SiteFooter } from '@/components/SiteFooter';
 import { CulturalImage } from '@/components/CulturalImage';
 
 export async function generateMetadata({
@@ -93,6 +94,7 @@ export default async function HouseDetailPage({
           </footer>
         </article>
       </main>
+      <SiteFooter lang={lang} />
     </>
   );
 }

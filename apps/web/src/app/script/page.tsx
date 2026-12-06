@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SiteHeader } from '@/components/SiteHeader';
+import { SiteFooter } from '@/components/SiteFooter';
 import { ScriptConverterClient } from '@/components/ScriptConverterClient';
 
 export const metadata: Metadata = {
@@ -18,7 +19,7 @@ export default async function ScriptPage({
   return (
     <>
       <SiteHeader active="script" lang={lang} />
-      <main id="main-content" style={{ maxWidth: '960px', margin: '0 auto', padding: '32px 16px 64px' }}>
+      <main id="main-content" style={{ maxWidth: '1180px', margin: '0 auto', padding: '32px 16px 40px' }}>
         <h1 style={{ margin: '0 0 8px' }}>
           {lang === 'en' ? 'Surat Batak Script Guide & Converter' : 'Pengenalan & Konverter Surat Batak'}
         </h1>
@@ -29,6 +30,7 @@ export default async function ScriptPage({
         </p>
         <ScriptConverterClient lang={lang} />
       </main>
+      <SiteFooter lang={lang} />
     </>
   );
 }

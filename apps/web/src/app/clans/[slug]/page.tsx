@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { getServerSeedBundle } from '@/lib/data';
 import { resolveLocale, withLang } from '@/lib/locale';
 import { SiteHeader } from '@/components/SiteHeader';
+import { SiteFooter } from '@/components/SiteFooter';
 import { ClanTreeDiagram } from '@/components/ClanTreeDiagram';
 import { CulturalImage } from '@/components/CulturalImage';
 
@@ -122,6 +123,7 @@ export default async function ClanDetailPage({
           </footer>
         </article>
       </main>
+      <SiteFooter lang={lang} />
     </>
   );
 }

@@ -1,11 +1,24 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SiteHeader } from '@/components/SiteHeader';
+import { SiteFooter } from '@/components/SiteFooter';
+import type { AppLocale } from '@/lib/locale';
 
 export default function AdminCmsPage() {
   const apiBase = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+  const [lang, setLang] = useState<AppLocale>('id');
   const [email, setEmail] = useState('admin@tanahbatak.id');
+
+  useEffect(() => {
+    const syncLang = () => {
+      const p = new URLSearchParams(window.location.search);
+      setLang(p.get('lang') === 'en' ? 'en' : 'id');
+    };
+    syncLang();
+    window.addEventListener('popstate', syncLang);
+    return () => window.removeEventListener('popstate', syncLang);
+  }, []);
   const [password, setPassword] = useState('');
   const [totpCode, setTotpCode] = useState('');
   const [token, setToken] = useState<string | null>(null);
@@ -73,11 +86,15 @@ export default function AdminCmsPage() {
 
   return (
     <>
-      <SiteHeader active="admin" />
-      <main id="main-content" style={{ maxWidth: '1020px', margin: '0 auto', padding: '32px 16px 64px' }}>
-        <h1 style={{ margin: '0 0 8px' }}>CMS Editorial &amp; Moderasi Tanah Batak</h1>
+      <SiteHeader active="admin" lang={lang} />
+      <main id="main-content" style={{ maxWidth: '1180px', margin: '0 auto', padding: '32px 16px 40px' }}>
+        <h1 style={{ margin: '0 0 8px' }}>
+          {lang === 'en' ? 'Tanah Batak Editorial CMS & Moderation' : 'CMS Editorial & Moderasi Tanah Batak'}
+        </h1>
         <p style={{ margin: '0 0 24px', color: 'var(--color-text-secondary)' }}>
-          Mendukung RBAC (Editor, Reviewer, Admin), TOTP MFA wajib, revisi konten live terpisah, dan antrean koreksi publik.
+          {lang === 'en'
+            ? 'Supports role-based access (Editor, Reviewer, Admin), mandatory TOTP MFA, live content revisions, and public correction queues.'
+            : 'Mendukung RBAC (Editor, Reviewer, Admin), TOTP MFA wajib, revisi konten live terpisah, dan antrean koreksi publik.'}
         </p>
 
         {statusMsg && (
@@ -91,9 +108,9 @@ export default function AdminCmsPage() {
         )}
 
         {!token ? (
-          <form onSubmit={handleLogin} className="card-surface" style={{ maxWidth: '460px', padding: '24px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <h2 style={{ margin: 0, fontSize: '1.2rem' }}>Masuk Panel CMS</h2>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.875rem', fontWeight: 600 }}>
+          <form onSubmit={handleLogin} className="card-surface" style={{ maxWidth: '480px', padding: '24px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <h2 style={{ margin: 0, fontSize: '1.2rem' }}>{lang === 'en' ? 'Sign In to CMS Panel' : 'Masuk Panel CMS'}</h2>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.875rem', fontWeight: 600 }}>
               Email
               <input
                 type="email"
@@ -101,32 +118,32 @@ export default function AdminCmsPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="username"
-                style={{ padding: '10px', borderRadius: '8px', border: '1px solid var(--color-border-subtle)' }}
+                style={{ minHeight: '42px', padding: '8px 12px', borderRadius: '10px', border: '1px solid var(--color-border-strong)', background: 'var(--color-surface-subtle)', color: 'var(--color-text-primary)' }}
               />
             </label>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.875rem', fontWeight: 600 }}>
-              Kata Sandi
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.875rem', fontWeight: 600 }}>
+              {lang === 'en' ? 'Password' : 'Kata Sandi'}
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
-                style={{ padding: '10px', borderRadius: '8px', border: '1px solid var(--color-border-subtle)' }}
+                style={{ minHeight: '42px', padding: '8px 12px', borderRadius: '10px', border: '1px solid var(--color-border-strong)', background: 'var(--color-surface-subtle)', color: 'var(--color-text-primary)' }}
               />
             </label>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.875rem', fontWeight: 600 }}>
-              Kode TOTP MFA (Wajib untuk Reviewer &amp; Admin)
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.875rem', fontWeight: 600 }}>
+              {lang === 'en' ? 'TOTP MFA Code (Required for Reviewer & Admin)' : 'Kode TOTP MFA (Wajib untuk Reviewer & Admin)'}
               <input
                 type="text"
                 inputMode="numeric"
                 value={totpCode}
                 onChange={(e) => setTotpCode(e.target.value)}
-                placeholder="6 digit TOTP"
-                style={{ padding: '10px', borderRadius: '8px', border: '1px solid var(--color-border-subtle)' }}
+                placeholder={lang === 'en' ? '6-digit TOTP' : '6 digit TOTP'}
+                style={{ minHeight: '42px', padding: '8px 12px', borderRadius: '10px', border: '1px solid var(--color-border-strong)', background: 'var(--color-surface-subtle)', color: 'var(--color-text-primary)' }}
               />
             </label>
-            <button type="submit" className="btn-primary">Masuk CMS</button>
+            <button type="submit" className="btn-primary">{lang === 'en' ? 'Sign In' : 'Masuk CMS'}</button>
           </form>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -191,6 +208,7 @@ export default function AdminCmsPage() {
           </div>
         )}
       </main>
+      <SiteFooter lang={lang} />
     </>
   );
 }

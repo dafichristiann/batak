@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { getServerSeedBundle } from '@/lib/data';
 import { resolveLocale, withLang } from '@/lib/locale';
 import { SiteHeader } from '@/components/SiteHeader';
+import { SiteFooter } from '@/components/SiteFooter';
 import { SongPlayerCard } from '@/components/SongPlayerCard';
 import { CulturalImage } from '@/components/CulturalImage';
 
@@ -247,6 +248,7 @@ export default async function PlaceDetailPage({
           )}
         </div>
       </main>
+      <SiteFooter lang={lang} />
     </>
   );
 }

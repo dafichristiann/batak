@@ -220,12 +220,12 @@
       ],
       "mvpReady": true,
       "image": {
-        "url": "/images/regions/pakpak-puak.jpg",
+        "url": "/images/regions/sapo-jojong.jpg",
         "alt": {
-          "id": "Lanskap dataran tinggi Salak di Kabupaten Pakpak Bharat, wilayah budaya Pakpak.",
-          "en": "Highland landscape of Salak in Pakpak Bharat, cultural heartland of the Pakpak people."
+          "id": "Arsitektur adat Sapo Jojong di dataran tinggi berhutan Pakpak, simbol tata sosial Sulang Silima.",
+          "en": "Traditional Sapo Jojong hall set against the forested highlands of Pakpak, symbol of Sulang Silima society."
         },
-        "credit": "Christian Advs Sltg (Wikimedia Commons)",
+        "credit": "Arsip Budaya Tanah Batak",
         "license": "CC BY-SA 4.0"
       }
     },
@@ -859,12 +859,12 @@
         "en": "Capital of Dairi Regency famed for Sidikalang coffee, Sulang Silima traditions, and homeland of composer Liberty Manik."
       },
       "image": {
-        "url": "/images/regions/sidikalang.jpg",
+        "url": "/images/regions/oles-borgot.jpg",
         "alt": {
-          "id": "Lanskap kawasan Sidikalang di Kabupaten Dairi yang dikenal dengan tradisi kopi dan Sulang Silima.",
-          "en": "Highland scenery of Sidikalang in Dairi Regency, noted for coffee heritage and Sulang Silima."
+          "id": "Kain tenun adat Oles Borgot dan tradisi kerajinan Pakpak–Dairi di kawasan Sidikalang.",
+          "en": "Traditional Oles Borgot handwoven cloth representing Pakpak–Dairi craft heritage around Sidikalang."
         },
-        "credit": "Christian Advs Sltg (Wikimedia Commons)",
+        "credit": "Arsip Budaya Tanah Batak",
         "license": "CC BY-SA 4.0"
       }
     },
@@ -888,12 +888,12 @@
         "en": "Cultural heart of Pakpak Suak Simsim featuring Sapo Jojong architecture, Oles textiles, and ceremonial Pelleng."
       },
       "image": {
-        "url": "/images/regions/salak-pakpak.jpg",
+        "url": "/images/regions/sapo-jojong.jpg",
         "alt": {
-          "id": "Perkampungan dan perbukitan hijau Salak di Pakpak Bharat, pusat budaya Pakpak Suak Simsim.",
-          "en": "Green highland settlement of Salak in Pakpak Bharat, heartland of Pakpak Suak Simsim."
+          "id": "Rumah adat Sapo Jojong berlatar pegunungan Pakpak di kawasan Salak, pusat budaya Suak Simsim.",
+          "en": "Traditional Sapo Jojong timber hall in the highlands of Salak, cultural center of Pakpak Suak Simsim."
         },
-        "credit": "Christian Advs Sltg (Wikimedia Commons)",
+        "credit": "Arsip Budaya Tanah Batak",
         "license": "CC BY-SA 4.0"
       }
     },

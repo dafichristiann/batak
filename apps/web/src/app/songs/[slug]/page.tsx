@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { getServerSeedBundle } from '@/lib/data';
 import { resolveLocale, withLang } from '@/lib/locale';
 import { SiteHeader } from '@/components/SiteHeader';
+import { SiteFooter } from '@/components/SiteFooter';
 import { SongPlayerCard } from '@/components/SongPlayerCard';
 
 export async function generateMetadata({
@@ -50,6 +51,7 @@ export default async function SongDetailPage({
         </div>
         <SongPlayerCard song={song} lang={lang} />
       </main>
+      <SiteFooter lang={lang} />
     </>
   );
 }
