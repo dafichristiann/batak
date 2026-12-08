@@ -166,7 +166,7 @@ describe('Tanah Batak API Core & Security Integration', () => {
     expect(tree.siblings.some((s) => s.slug === 'hutagaol')).toBe(true);
 
     const tours = pub.getGuidedTours({ lang: 'id' });
-    expect(tours.items).toHaveLength(3);
+    expect(tours.items).toHaveLength(5);
     const tobaTour = pub.getGuidedTourDetail('tur-jantung-danau-toba', 'en');
     expect(tobaTour.stops).toHaveLength(5);
 
@@ -191,6 +191,10 @@ describe('Tanah Batak API Core & Security Integration', () => {
     expect(kin.connected).toBe(true);
     expect(kin.relationType).toBe('sibling_rumpun');
     expect(kin.commonAncestor).toBe('Simanjuntak');
+
+    const padanKin = await pub.checkKinship({ fromSlug: 'damanik', toSlug: 'sinaga' });
+    expect(padanKin.connected).toBe(true);
+    expect(padanKin.relationType).toBe('padan_or_alliance');
 
     const scMan = await pub.convertScript({ text: 'kacar', variant: 'mandailing' });
     expect(scMan.codepoints).toContain('U+1BE6');

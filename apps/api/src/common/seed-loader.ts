@@ -43,6 +43,8 @@ export interface SeedData {
     lng: number;
     elevationM?: number;
     description: { id: string; en?: string };
+    image?: SeedImageMeta;
+    gallery?: Array<SeedImageMeta & { caption?: { id: string; en?: string } }>;
   }>;
   clans: Array<{
     slug: string;
@@ -51,7 +53,13 @@ export interface SeedData {
     puakSlugs: string[];
     originPlace: string;
     parentSlug: string | null;
-    story: string;
+    isLineageRoot?: boolean;
+    lineageGroup?: string;
+    subBranches?: string[];
+    relatedClans?: string[];
+    padanClans?: Array<{ slug?: string; name: string; note: string }>;
+    story: string | { id: string; en?: string };
+    image?: SeedImageMeta;
   }>;
   customs: Array<{
     slug: string;

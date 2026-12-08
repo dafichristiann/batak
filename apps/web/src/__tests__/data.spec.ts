@@ -76,7 +76,8 @@ describe('Web App Data & GeoJSON Contracts', () => {
   it('loads Fase 3 guided tours, quiz questions, licensed gallery, and 41+ clans (F-16..F-25)', () => {
     const bundle = getServerSeedBundle('id');
     expect(bundle.clans.length).toBeGreaterThanOrEqual(41);
-    expect(bundle.guidedTours).toHaveLength(3);
+    expect(bundle.guidedTours).toHaveLength(5);
+    expect(bundle.guidedTours[0].stops[0].visualCue).toBeTruthy();
     expect(bundle.quizQuestions).toHaveLength(6);
     expect(bundle.mediaGallery).toHaveLength(5);
 
@@ -469,23 +470,70 @@ describe('Web App Data & GeoJSON Contracts', () => {
     expect(respawnedTel.vehicle).toBe('pesawat');
     expect(respawnedTel.y).toBeGreaterThan(0.8);
 
-    // Mendarat kembali -> menyesuaikan permukaan di bawahnya (Motor di darat / Perahu di air)
-    const landTel = rig.update(
+    // Terbang jauh lebih tinggi melewati batas lama 13.8 m (batas atas baru hingga 36.0)
+    let highTel = respawnedTel;
+    for (let i = 0; i < 120; i++) {
+      highTel = rig.update(
+        0.05,
+        2.1 + i * 0.05,
+        { forward: 1, steer: 0, boost: true, climb: 1, aircraftMode: true, lookDeltaYaw: 0, lookDeltaPitch: 0 },
+        'tpp',
+        cam,
+        false,
+      );
+    }
+    expect(highTel.y).toBeGreaterThan(15.0);
+    expect(highTel.y).toBeLessThanOrEqual(36.0);
+
+    // Keluar dari pesawat di ketinggian -> masuk mode Terjun Payung (freefall), lalu tekan Spasi membuka Parasut
+    const skydiveTel = rig.update(
       0.016,
-      2.1,
+      8.2,
       { forward: 0, steer: 0, boost: false, aircraftMode: false, lookDeltaYaw: 0, lookDeltaPitch: 0 },
       'tpp',
       cam,
       false,
     );
-    const landedSurface = sampleExplorerSurface(landTel.x, landTel.z, 'motor', 1.5);
-    expect(landTel.vehicle).toBe(landedSurface.isWater ? 'perahu' : 'motor');
-    expect(landTel.justTransformed).toBe(true);
+    expect(skydiveTel.vehicle).toBe('parasut');
+    expect(skydiveTel.justTransformed).toBe(true);
+    expect(skydiveTel.parachuteOpen).toBe(false);
 
-    // Zustand store character, aircraft, passport, time-of-day, audio, and sensitivity toggles
+    const openChuteTel = rig.update(
+      0.016,
+      8.22,
+      { forward: 0, steer: 0, boost: false, jump: true, aircraftMode: false, lookDeltaYaw: 0, lookDeltaPitch: 0 },
+      'tpp',
+      cam,
+      false,
+    );
+    expect(openChuteTel.vehicle).toBe('parasut');
+    expect(openChuteTel.parachuteOpen).toBe(true);
+
+    // Mode Jalan Kaki & panggil Motor ke posisi penjelajah
+    rig.teleportTo(shoreSpawn.x, shoreSpawn.z, shoreSpawn.yaw);
+    const walkTel = rig.update(
+      0.05,
+      8.3,
+      { forward: 1, steer: 0, boost: false, onFoot: true, aircraftMode: false, lookDeltaYaw: 0, lookDeltaPitch: 0 },
+      'tpp',
+      cam,
+      false,
+    );
+    expect(walkTel.vehicle).toBe('pejalan');
+    rig.summonMotor();
+    const afterSummon = rig.getTelemetry();
+    expect(afterSummon.vehicle).toBe('pejalan');
+
+    // Zustand store character, walk/motor, summon, aircraft, passport, time-of-day, audio, and sensitivity toggles
     const store = useMapStore.getState();
     store.setCharacterMode(true, 'berastagi');
     expect(useMapStore.getState().characterMode).toBe(true);
+    expect(useMapStore.getState().explorerOnFoot).toBe(true);
+    store.toggleExplorerOnFoot();
+    expect(useMapStore.getState().explorerOnFoot).toBe(false);
+    const prevSummon = useMapStore.getState().motorSummonSeq;
+    store.summonMotorToPlayer();
+    expect(useMapStore.getState().motorSummonSeq).toBe(prevSummon + 1);
     expect(useMapStore.getState().explorerAircraftMode).toBe(false);
     store.toggleExplorerAircraftMode();
     expect(useMapStore.getState().explorerAircraftMode).toBe(true);
@@ -542,5 +590,38 @@ describe('Web App Data & GeoJSON Contracts', () => {
 
     expect(enBundle.places.find((pl) => pl.slug === 'danau-toba')?.imageAlt).toContain('Lake Toba');
     expect(enBundle.places.find((pl) => pl.slug === 'desa-lingga')?.imageAlt).toContain('Lingga');
+
+    // Verify no two clans sharing an originPlace repeat the exact same photo
+    const clanImagesByPlace = new Map<string, Set<string>>();
+    for (const clan of bundle.clans) {
+      const seen = clanImagesByPlace.get(clan.originPlace) ?? new Set<string>();
+      expect(seen.has(clan.imageUrl!)).toBe(false);
+      seen.add(clan.imageUrl!);
+      clanImagesByPlace.set(clan.originPlace, seen);
+    }
+
+    // Verify every place with a curated gallery has >= 3 unique local photos on disk
+    for (const pl of bundle.places) {
+      if (pl.gallery) {
+        expect(pl.gallery.length).toBeGreaterThanOrEqual(3);
+        for (const item of pl.gallery) {
+          const gPath = path.join(publicDir, item.url.replace(/^\//, ''));
+          expect(fs.existsSync(gPath)).toBe(true);
+        }
+      }
+    }
+    expect(bundle.places.find((pl) => pl.slug === 'tarutung')?.gallery?.length).toBeGreaterThanOrEqual(5);
+
+    // Verify researched Tarombo connections
+    const bySlug = new Map(bundle.clans.map((c) => [c.slug, c]));
+    expect(bySlug.get('hutabarat')?.parentSlug).toBe('hasibuan');
+    expect(bySlug.get('lumbantobing')?.parentSlug).toBe('hasibuan');
+    expect(bySlug.get('simorangkir')?.parentSlug).toBe('panggabean');
+    expect(bySlug.get('situmorang')?.parentSlug).toBe('siraja-lontung');
+    expect(bySlug.get('siregar')?.parentSlug).toBe('siraja-lontung');
+    expect(bySlug.get('sitorus')?.parentSlug).toBe('raja-nairasaon');
+    expect(bySlug.get('sihotang')?.parentSlug).toBe('siraja-oloan');
+    expect(bySlug.get('purba')?.parentSlug).toBe('toga-simamora');
+    expect(bySlug.get('ginting')?.parentSlug).toBe('merga-silima');
   });
 });

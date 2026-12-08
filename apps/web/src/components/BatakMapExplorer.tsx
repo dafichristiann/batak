@@ -15,7 +15,10 @@ import {
   HelpCircle,
   Menu,
   Moon,
+  Pause,
+  Play,
   Search,
+  Sparkles,
   Sun,
   Sunrise,
   Sunset,
@@ -97,6 +100,7 @@ export function BatakMapExplorer({
   type PopoverKind = 'none' | 'puak' | 'filter' | 'utility' | 'tour';
   const [darkMode, setDarkMode] = useState(false);
   const [openPopover, setOpenPopover] = useState<PopoverKind>('none');
+  const [tourAutoPlay, setTourAutoPlay] = useState(false);
 
   const themeHydratedRef = useRef(false);
 
@@ -117,6 +121,21 @@ export function BatakMapExplorer({
 
   const togglePopover = (target: Exclude<PopoverKind, 'none'>) =>
     setOpenPopover((cur) => (cur === target ? 'none' : target));
+
+  useEffect(() => {
+    if (!tourAutoPlay || !activeTourSlug || characterMode) return;
+    const tour = bundle.guidedTours.find((t) => t.slug === activeTourSlug);
+    if (!tour || tourStopIndex >= tour.stops.length - 1) {
+      setTourAutoPlay(false);
+      return;
+    }
+    const id = window.setTimeout(() => {
+      const nxt = tourStopIndex + 1;
+      setTourStopIndex(nxt);
+      selectPlace(tour.stops[nxt].placeSlug);
+    }, 6000);
+    return () => window.clearTimeout(id);
+  }, [tourAutoPlay, activeTourSlug, tourStopIndex, characterMode, bundle.guidedTours, setTourStopIndex, selectPlace]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -652,29 +671,46 @@ export function BatakMapExplorer({
                     <X size={14} aria-hidden="true" />
                   </button>
                 </div>
-                <div style={{ display: 'grid', gap: '5px' }}>
-                  {bundle.guidedTours.map((t) => (
-                    <button
-                      key={t.slug}
-                      type="button"
-                      className={`map-menu-row ${activeTourSlug === t.slug ? 'map-menu-row--active' : ''}`}
-                      style={{ border: '1px solid var(--color-border-subtle)', padding: '7px 9px' }}
-                      onClick={() => {
-                        startTour(t.slug);
-                        setOpenPopover('none');
-                        if (t.stops[0]) {
-                          selectPlace(t.stops[0].placeSlug);
-                        }
-                      }}
-                    >
-                      <span>
-                        <strong style={{ display: 'block', fontSize: '0.78rem', lineHeight: 1.3 }}>{t.title}</strong>
-                        <span style={{ fontSize: '0.7rem', fontWeight: 500, color: 'var(--color-text-secondary)' }}>
-                          {t.stops.length} {locale === 'en' ? 'stops' : 'titik'} · ~{t.durationMinutes} min
+                <div style={{ display: 'grid', gap: '7px', maxHeight: '62vh', overflowY: 'auto', paddingRight: '2px' }}>
+                  {bundle.guidedTours.map((t) => {
+                    const puakObj = bundle.puak.find((p) => p.slug === t.puakSlug);
+                    return (
+                      <button
+                        key={t.slug}
+                        type="button"
+                        className={`map-menu-row ${activeTourSlug === t.slug ? 'map-menu-row--active' : ''}`}
+                        style={{
+                          border: '1px solid var(--color-border-subtle)',
+                          padding: '9px 10px',
+                          alignItems: 'flex-start',
+                          textAlign: 'left',
+                        }}
+                        onClick={() => {
+                          setTourAutoPlay(false);
+                          startTour(t.slug);
+                          setOpenPopover('none');
+                          if (t.stops[0]) {
+                            selectPlace(t.stops[0].placeSlug);
+                          }
+                        }}
+                      >
+                        <span style={{ display: 'grid', gap: '3px', width: '100%' }}>
+                          <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+                            <strong style={{ fontSize: '0.8rem', lineHeight: 1.3 }}>{t.title}</strong>
+                          </span>
+                          <span style={{ fontSize: '0.7rem', lineHeight: 1.38, color: 'var(--color-text-secondary)' }}>
+                            {t.description}
+                          </span>
+                          <span style={{ fontSize: '0.67rem', fontWeight: 600, color: 'var(--color-accent-primary)', marginTop: '2px' }}>
+                            {puakObj?.name ?? t.puakSlug} · {t.stops.length} {locale === 'en' ? 'stops' : 'titik'} · ~{t.durationMinutes} min
+                          </span>
+                          <span style={{ fontSize: '0.65rem', color: 'var(--color-text-muted)', lineHeight: 1.3 }}>
+                            {t.stops.map((s) => s.placeName).join(' → ')}
+                          </span>
                         </span>
-                      </span>
-                    </button>
-                  ))}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -827,6 +863,9 @@ export function BatakMapExplorer({
           const tour = bundle.guidedTours.find((t) => t.slug === activeTourSlug);
           const stop = tour?.stops[tourStopIndex];
           if (!tour || !stop) return null;
+          const stopPlace = bundle.places.find((p) => p.slug === stop.placeSlug);
+          const stopPuak = stopPlace ? bundle.puak.find((pk) => pk.slug === stopPlace.puakSlugs[0]) : undefined;
+          const isLastStop = tourStopIndex >= tour.stops.length - 1;
           return (
             <div
               role="region"
@@ -834,30 +873,134 @@ export function BatakMapExplorer({
               className={mode === 'list' ? 'card-surface' : 'card-surface map-tour-banner'}
               style={{
                 margin: mode === 'list' ? '12px 16px' : 0,
-                borderRadius: '11px',
+                borderRadius: '12px',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
                 <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--color-accent-secondary)' }}>
                   {tour.title} ({tourStopIndex + 1}/{tour.stops.length})
                 </span>
-                <button
-                  type="button"
-                  onClick={stopTour}
-                  className="btn-topbar"
-                  style={{ minHeight: '26px', padding: '0 7px', fontSize: '0.71rem' }}
-                >
-                  {locale === 'en' ? 'Exit' : 'Tutup'}
-                </button>
+                <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                  <button
+                    type="button"
+                    onClick={() => setTourAutoPlay((v) => !v)}
+                    className={`btn-topbar ${tourAutoPlay ? 'btn-topbar--active' : ''}`}
+                    style={{ minHeight: '26px', padding: '0 7px', fontSize: '0.7rem' }}
+                    title={locale === 'en' ? 'Auto-play tour stops' : 'Putar otomatis titik tur'}
+                  >
+                    {tourAutoPlay ? <Pause size={11} aria-hidden="true" /> : <Play size={11} aria-hidden="true" />}
+                    <span>{tourAutoPlay ? (locale === 'en' ? 'Pause' : 'Jeda') : locale === 'en' ? 'Auto' : 'Putar'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTourAutoPlay(false);
+                      stopTour();
+                    }}
+                    className="btn-topbar"
+                    style={{ minHeight: '26px', padding: '0 7px', fontSize: '0.71rem' }}
+                  >
+                    {locale === 'en' ? 'Exit' : 'Tutup'}
+                  </button>
+                </div>
               </div>
-              <strong style={{ display: 'block', margin: '3px 0', fontSize: '0.88rem', lineHeight: 1.3 }}>{stop.placeName}</strong>
-              <p style={{ margin: '0 0 9px', fontSize: '0.76rem', lineHeight: 1.44, color: 'var(--color-text-secondary)' }}>{stop.caption}</p>
-              <div style={{ display: 'flex', gap: '6px' }}>
+
+              {/* Stepper Interaktif antar titik tur */}
+              <div style={{ display: 'flex', gap: '4px', marginBottom: '8px' }} role="tablist" aria-label={locale === 'en' ? 'Tour stops' : 'Titik tur'}>
+                {tour.stops.map((st, idx) => {
+                  const active = idx === tourStopIndex;
+                  const passed = idx < tourStopIndex;
+                  return (
+                    <button
+                      key={st.placeSlug}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      title={`${idx + 1}. ${st.placeName}`}
+                      onClick={() => {
+                        setTourAutoPlay(false);
+                        setTourStopIndex(idx);
+                        selectPlace(st.placeSlug);
+                      }}
+                      style={{
+                        flex: 1,
+                        height: '6px',
+                        borderRadius: '999px',
+                        border: 'none',
+                        cursor: 'pointer',
+                        padding: 0,
+                        backgroundColor: active
+                          ? 'var(--color-accent-primary)'
+                          : passed
+                            ? 'var(--color-accent-secondary)'
+                            : 'var(--color-border-strong)',
+                        opacity: active ? 1 : passed ? 0.72 : 0.35,
+                        transition: 'all 180ms ease',
+                      }}
+                    />
+                  );
+                })}
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', marginBottom: '6px' }}>
+                {stopPlace?.imageUrl && (
+                  <img
+                    src={stopPlace.imageUrl}
+                    alt={stop.placeName}
+                    style={{
+                      width: '50px',
+                      height: '50px',
+                      borderRadius: '8px',
+                      objectFit: 'cover',
+                      flexShrink: 0,
+                      border: '1px solid var(--color-border-subtle)',
+                    }}
+                  />
+                )}
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <strong style={{ display: 'block', fontSize: '0.9rem', lineHeight: 1.25 }}>{stop.placeName}</strong>
+                  <span style={{ display: 'inline-block', fontSize: '0.68rem', fontWeight: 600, color: 'var(--color-text-muted)', marginTop: '2px' }}>
+                    {stopPuak?.name ?? tour.puakSlug}
+                    {typeof stop.elevationMeters === 'number' ? ` · ~${stop.elevationMeters.toLocaleString('id-ID')} mdpl` : ''}
+                  </span>
+                </div>
+              </div>
+
+              <p style={{ margin: '0 0 7px', fontSize: '0.76rem', lineHeight: 1.44, color: 'var(--color-text-secondary)' }}>
+                {stop.caption}
+              </p>
+
+              {stop.visualCue && (
+                <div
+                  style={{
+                    marginBottom: '9px',
+                    padding: '6px 8px',
+                    borderRadius: '8px',
+                    backgroundColor: 'var(--color-surface-subtle)',
+                    border: '1px solid var(--color-border-subtle)',
+                    fontSize: '0.71rem',
+                    lineHeight: 1.38,
+                    color: 'var(--color-text-primary)',
+                    display: 'flex',
+                    gap: '6px',
+                    alignItems: 'flex-start',
+                  }}
+                >
+                  <Sparkles size={13} aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px', color: 'var(--color-accent-secondary)' }} />
+                  <span>
+                    <strong>{locale === 'en' ? '3D Highlight: ' : 'Sorotan 3D: '}</strong>
+                    {stop.visualCue}
+                  </span>
+                </div>
+              )}
+
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   disabled={tourStopIndex <= 0}
                   className="archive-btn"
                   onClick={() => {
+                    setTourAutoPlay(false);
                     const prev = tourStopIndex - 1;
                     setTourStopIndex(prev);
                     selectPlace(tour.stops[prev].placeSlug);
@@ -867,16 +1010,40 @@ export function BatakMapExplorer({
                 </button>
                 <button
                   type="button"
-                  disabled={tourStopIndex >= tour.stops.length - 1}
-                  className="archive-btn archive-btn--primary"
+                  className="archive-btn"
                   onClick={() => {
-                    const nxt = tourStopIndex + 1;
-                    setTourStopIndex(nxt);
-                    selectPlace(tour.stops[nxt].placeSlug);
+                    setTourAutoPlay(false);
+                    spawnCharacterAt(stop.placeSlug);
                   }}
+                  title={locale === 'en' ? 'Explore this stop in 3D Explorer' : 'Turun Jelajah langsung di titik ini'}
                 >
-                  {locale === 'en' ? 'Next Stop' : 'Titik Berikutnya'} →
+                  <User size={12} aria-hidden="true" /> {locale === 'en' ? 'Explore' : 'Jelajahi'}
                 </button>
+                {isLastStop ? (
+                  <button
+                    type="button"
+                    className="archive-btn archive-btn--primary"
+                    onClick={() => {
+                      setTourAutoPlay(false);
+                      stopTour();
+                    }}
+                  >
+                    <Check size={12} aria-hidden="true" /> {locale === 'en' ? 'Finish' : 'Selesai'}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="archive-btn archive-btn--primary"
+                    onClick={() => {
+                      setTourAutoPlay(false);
+                      const nxt = tourStopIndex + 1;
+                      setTourStopIndex(nxt);
+                      selectPlace(tour.stops[nxt].placeSlug);
+                    }}
+                  >
+                    {locale === 'en' ? 'Next Stop' : 'Titik Berikutnya'} →
+                  </button>
+                )}
               </div>
             </div>
           );
@@ -1084,6 +1251,39 @@ export function BatakMapExplorer({
                     <Flag size={14} aria-hidden="true" />
                   </button>
                 </div>
+                {activePlace.gallery && activePlace.gallery.length > 1 && (
+                  <div
+                    aria-label={locale === 'en' ? 'Location visual highlights' : 'Galeri visual lokasi'}
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: `repeat(${Math.min(3, activePlace.gallery.length - 1)}, minmax(0, 1fr))`,
+                      gap: '6px',
+                      marginTop: '10px',
+                    }}
+                  >
+                    {activePlace.gallery.slice(1, 4).map((g, gIdx) => (
+                      <Link
+                        key={`${g.url}-${gIdx}`}
+                        href={locale === 'en' ? `/places/${activePlace.slug}?lang=en#heading-place-gallery` : `/places/${activePlace.slug}#heading-place-gallery`}
+                        title={g.caption}
+                        style={{
+                          display: 'block',
+                          height: '54px',
+                          borderRadius: '7px',
+                          overflow: 'hidden',
+                          border: '1px solid var(--color-border-subtle)',
+                        }}
+                      >
+                        <img
+                          src={g.url}
+                          alt={g.alt}
+                          loading="lazy"
+                          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                        />
+                      </Link>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Grid Tab Kategori 3x3 Simetris */}

@@ -5,7 +5,7 @@ import { ALL_HOTSPOT_TYPES, type ContentEntityType, type SupportedLocale } from 
 
 export type ViewMode = '3d' | '2d' | 'list';
 export type CharacterViewMode = 'fpp' | 'tpp';
-export type VehicleKind = 'motor' | 'perahu' | 'pesawat';
+export type VehicleKind = 'pejalan' | 'motor' | 'perahu' | 'pesawat' | 'parasut';
 export type TimeOfDay = 'pagi' | 'siang' | 'senja' | 'malam';
 export type SheetSnap = 'peek' | 'half' | 'expanded';
 
@@ -68,6 +68,8 @@ interface MapExplorerState {
   characterMode: boolean;
   characterView: CharacterViewMode;
   explorerAircraftMode: boolean;
+  explorerOnFoot: boolean;
+  motorSummonSeq: number;
   characterSpawnSlug: string | null;
   characterTeleportSeq: number;
   timeOfDay: TimeOfDay;
@@ -96,6 +98,9 @@ interface MapExplorerState {
   toggleCharacterView: () => void;
   setExplorerAircraftMode: (enabled: boolean) => void;
   toggleExplorerAircraftMode: () => void;
+  setExplorerOnFoot: (onFoot: boolean) => void;
+  toggleExplorerOnFoot: () => void;
+  summonMotorToPlayer: () => void;
   spawnCharacterAt: (slug: string) => void;
   setTimeOfDay: (time: TimeOfDay) => void;
   cycleTimeOfDay: () => void;
@@ -127,6 +132,8 @@ export const useMapStore = create<MapExplorerState>((set) => ({
   characterMode: false,
   characterView: 'tpp',
   explorerAircraftMode: false,
+  explorerOnFoot: true,
+  motorSummonSeq: 0,
   characterSpawnSlug: null,
   characterTeleportSeq: 0,
   timeOfDay: 'siang',
@@ -220,7 +227,7 @@ export const useMapStore = create<MapExplorerState>((set) => ({
       characterSpawnSlug: enabled ? (spawnSlug ?? s.characterSpawnSlug ?? 'pematang-purba') : s.characterSpawnSlug,
       characterTeleportSeq: enabled && spawnSlug !== undefined ? s.characterTeleportSeq + 1 : s.characterTeleportSeq,
       liveAnnouncement: enabled
-        ? 'Mode Penjelajah Karakter aktif: Motor di daratan, otomatis berubah menjadi Perahu Solu di air, atau tekan F untuk Pesawat.'
+        ? 'Mode Penjelajah Karakter aktif: Jalan Kaki atau naik Motor (tekan G), otomatis menjadi Perahu Solu di air, atau tekan F untuk Pesawat.'
         : 'Keluar dari Mode Penjelajah Karakter.',
     })),
   setCharacterView: (characterView) =>
@@ -245,7 +252,7 @@ export const useMapStore = create<MapExplorerState>((set) => ({
       explorerAircraftMode: enabled,
       liveAnnouncement: enabled
         ? 'Mode Pesawat Terbang aktif! Gunakan W/Shift untuk terbang dan Q/E untuk naik atau turun.'
-        : 'Pesawat mendarat: kembali ke mode Motor & Perahu Solu.',
+        : 'Keluar pesawat: terjun bebas / parasut jika di udara, atau kembali ke darat.',
     }),
   toggleExplorerAircraftMode: () =>
     set((s) => {
@@ -254,9 +261,31 @@ export const useMapStore = create<MapExplorerState>((set) => ({
         explorerAircraftMode: next,
         liveAnnouncement: next
           ? 'Mode Pesawat Terbang aktif! Gunakan W/Shift untuk terbang dan Q/E untuk naik atau turun.'
-          : 'Pesawat mendarat: kembali ke mode Motor & Perahu Solu.',
+          : 'Keluar pesawat: terjun bebas / parasut jika di udara, atau kembali ke darat.',
       };
     }),
+  setExplorerOnFoot: (onFoot) =>
+    set({
+      explorerOnFoot: onFoot,
+      liveAnnouncement: onFoot
+        ? 'Turun ke mode Jalan Kaki: jelajahi situs dengan bebas, tekan G untuk naik motor lagi atau M panggil motor.'
+        : 'Naik sepeda motor penjelajah!',
+    }),
+  toggleExplorerOnFoot: () =>
+    set((s) => {
+      const next = !s.explorerOnFoot;
+      return {
+        explorerOnFoot: next,
+        liveAnnouncement: next
+          ? 'Turun ke mode Jalan Kaki: motor diparkir di lokasi ini.'
+          : 'Naik sepeda motor penjelajah!',
+      };
+    }),
+  summonMotorToPlayer: () =>
+    set((s) => ({
+      motorSummonSeq: s.motorSummonSeq + 1,
+      liveAnnouncement: 'Sepeda motor dipindahkan ke sebelah posisi Anda.',
+    })),
   spawnCharacterAt: (slug) =>
     set((s) => ({
       mode: '3d',

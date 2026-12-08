@@ -310,10 +310,17 @@ export class PublicService {
         name: String(target.data.name),
         puakSlugs: (target.data.puakSlugs as string[]) ?? [],
         originPlace: String(target.data.originPlace),
+        lineageGroup: (target.data.lineageGroup as string | undefined) ?? undefined,
+        subBranches: (target.data.subBranches as string[] | undefined) ?? [],
       },
       ancestors,
       siblings,
       children,
+      padanClans: (target.data.padanClans as Array<{ slug?: string; name: string; note: string }> | undefined) ?? [],
+      relatedClans: ((target.data.relatedClans as string[] | undefined) ?? [])
+        .map((rs) => bySlug.get(rs))
+        .filter((rc): rc is ContentRecord => Boolean(rc))
+        .map((rc) => ({ slug: rc.slug, name: String(rc.data.name), puakSlugs: (rc.data.puakSlugs as string[]) ?? [] })),
       historicalOnlyNotice:
         'Pohon silsilah hanya memuat leluhur historis & rumpun marga tradisional, bukan data silsilah pribadi orang hidup.',
     };
@@ -524,6 +531,36 @@ export class PublicService {
     }
 
     if (!found) {
+      const fromRelated = new Set<string>([
+        ...((from.data.relatedClans as string[] | undefined) ?? []),
+        ...((from.data.padanClans as Array<{ slug?: string }> | undefined) ?? []).map((p) => p.slug ?? '').filter(Boolean),
+      ]);
+      const toRelated = new Set<string>([
+        ...((to.data.relatedClans as string[] | undefined) ?? []),
+        ...((to.data.padanClans as Array<{ slug?: string }> | undefined) ?? []).map((p) => p.slug ?? '').filter(Boolean),
+      ]);
+      if (fromRelated.has(toSlug) || toRelated.has(fromSlug)) {
+        const padanNote =
+          ((from.data.padanClans as Array<{ slug?: string; note?: string }> | undefined) ?? []).find((p) => p.slug === toSlug)?.note ??
+          ((to.data.padanClans as Array<{ slug?: string; note?: string }> | undefined) ?? []).find((p) => p.slug === fromSlug)?.note;
+        return {
+          fromSlug,
+          toSlug,
+          fromName: from.data.name,
+          toName: to.data.name,
+          connected: true,
+          relationType: 'padan_or_alliance',
+          distance: 1,
+          commonAncestor: String(from.data.lineageGroup ?? 'Padan & Lintas Puak'),
+          path: [String(from.data.name), String(to.data.name)],
+          sharedPuak,
+          summary:
+            padanNote ??
+            `${from.data.name} dan ${to.data.name} memiliki tautan kekerabatan adat / padan historis (${sharedPuak.length > 0 ? sharedPuak.join(', ') : 'lintas puak'}).`,
+          advisory,
+          engine: 'api-fallback' as const,
+        };
+      }
       return {
         fromSlug,
         toSlug,

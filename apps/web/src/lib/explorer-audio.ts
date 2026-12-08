@@ -211,6 +211,15 @@ export function createExplorerAudioController(): ExplorerAudioController {
         motorGain.gain.setTargetAtTime(0.008 + spdFrac * 0.026, now, 0.06);
         boatGain.gain.setTargetAtTime(0, now, 0.05);
         planeGain.gain.setTargetAtTime(0, now, 0.05);
+      } else if (vehicle === 'parasut') {
+        motorGain.gain.setTargetAtTime(0, now, 0.05);
+        boatFilter.frequency.setTargetAtTime(520 + spdFrac * 420, now, 0.08);
+        boatGain.gain.setTargetAtTime(0.012 + spdFrac * 0.036, now, 0.08);
+        planeGain.gain.setTargetAtTime(0, now, 0.05);
+      } else if (vehicle === 'pejalan') {
+        motorGain.gain.setTargetAtTime(0, now, 0.05);
+        boatGain.gain.setTargetAtTime(0, now, 0.05);
+        planeGain.gain.setTargetAtTime(0, now, 0.05);
       } else {
         motorGain.gain.setTargetAtTime(0, now, 0.05);
         boatFilter.frequency.setTargetAtTime(280 + spdFrac * 360, now, 0.08);

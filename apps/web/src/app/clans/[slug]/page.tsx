@@ -37,11 +37,25 @@ export default async function ClanDetailPage({
   if (!clan) notFound();
 
   const originPlace = bundle.places.find((p) => p.slug === clan.originPlace);
-  const parent = clan.parentSlug ? bundle.clans.find((c) => c.slug === clan.parentSlug) ?? null : null;
+  const clanBySlug = new Map(bundle.clans.map((c) => [c.slug, c]));
+  const ancestors: typeof bundle.clans = [];
+  let curParent = clan.parentSlug;
+  const seenAnc = new Set<string>([clan.slug]);
+  while (curParent && !seenAnc.has(curParent)) {
+    seenAnc.add(curParent);
+    const p = clanBySlug.get(curParent);
+    if (!p) break;
+    ancestors.unshift(p);
+    curParent = p.parentSlug;
+  }
+  const parent = ancestors[ancestors.length - 1] ?? null;
   const siblings = clan.parentSlug
     ? bundle.clans.filter((c) => c.slug !== clan.slug && c.parentSlug === clan.parentSlug)
     : [];
   const children = bundle.clans.filter((c) => c.parentSlug === clan.slug);
+  const relatedClans = (clan.relatedClans ?? [])
+    .map((s) => clanBySlug.get(s))
+    .filter((c): c is NonNullable<typeof c> => Boolean(c));
 
   return (
     <>
@@ -72,6 +86,7 @@ export default async function ClanDetailPage({
           <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-accent-secondary)' }}>
             {lang === 'en' ? 'Regional Distribution:' : 'Persebaran Puak:'}{' '}
             {clan.puakSlugs.map((s) => bundle.puak.find((p) => p.slug === s)?.name ?? s).join(', ')}
+            {clan.lineageGroup ? ` · ${clan.lineageGroup}` : ''}
           </div>
           <h1 style={{ margin: '4px 0 6px' }}>{lang === 'en' ? `Clan ${clan.name}` : `Marga ${clan.name}`}</h1>
           {clan.aliases.length > 0 && (
@@ -114,9 +129,25 @@ export default async function ClanDetailPage({
                 </dd>
               </div>
             )}
+            {clan.lineageGroup && (
+              <div>
+                <dt style={{ fontWeight: 700, color: 'var(--color-text-secondary)' }}>
+                  {lang === 'en' ? 'Tarombo Grouping' : 'Garis Rumpun'}
+                </dt>
+                <dd style={{ margin: 0, fontWeight: 700 }}>{clan.lineageGroup}</dd>
+              </div>
+            )}
           </dl>
 
-          <ClanTreeDiagram target={clan} parent={parent} siblings={siblings} childrenClans={children} lang={lang} />
+          <ClanTreeDiagram
+            target={clan}
+            ancestors={ancestors}
+            parent={parent}
+            siblings={siblings}
+            childrenClans={children}
+            relatedClans={relatedClans}
+            lang={lang}
+          />
 
           <footer style={{ marginTop: '18px', paddingTop: '12px', borderTop: '1px solid var(--color-border-subtle)', fontSize: '0.74rem', color: 'var(--color-text-secondary)' }}>
             {lang === 'en' ? 'Reference:' : 'Sumber rujukan:'} {bundle.sources[0]?.citation}

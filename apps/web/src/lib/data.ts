@@ -26,6 +26,20 @@ export interface PuakDTO extends WithImageMeta {
   mvpReady: boolean;
 }
 
+export interface PlaceGalleryItem {
+  url: string;
+  alt: string;
+  caption: string;
+  credit?: string;
+  license?: string;
+}
+
+export interface ClanPadanLink {
+  slug?: string;
+  name: string;
+  note: string;
+}
+
 export interface PlaceDTO extends WithImageMeta {
   id: string;
   slug: string;
@@ -39,6 +53,7 @@ export interface PlaceDTO extends WithImageMeta {
   description?: string;
   contentTypes: ContentEntityType[];
   contentCount: number;
+  gallery?: PlaceGalleryItem[];
 }
 
 export interface ClanDTO extends WithImageMeta {
@@ -48,6 +63,11 @@ export interface ClanDTO extends WithImageMeta {
   puakSlugs: string[];
   originPlace: string;
   parentSlug: string | null;
+  isLineageRoot?: boolean;
+  lineageGroup?: string;
+  subBranches?: string[];
+  relatedClans?: string[];
+  padanClans?: ClanPadanLink[];
   story: string;
 }
 
@@ -157,6 +177,8 @@ export interface GuidedTourStopDTO {
   pitch: number;
   bearing: number;
   caption: string;
+  visualCue?: string;
+  elevationMeters?: number;
 }
 
 export interface GuidedTourDTO {
@@ -339,6 +361,15 @@ export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
       contentTypes: [...types],
       contentCount: types.size,
       ...pickImageMeta(pl.image, lang),
+      gallery: Array.isArray(pl.gallery)
+        ? pl.gallery.map((g: any) => ({
+            url: g.url,
+            alt: pickLoc(g.alt, lang),
+            caption: pickLoc(g.caption, lang) || pickLoc(g.alt, lang),
+            credit: g.credit,
+            license: g.license,
+          }))
+        : undefined,
     };
   });
 
@@ -363,6 +394,11 @@ export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
       puakSlugs: c.puakSlugs ?? [],
       originPlace: c.originPlace,
       parentSlug: c.parentSlug ?? null,
+      isLineageRoot: Boolean(c.isLineageRoot),
+      lineageGroup: c.lineageGroup,
+      subBranches: c.subBranches ?? [],
+      relatedClans: c.relatedClans ?? [],
+      padanClans: c.padanClans ?? [],
       story: pickLoc(c.story, lang),
       ...derivedMeta,
     };
@@ -505,6 +541,8 @@ export function getServerSeedBundle(lang: SupportedLocale = 'id'): SeedBundle {
           pitch: s.pitch ?? 50,
           bearing: s.bearing ?? 0,
           caption: pickLoc(s.caption, lang),
+          visualCue: s.visualCue ? pickLoc(s.visualCue, lang) : undefined,
+          elevationMeters: pl?.elevationM,
         };
       }),
     })),

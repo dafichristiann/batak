@@ -12,6 +12,7 @@ import {
   Bike,
   Compass,
   Eye,
+  Footprints,
   Layers,
   LogOut,
   MapPin,
@@ -26,6 +27,7 @@ import {
   Sun,
   Sunrise,
   Sunset,
+  Umbrella,
   User,
   Volume2,
   VolumeX,
@@ -202,6 +204,10 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
   const toggleCharacterView = useMapStore((s) => s.toggleCharacterView);
   const explorerAircraftMode = useMapStore((s) => s.explorerAircraftMode);
   const toggleExplorerAircraftMode = useMapStore((s) => s.toggleExplorerAircraftMode);
+  const explorerOnFoot = useMapStore((s) => s.explorerOnFoot);
+  const toggleExplorerOnFoot = useMapStore((s) => s.toggleExplorerOnFoot);
+  const motorSummonSeq = useMapStore((s) => s.motorSummonSeq);
+  const summonMotorToPlayer = useMapStore((s) => s.summonMotorToPlayer);
   const spawnCharacterAt = useMapStore((s) => s.spawnCharacterAt);
   const timeOfDay = useMapStore((s) => s.timeOfDay);
   const cycleTimeOfDay = useMapStore((s) => s.cycleTimeOfDay);
@@ -233,8 +239,11 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
     x: number;
     z: number;
     yaw: number;
+    parachuteOpen?: boolean;
+    nearMotor?: boolean;
+    motorDistanceM?: number;
   }>({
-    vehicle: 'motor',
+    vehicle: 'pejalan',
     speedKmh: 0,
     elevationMeters: WATER_LEVEL_M,
     isBridgeDeck: false,
@@ -244,6 +253,9 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
     x: 0,
     z: 0,
     yaw: 0,
+    parachuteOpen: false,
+    nearMotor: true,
+    motorDistanceM: 0,
   });
 
   // Seluruh 23 titik budaya lintas 6 Puak di Sumatra Utara disaring aktif sesuai filter kategori
@@ -278,6 +290,8 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
   characterViewRef.current = characterView;
   const explorerAircraftModeRef = useRef(explorerAircraftMode);
   explorerAircraftModeRef.current = explorerAircraftMode;
+  const explorerOnFootRef = useRef(explorerOnFoot);
+  explorerOnFootRef.current = explorerOnFoot;
   const charSpawnRef = useRef(characterSpawnSlug);
   charSpawnRef.current = characterSpawnSlug;
   const timeOfDayRef = useRef(timeOfDay);
@@ -619,6 +633,10 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
           toggleCharacterView();
         } else if (e.code === 'KeyF') {
           toggleExplorerAircraftMode();
+        } else if (e.code === 'KeyG' && !explorerAircraftModeRef.current) {
+          toggleExplorerOnFoot();
+        } else if (e.code === 'KeyM' && !explorerAircraftModeRef.current) {
+          summonMotorToPlayer();
         } else if (e.code === 'KeyE' && !explorerAircraftModeRef.current && nearbySlugRef.current) {
           if (document.pointerLockElement) document.exitPointerLock?.();
           selectPlace(nearbySlugRef.current);
@@ -881,11 +899,17 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
         faunaRig.update(t);
       }
 
-      // Animasi lembut titik henti Tur Terpandu aktif
+      // Animasi lembut titik henti & suar Tur Terpandu aktif
       tourGroup.traverse((child) => {
         if (child.name === 'tour-stop-active') {
           const pulse = reducedMotion ? 1 : 1 + 0.14 * Math.sin(t * 3.2);
           child.scale.set(pulse, pulse, 1);
+        } else if (child.name === 'tour-stop-beacon') {
+          if (!reducedMotion) {
+            child.rotation.y = t * 1.6;
+            const baseBeaconY = typeof child.userData.baseY === 'number' ? child.userData.baseY : child.position.y;
+            child.position.y = baseBeaconY + Math.sin(t * 2.8) * 0.14;
+          }
         }
       });
 
@@ -904,6 +928,9 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
         newlyVisitedName: string | null,
         justCrashed?: boolean,
         justRespawned?: boolean,
+        parachuteOpen?: boolean,
+        nearMotor?: boolean,
+        motorDistanceM?: number,
       ) => {
         if (justTransformed || justCrashed || justRespawned || newlyVisitedName || now - lastHudUpdate > 85) {
           lastHudUpdate = now;
@@ -925,13 +952,21 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
                 ? isEn
                   ? 'Takeoff! Flying Batak Aircraft!'
                   : 'Pesawat Perintis Lepas Landas!'
-                : vehicle === 'perahu'
+                : vehicle === 'parasut'
                   ? isEn
-                    ? 'Transformed into Solu Boat on Water!'
-                    : 'Transformasi ke Perahu Solu di Perairan!'
-                  : isEn
-                    ? 'Transformed into Motorcycle on Land!'
-                    : 'Transformasi ke Motor di Daratan!';
+                    ? 'Skydiving! Press Space to open Parachute!'
+                    : 'Terjun Bebas! Tekan Spasi untuk buka Parasut!'
+                  : vehicle === 'perahu'
+                    ? isEn
+                      ? 'Transformed into Solu Boat on Water!'
+                      : 'Transformasi ke Perahu Solu di Perairan!'
+                    : vehicle === 'pejalan'
+                      ? isEn
+                        ? 'Walking on Foot!'
+                        : 'Mode Jalan Kaki Aktif!'
+                      : isEn
+                        ? 'Riding Batak Motorcycle!'
+                        : 'Mengendarai Sepeda Motor!';
             announce(notice);
           } else if (newlyVisitedName) {
             notice = isEn ? `Discovered: ${newlyVisitedName}!` : `Situs Baru Dikunjungi: ${newlyVisitedName}!`;
@@ -953,6 +988,9 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
             x: tx,
             z: tz,
             yaw: tyaw,
+            parachuteOpen,
+            nearMotor,
+            motorDistanceM,
             transformNotice: notice !== undefined ? notice : prev.transformNotice,
           }));
         }
@@ -986,6 +1024,7 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
           jump: keyJump || virtualDriveRef.current.jump,
           climb: Math.max(-1, Math.min(1, keyClimb + virtualDriveRef.current.climb)),
           aircraftMode: isFlyingMode,
+          onFoot: explorerOnFootRef.current,
           headlightOn,
           lookDeltaYaw: lookDeltaRef.current.yaw,
           lookDeltaPitch: lookDeltaRef.current.pitch,
@@ -1037,6 +1076,9 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
           newlyVisitedName,
           tel.justCrashed,
           tel.justRespawned,
+          tel.parachuteOpen,
+          tel.nearMotor,
+          tel.motorDistanceM,
         );
       } else {
         characterRig.group.visible = false;
@@ -1118,7 +1160,7 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
       sceneRefs.current = null;
       setMapReady(false);
     };
-  }, [places, selectPlace, announce, setMode, cycleTimeOfDay, markPlaceVisited, toggleCharacterView]);
+  }, [places, selectPlace, announce, setMode, cycleTimeOfDay, markPlaceVisited, toggleCharacterView, toggleExplorerAircraftMode, toggleExplorerOnFoot, summonMotorToPlayer]);
 
   // Sinkronisasi Atmosfer 4 Waktu (Pagi / Siang / Senja / Malam) secara instan tanpa re-init WebGL
   useEffect(() => {
@@ -1153,48 +1195,75 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
 
     if (tobaStops.length === 0) return;
 
-    // Tambahkan titik kurva per segmen mengikuti kontur elevasi Toba
+    // Tambahkan kurva rute per segmen: segmen terlewati/aktif menyala emas terang, segmen berikutnya perunggu lembut
     if (tobaStops.length >= 2) {
-      const routeSamples: THREE.Vector3[] = [];
-      const subSteps = 16;
+      const subSteps = 18;
       for (let i = 0; i < tobaStops.length - 1; i++) {
         const a = tobaStops[i].place;
         const b = tobaStops[i + 1].place;
-        for (let k = 0; k < (i === tobaStops.length - 2 ? subSteps + 1 : subSteps); k++) {
+        const segSamples: THREE.Vector3[] = [];
+        for (let k = 0; k <= subSteps; k++) {
           const frac = k / subSteps;
           const lng = a.lng + (b.lng - a.lng) * frac;
           const lat = a.lat + (b.lat - a.lat) * frac;
           const { x, z } = lngLatToWorld(lng, lat);
           const elev = Math.max(WATER_LEVEL_M + 8, sampleTobaElevationMeters(lng, lat));
-          const arcLift = Math.sin(frac * Math.PI) * 0.24;
-          routeSamples.push(new THREE.Vector3(x, worldToHeightY(elev) + 0.34 + arcLift, z));
+          const arcLift = Math.sin(frac * Math.PI) * 0.28;
+          segSamples.push(new THREE.Vector3(x, worldToHeightY(elev) + 0.34 + arcLift, z));
         }
+        const isCompletedOrCurrent = i < tourStopIndex;
+        const segCurve = new THREE.CatmullRomCurve3(segSamples);
+        const tubeGeo = new THREE.TubeGeometry(segCurve, 28, isCompletedOrCurrent ? 0.095 : 0.068, 8, false);
+        const tubeMat = new THREE.MeshStandardMaterial({
+          color: isCompletedOrCurrent ? '#E5B84B' : '#A98448',
+          emissive: isCompletedOrCurrent ? '#C98A1C' : '#5E4720',
+          emissiveIntensity: isCompletedOrCurrent ? 0.72 : 0.32,
+          roughness: 0.35,
+        });
+        sr.tourGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
       }
-      const curve = new THREE.CatmullRomCurve3(routeSamples);
-      const tubeGeo = new THREE.TubeGeometry(curve, Math.max(48, routeSamples.length * 2), 0.085, 8, false);
-      const tubeMat = new THREE.MeshStandardMaterial({
-        color: '#E5B84B',
-        emissive: '#B57B1C',
-        emissiveIntensity: 0.55,
-        roughness: 0.35,
-      });
-      sr.tourGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
     }
 
     for (const stop of tobaStops) {
       const isActiveStop = stop.originalIdx === tourStopIndex;
-      const ringGeo = new THREE.RingGeometry(isActiveStop ? 0.85 : 0.62, isActiveStop ? 1.12 : 0.78, 32);
+      const isPassedStop = stop.originalIdx < tourStopIndex;
+      const ringGeo = new THREE.RingGeometry(isActiveStop ? 0.88 : 0.62, isActiveStop ? 1.16 : 0.78, 32);
       ringGeo.rotateX(-Math.PI / 2);
       const ringMat = new THREE.MeshBasicMaterial({
-        color: isActiveStop ? '#9E2A22' : '#E5B84B',
+        color: isActiveStop ? '#9E2A22' : isPassedStop ? '#E5B84B' : '#A98448',
         transparent: true,
-        opacity: isActiveStop ? 0.92 : 0.68,
+        opacity: isActiveStop ? 0.94 : 0.72,
         side: THREE.DoubleSide,
       });
       const ring = new THREE.Mesh(ringGeo, ringMat);
       ring.position.set(stop.anchor.x, stop.anchor.y + 0.16, stop.anchor.z);
       if (isActiveStop) {
         ring.name = 'tour-stop-active';
+        const beaconGeo = new THREE.OctahedronGeometry(0.28, 0);
+        const beaconMat = new THREE.MeshStandardMaterial({
+          color: '#E5B84B',
+          emissive: '#D48F1C',
+          emissiveIntensity: 0.75,
+          roughness: 0.25,
+          metalness: 0.4,
+        });
+        const beacon = new THREE.Mesh(beaconGeo, beaconMat);
+        const baseY = stop.anchor.y + 2.25;
+        beacon.position.set(stop.anchor.x, baseY, stop.anchor.z);
+        beacon.name = 'tour-stop-beacon';
+        beacon.userData.baseY = baseY;
+        sr.tourGroup.add(beacon);
+      } else {
+        const pinCap = new THREE.Mesh(
+          new THREE.SphereGeometry(0.14, 10, 8),
+          new THREE.MeshStandardMaterial({
+            color: isPassedStop ? '#E5B84B' : '#B99252',
+            emissive: '#7A5418',
+            emissiveIntensity: 0.35,
+          }),
+        );
+        pinCap.position.set(stop.anchor.x, stop.anchor.y + 0.36, stop.anchor.z);
+        sr.tourGroup.add(pinCap);
       }
       sr.tourGroup.add(ring);
     }
@@ -1254,6 +1323,13 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
       }
     }
   }, [characterMode, characterSpawnSlug, characterTeleportSeq, mapReady, selectedPlaceSlug]);
+
+  // Pindahkan motor ke samping posisi penjelajah saat tombol/tombol M ditekan
+  useEffect(() => {
+    const sr = sceneRefs.current;
+    if (!sr || !mapReady || !characterMode || motorSummonSeq === 0) return;
+    sr.characterRig.summonMotor();
+  }, [motorSummonSeq, characterMode, mapReady]);
 
   // Smooth flyTo saat tempat dipilih, Puak dipilih, atau mode 2D <-> 3D berubah (tanpa rebuild WebGL)
   useEffect(() => {
@@ -1692,8 +1768,8 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
                 }}
               >
                 {locale === 'en'
-                  ? 'WASD Move · Space Jump (Moto) · F Fly Plane · Q/E Climb/Dive · Shift Boost · V FPP/TPP · C Time · R Reset'
-                  : 'WASD Jalan · Spasi Loncat (Motor) · F Pesawat · Q/E Naik/Turun · Shift Turbo · V FPP/TPP · C Waktu · R Reset'}
+                  ? 'WASD Move · G Walk/Moto · M Move Moto · Space Jump/Parachute · F Fly/Skydive · Q/E Climb/Dive · Shift Boost · V FPP/TPP · C Time · R Reset'
+                  : 'WASD Jalan · G Jalan Kaki/Motor · M Panggil Motor · Spasi Loncat/Parasut · F Pesawat/Terjun · Q/E Naik/Turun · Shift Turbo · V FPP/TPP · C Waktu · R Reset'}
               </div>
             </div>
           )}
@@ -1702,7 +1778,7 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
             <div className="explorer-hud-row">
               <span
                 className={`explorer-vehicle-badge ${
-                  explorerHud.vehicle === 'pesawat'
+                  explorerHud.vehicle === 'pesawat' || explorerHud.vehicle === 'parasut'
                     ? 'explorer-vehicle-badge--plane'
                     : explorerHud.vehicle === 'perahu'
                       ? 'explorer-vehicle-badge--boat'
@@ -1711,8 +1787,12 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
               >
                 {explorerHud.vehicle === 'pesawat' ? (
                   <Plane size={13} aria-hidden="true" />
+                ) : explorerHud.vehicle === 'parasut' ? (
+                  <Umbrella size={13} aria-hidden="true" />
                 ) : explorerHud.vehicle === 'perahu' ? (
                   <Ship size={13} aria-hidden="true" />
+                ) : explorerHud.vehicle === 'pejalan' ? (
+                  <Footprints size={13} aria-hidden="true" />
                 ) : (
                   <Bike size={13} aria-hidden="true" />
                 )}
@@ -1721,17 +1801,29 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
                     ? locale === 'en'
                       ? 'Plane'
                       : 'Pesawat'
-                    : explorerHud.vehicle === 'perahu'
-                      ? locale === 'en'
-                        ? 'Solu Boat'
-                        : 'Perahu'
-                      : explorerHud.isBridgeDeck
+                    : explorerHud.vehicle === 'parasut'
+                      ? explorerHud.parachuteOpen
                         ? locale === 'en'
-                          ? 'Bridge'
-                          : 'Jembatan'
+                          ? 'Parachute'
+                          : 'Parasut'
                         : locale === 'en'
-                          ? 'Moto'
-                          : 'Motor'}
+                          ? 'Freefall'
+                          : 'Terjun Bebas'
+                      : explorerHud.vehicle === 'perahu'
+                        ? locale === 'en'
+                          ? 'Solu Boat'
+                          : 'Perahu'
+                        : explorerHud.vehicle === 'pejalan'
+                          ? locale === 'en'
+                            ? 'On Foot'
+                            : 'Jalan Kaki'
+                          : explorerHud.isBridgeDeck
+                            ? locale === 'en'
+                              ? 'Bridge'
+                              : 'Jembatan'
+                            : locale === 'en'
+                              ? 'Moto'
+                              : 'Motor'}
                 </span>
               </span>
 
@@ -1741,16 +1833,102 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
 
               <span className="map-topbar-divider" aria-hidden="true" />
 
+              {!explorerAircraftMode && explorerHud.vehicle !== 'parasut' && (
+                <button
+                  type="button"
+                  aria-pressed={!explorerOnFoot}
+                  onClick={toggleExplorerOnFoot}
+                  aria-label={
+                    explorerOnFoot
+                      ? locale === 'en'
+                        ? 'Ride motorcycle'
+                        : 'Naik sepeda motor'
+                      : locale === 'en'
+                        ? 'Walk on foot'
+                        : 'Turun jalan kaki'
+                  }
+                  className={`btn-topbar explorer-action-btn ${!explorerOnFoot ? 'btn-topbar--active' : ''}`}
+                  title="Tekan G untuk Jalan Kaki / Naik Motor"
+                >
+                  {explorerOnFoot ? <Bike size={13} aria-hidden="true" /> : <Footprints size={13} aria-hidden="true" />}
+                  <span>
+                    {explorerOnFoot
+                      ? locale === 'en'
+                        ? 'Ride Moto'
+                        : 'Naik Motor'
+                      : locale === 'en'
+                        ? 'Walk'
+                        : 'Jalan Kaki'}
+                  </span>
+                </button>
+              )}
+
+              {!explorerAircraftMode && explorerHud.vehicle === 'pejalan' && (
+                <button
+                  type="button"
+                  onClick={summonMotorToPlayer}
+                  aria-label={locale === 'en' ? 'Move motorcycle here' : 'Pindahkan motor ke sini'}
+                  className="btn-topbar explorer-action-btn"
+                  title="Tekan M untuk memindahkan motor ke dekat Anda"
+                >
+                  <Move size={13} aria-hidden="true" />
+                  <span>{locale === 'en' ? 'Move Moto' : 'Panggil Motor'}</span>
+                </button>
+              )}
+
+              {explorerHud.vehicle === 'parasut' && !explorerHud.parachuteOpen && (
+                <button
+                  type="button"
+                  onPointerDown={() => {
+                    virtualDriveRef.current.jump = true;
+                  }}
+                  onPointerUp={() => {
+                    virtualDriveRef.current.jump = false;
+                  }}
+                  onClick={() => {
+                    virtualDriveRef.current.jump = true;
+                    window.setTimeout(() => {
+                      virtualDriveRef.current.jump = false;
+                    }, 120);
+                  }}
+                  className="btn-topbar explorer-action-btn btn-topbar--active"
+                  title="Tekan Spasi untuk membuka parasut"
+                >
+                  <Umbrella size={13} aria-hidden="true" />
+                  <span>{locale === 'en' ? 'Open Chute' : 'Buka Parasut'}</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 aria-pressed={explorerAircraftMode}
                 onClick={toggleExplorerAircraftMode}
-                aria-label={locale === 'en' ? 'Toggle airplane flight mode' : 'Ganti ke mode Pesawat Terbang'}
+                aria-label={
+                  explorerAircraftMode
+                    ? locale === 'en'
+                      ? 'Jump out and skydive'
+                      : 'Terjun dari pesawat'
+                    : locale === 'en'
+                      ? 'Toggle airplane flight mode'
+                      : 'Ganti ke mode Pesawat Terbang'
+                }
                 className={`btn-topbar explorer-action-btn ${explorerAircraftMode ? 'btn-topbar--active' : ''}`}
-                title="Tekan F untuk Terbang dengan Pesawat Perintis"
+                title={
+                  explorerAircraftMode
+                    ? 'Tekan F untuk Terjun Payung dari Pesawat'
+                    : 'Tekan F untuk Terbang dengan Pesawat Perintis'
+                }
               >
                 <Plane size={13} aria-hidden="true" />
-                <span>{locale === 'en' ? (explorerAircraftMode ? 'Land' : 'Fly') : 'Pesawat'}</span>
+                <span>
+                  {explorerAircraftMode
+                    ? locale === 'en'
+                      ? 'Skydive'
+                      : 'Terjun'
+                    : locale === 'en'
+                      ? 'Fly'
+                      : 'Pesawat'}
+                </span>
               </button>
 
               <button
@@ -1966,7 +2144,10 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
               </div>
             )}
 
-            {!explorerAircraftMode && explorerHud.vehicle === 'motor' && (
+            {!explorerAircraftMode &&
+              (explorerHud.vehicle === 'motor' ||
+                explorerHud.vehicle === 'pejalan' ||
+                (explorerHud.vehicle === 'parasut' && !explorerHud.parachuteOpen)) && (
               <button
                 type="button"
                 aria-label={locale === 'en' ? 'Jump motorcycle' : 'Loncat motor'}

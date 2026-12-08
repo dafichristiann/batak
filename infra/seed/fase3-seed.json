@@ -21,6 +21,10 @@
           "caption": {
             "id": "Titik awal di Kaldera Toba (~905 m mdpl), ruang geografis bersama lintas puak Toba, Simalungun, Karo, dan Pakpak-Dairi.",
             "en": "Starting over Lake Toba Caldera (~905m asl), a shared cultural landscape connecting four Batak groups."
+          },
+          "visualCue": {
+            "id": "Amati formasi perahu agung Solu Bolon berpayung kuning kebesaran bersama 2 solu pengawal di perairan selatan danau.",
+            "en": "Spot the ceremonial Solu Bolon royal boat with golden parasol and two escort canoes on the southern lake."
           }
         },
         {
@@ -31,6 +35,10 @@
           "caption": {
             "id": "Tomok: kompleks sarkofagus batu Raja Sidabutar dan tradisi boneka kayu adat Sigale-gale.",
             "en": "Tomok: home to King Sidabutar's carved stone sarcophagus and the Sigale-gale ritual tradition."
+          },
+          "visualCue": {
+            "id": "Perhatikan pelataran batu sarkofagus Raja Sidabutar, patung Sigale-gale, dan dermaga kapal di tepi timur Samosir.",
+            "en": "Look for King Sidabutar's stone sarcophagus courtyard, Sigale-gale statue, and lakeside pier on eastern Samosir."
           }
         },
         {
@@ -41,6 +49,10 @@
           "caption": {
             "id": "Ambarita (Huta Siallagan): situs musyawarah hukum adat Batu Parsidangan di bawah pohon hariara.",
             "en": "Ambarita (Huta Siallagan): historic stone council circle where customary rulings were deliberated."
+          },
+          "visualCue": {
+            "id": "Lihat susunan melingkar meja dan kursi batu Batu Parsidangan di bawah naungan pohon hariara berakar gantung.",
+            "en": "Observe the circular Batu Parsidangan stone council table and chairs beneath the aerial-rooted hariara tree."
           }
         },
         {
@@ -51,6 +63,10 @@
           "caption": {
             "id": "Pusuk Buhit (1.972 m mdpl): puncak keramat yang dalam tradisi lisan Toba dipandang sebagai titik awal peradaban leluhur.",
             "en": "Mount Pusuk Buhit (1,972m): sacred western rim peak revered in Toba oral lineage."
+          },
+          "visualCue": {
+            "id": "Amati tugu puncak, altar batu, dan Ruma Bolon di lereng kaldera tertinggi sebelah barat Pulau Samosir.",
+            "en": "Spot the summit monument, stone altar, and Ruma Bolon perched on the highest western caldera ridge."
           }
         },
         {
@@ -61,6 +77,10 @@
           "caption": {
             "id": "Lembah Bakara: pusat kedudukan Dinasti Sisingamangaraja I–XII dan benteng pertahanan sejarah Perang Toba.",
             "en": "Bakara Valley: ancestral seat of the Sisingamangaraja dynasty."
+          },
+          "visualCue": {
+            "id": "Perhatikan kompleks Ruma & Sopo istana Sisingamangaraja di lembah curam yang dialiri sungai Aek Silang.",
+            "en": "Notice the Ruma & Sopo royal compound nestled inside the steep valley fed by the Aek Silang river."
           }
         }
       ]
@@ -86,6 +106,10 @@
           "caption": {
             "id": "Berastagi: kota sejuk Dataran Tinggi Karo di antara Gunung Sibayak dan Sinabung.",
             "en": "Berastagi: cool Karo highland gateway between Mount Sibayak and Mount Sinabung."
+          },
+          "visualCue": {
+            "id": "Amati balai pasar beratap limas Karo, kios buah jeruk-markisa, Tugu Perjuangan, dan kepulan uap Gunung Sibayak.",
+            "en": "Spot the Karo hip-roofed market hall, citrus stalls, monument, and steaming Mount Sibayak nearby."
           }
         },
         {
@@ -96,6 +120,10 @@
           "caption": {
             "id": "Desa Budaya Lingga: kampung adat berusia ratusan tahun penjaga rumah komunal Siwaluh Jabu dan Jambur.",
             "en": "Lingga Cultural Village preserving multi-family Siwaluh Jabu houses and Jambur pavilions."
+          },
+          "visualCue": {
+            "id": "Perhatikan atap bertingkat Siwaluh Jabu dengan tanduk ayo, Jambur terbuka, dan Geriten rumah tulang leluhur.",
+            "en": "See the tiered Siwaluh Jabu roof with crossed horns, open Jambur hall, and raised Geriten bone-house."
           }
         },
         {
@@ -106,6 +134,10 @@
           "caption": {
             "id": "Pematang Purba: kompleks bersejarah Rumah Bolon Raja Purba (1864) dari puak Simalungun.",
             "en": "Pematang Purba: historic 1864 Simalungun royal palace compound."
+          },
+          "visualCue": {
+            "id": "Lihat Rumah Bolon memanjang berhias gorga Simalungun, Balai Bolon, losung padi, dan meriam keramat di halaman.",
+            "en": "Notice the elongated Simalungun Rumah Bolon, Balai Bolon pavilion, rice mortar, and sacred cannons."
           }
         },
         {
@@ -116,6 +148,10 @@
           "caption": {
             "id": "Salak (Pakpak Bharat): pusat adat Sulang Silima dan rumah adat Sapo Jojong.",
             "en": "Salak in Pakpak Bharat: heart of Sulang Silima and Sapo Jojong architecture."
+          },
+          "visualCue": {
+            "id": "Amati sepasang rumah adat Sapo Jojong beratap limas lancip, gerbang Sulang Silima, dan pohon kemenyan.",
+            "en": "Look at the twin steep-roofed Sapo Jojong houses, Sulang Silima gate, and highland benzoin pines."
           }
         }
       ]
@@ -141,6 +177,10 @@
           "caption": {
             "id": "Tarutung (Silindung): wilayah asal marga Siopat Pusoran dan pusat awal sejarah pendidikan modern di pedalaman Tapanuli.",
             "en": "Tarutung in Silindung Valley, homeland of the Siopat Pusoran clans."
+          },
+          "visualCue": {
+            "id": "Perhatikan Salib Kasih di bukit Siatas Barita, menara gereja bersejarah, dan kolam Pemandian Air Soda.",
+            "en": "Spot the Salib Kasih hilltop cross, historic church belfry, and natural soda mineral spring pool."
           }
         },
         {
@@ -151,6 +191,10 @@
           "caption": {
             "id": "Padangsidimpuan: sentra budaya Angkola, tenun Ulos Sadum, dan sistem kekerabatan Mora–Kahanggi–Anak Boru.",
             "en": "Padangsidimpuan: cultural center of Angkola traditions and Ulos Sadum weaving."
+          },
+          "visualCue": {
+            "id": "Lihat Tugu Salak bermahkota emas, rumpun salak berduri, Bagas Godang bermedali Bindu Matogu, dan gerbang Alaman.",
+            "en": "Observe the golden-crowned Tugu Salak monument, spiny salak clumps, Bagas Godang, and Alaman gate."
           }
         },
         {
@@ -161,6 +205,10 @@
           "caption": {
             "id": "Panyabungan: kompleks Bagas Godang & Sopo Godang Pidoli serta tradisi musik agung Gordang Sambilan.",
             "en": "Panyabungan: historic Pidoli Bagas Godang halls and nine-drum Gordang Sambilan ensembles."
+          },
+          "visualCue": {
+            "id": "Amati panggung beratap 9 gendang raksasa Gordang Sambilan yang diapit Payung Kuning kebesaran Mandailing.",
+            "en": "Spot the roofed nine-drum Gordang Sambilan pavilion flanked by royal Mandailing yellow parasols."
           }
         },
         {
@@ -171,6 +219,222 @@
           "caption": {
             "id": "Huta Godang (Ulu Pungkut): kampung adat Mandailing yang merawat rumah bangsawan bersejarah dan literatur aksara Mandailing.",
             "en": "Huta Godang preserving ancestral Mandailing dwellings and literary history."
+          },
+          "visualCue": {
+            "id": "Perhatikan Bagas Godang Patuan Naga, Surau Limas tumpang tiga berbedug, dan kolam pancuran bambu Batang Gadis.",
+            "en": "See the Bagas Godang hall, three-tiered Surau Limas with bedug drum, and twin bamboo pancuran spouts."
+          }
+        }
+      ]
+    },
+    {
+      "slug": "tur-lintas-6-puak",
+      "puakSlug": "toba",
+      "durationMinutes": 14,
+      "title": {
+        "id": "Tur Agung: Jelajah Lintas 6 Puak & Pesisir Barus",
+        "en": "Grand Tour: Crossing All 6 Puaks & Historic Barus Coast"
+      },
+      "description": {
+        "id": "Rute lengkap menyambungkan dataran tinggi Karo, Simalungun, jembatan Tano Ponggol Toba, Sidikalang Pakpak, pelabuhan niaga Barus, hingga Angkola-Mandailing.",
+        "en": "Complete cross-regional route linking Karo, Simalungun, Toba's Pangururan bridge, Pakpak, Barus seaport, and Angkola."
+      },
+      "stops": [
+        {
+          "placeSlug": "berastagi",
+          "zoom": 10.8,
+          "pitch": 48,
+          "bearing": -10,
+          "caption": {
+            "id": "Memulai perjalanan dari dataran tinggi Karo di kaki Gunung Sibayak dan Sinabung.",
+            "en": "Begin in the cool Karo highlands beneath Mount Sibayak and Mount Sinabung."
+          },
+          "visualCue": {
+            "id": "Amati pasar buah Karo, kios jeruk-markisa, dan deretan pinus pegunungan.",
+            "en": "Spot the Karo fruit market hall, citrus stalls, and highland pine trees."
+          }
+        },
+        {
+          "placeSlug": "pematang-purba",
+          "zoom": 11.5,
+          "pitch": 52,
+          "bearing": 18,
+          "caption": {
+            "id": "Singgah di Istana Raja Purba, pusat sejarah kerajaan Simalungun di tepi utara Kaldera Toba.",
+            "en": "Visit Pematang Purba Palace, royal seat of Simalungun on the northern caldera rim."
+          },
+          "visualCue": {
+            "id": "Lihat Rumah Bolon Simalungun, Balai Bolon, dan panji kerajaan berkibar di pelataran.",
+            "en": "Observe the Simalungun Rumah Bolon, Balai Bolon, and fluttering royal banner."
+          }
+        },
+        {
+          "placeSlug": "pangururan",
+          "zoom": 11.6,
+          "pitch": 54,
+          "bearing": -22,
+          "caption": {
+            "id": "Menyeberangi Jembatan Aek Tano Ponggol yang menghubungkan daratan Sumatra dengan Pulau Samosir.",
+            "en": "Cross Aek Tano Ponggol Bridge linking mainland Sumatra to Samosir Island."
+          },
+          "visualCue": {
+            "id": "Perhatikan lengkung merah-putih jembatan Tano Ponggol dan kapal solu yang melintas di terusan.",
+            "en": "See the red-and-white bridge arches and solu boats gliding through the canal below."
+          }
+        },
+        {
+          "placeSlug": "pulau-samosir",
+          "zoom": 11.4,
+          "pitch": 54,
+          "bearing": 10,
+          "caption": {
+            "id": "Jantung Pulau Samosir di tengah Danau Toba dengan gugusan Ruma Bolon, Sopo, dan Danau Sidihoni.",
+            "en": "Heart of Samosir Island featuring Ruma Bolon compounds and elevated Lake Sidihoni."
+          },
+          "visualCue": {
+            "id": "Amati ukiran Bindu Matogu di pelataran Ruma Bolon serta Danau Sidihoni di dataran tinggi pulau.",
+            "en": "Spot Bindu Matogu carvings on the Ruma Bolon courtyard and Lake Sidihoni on the island plateau."
+          }
+        },
+        {
+          "placeSlug": "balige",
+          "zoom": 11.4,
+          "pitch": 52,
+          "bearing": -15,
+          "caption": {
+            "id": "Balige: kota pesisir selatan Danau Toba, sentra Museum Batak TB Silalahi dan pelabuhan niaga danau.",
+            "en": "Balige: southern lakeside town home to the TB Silalahi Batak Museum and harbor."
+          },
+          "visualCue": {
+            "id": "Lihat kompleks museum beratap Ruma Bolon, dermaga kayu, dan perahu solu di tepi teluk Balige.",
+            "en": "Notice the Ruma-roofed museum hall, wooden pier, and solu boats in Balige Bay."
+          }
+        },
+        {
+          "placeSlug": "sidikalang",
+          "zoom": 11.2,
+          "pitch": 50,
+          "bearing": 14,
+          "caption": {
+            "id": "Sidikalang (Dairi): dataran tinggi Pakpak penghasil kopi Arabika termasyhur dan getah kemenyan.",
+            "en": "Sidikalang in Pakpak-Dairi: highland capital of renowned Arabica coffee and benzoin resin."
+          },
+          "visualCue": {
+            "id": "Amati rumah adat Sapo Jojong, teras jemur biji kopi merah-cokelat, dan Tugu Kopi Sidikalang.",
+            "en": "See the Sapo Jojong house, coffee bean drying deck, and Tugu Kopi monument."
+          }
+        },
+        {
+          "placeSlug": "barus",
+          "zoom": 11.4,
+          "pitch": 50,
+          "bearing": -28,
+          "caption": {
+            "id": "Barus (Fansur): bandar maritim kuno di pesisir Samudra Hindia, gerbang niaga kapur barus dan sejarah awal Islam Nusantara.",
+            "en": "Barus (Fansur): ancient Indian Ocean camphor port and historic coastal heritage site."
+          },
+          "visualCue": {
+            "id": "Perhatikan mercusuar putih, gudang rempah, makam Papan Tinggi, dan kapal layar niaga di Samudra Hindia.",
+            "en": "Spot the white lighthouse, spice warehouses, Papan Tinggi headstones, and ocean sailing ship."
+          }
+        },
+        {
+          "placeSlug": "padangsidimpuan",
+          "zoom": 11.2,
+          "pitch": 50,
+          "bearing": 12,
+          "caption": {
+            "id": "Menutup rute lintas puak di Padangsidimpuan, kota salak dan gerbang budaya Angkola–Mandailing.",
+            "en": "Conclude the cross-Puak journey in Padangsidimpuan, cultural gateway of Angkola–Mandailing."
+          },
+          "visualCue": {
+            "id": "Amati Tugu Salak emas, Bagas Godang, dan rumpun salak khas Angkola.",
+            "en": "Observe the golden Tugu Salak, Bagas Godang hall, and native salak groves."
+          }
+        }
+      ]
+    },
+    {
+      "slug": "tur-alam-dan-arsitektur",
+      "puakSlug": "simalungun",
+      "durationMinutes": 11,
+      "title": {
+        "id": "Tur Tematik: Kebun Teh, Kopi, Tenun & Desa Adat",
+        "en": "Thematic Tour: Tea Estates, Coffee, Weaving & Heritage Villages"
+      },
+      "description": {
+        "id": "Menelusuri sisi agraris dan kriya Tanah Batak dari kebun teh Sidamanik, Balai Pusaka Pematang Raya, tenun Uis Gara Dokan, hingga Muara & Laguboti.",
+        "en": "Discover agrarian and craft heritage from Sidamanik tea terraces and Pematang Raya to Dokan weaving, Muara, and Laguboti."
+      },
+      "stops": [
+        {
+          "placeSlug": "sidamanik",
+          "zoom": 11.6,
+          "pitch": 54,
+          "bearing": 20,
+          "caption": {
+            "id": "Sidamanik: hamparan kebun teh Bah Butong bertingkat di lereng Simalungun beserta Air Terjun Bah Biak.",
+            "en": "Sidamanik: terraced Bah Butong tea plantations and Bah Biak Waterfall in Simalungun."
+          },
+          "visualCue": {
+            "id": "Perhatikan 3 teras hijau barisan semak teh, keranjang pemetik, Balai Bolon, dan Air Terjun Bah Biak.",
+            "en": "Look for the three green tea tiers, picker baskets, Balai Bolon, and Bah Biak Waterfall."
+          }
+        },
+        {
+          "placeSlug": "pematang-raya",
+          "zoom": 11.4,
+          "pitch": 52,
+          "bearing": -12,
+          "caption": {
+            "id": "Pematang Raya: pusat budaya Simalungun penjaga tradisi gotong emas, hiou, dan arsitektur Bolon.",
+            "en": "Pematang Raya: Simalungun cultural center preserving the golden gotong crown and Bolon halls."
+          },
+          "visualCue": {
+            "id": "Lihat Tugu Gotong Simalungun bermahkota emas di samping Rumah Bolon dan lesung padi.",
+            "en": "Spot the golden Gotong monument beside the Simalungun Bolon house and rice mortar."
+          }
+        },
+        {
+          "placeSlug": "desa-dokan",
+          "zoom": 11.8,
+          "pitch": 54,
+          "bearing": 16,
+          "caption": {
+            "id": "Desa Budaya Dokan: perkampungan Karo yang melestarikan Jambur Agung dan tenun Uis Gara.",
+            "en": "Dokan Cultural Village preserving the grand Jambur hall and Uis Gara handloom weaving."
+          },
+          "visualCue": {
+            "id": "Amati rak jemur kain tenun merah-emas Uis Gara di depan Jambur Agung dan lumbung padi panggung.",
+            "en": "Notice the red-and-gold Uis Gara weaving rack in front of Jambur Agung and the stilted granary."
+          }
+        },
+        {
+          "placeSlug": "muara",
+          "zoom": 11.4,
+          "pitch": 52,
+          "bearing": -18,
+          "caption": {
+            "id": "Muara (Tapanuli Utara): teluk tenang di tepi selatan Danau Toba menghadap Pulau Sibandang.",
+            "en": "Muara in North Tapanuli: serene southern bay facing Sibandang Island."
+          },
+          "visualCue": {
+            "id": "Perhatikan panorama teluk Muara, perahu solu nelayan, dan Pulau Sibandang di seberang air.",
+            "en": "See the Muara bay panorama, fishing solu boat, and Sibandang Island across the water."
+          }
+        },
+        {
+          "placeSlug": "laguboti",
+          "zoom": 11.4,
+          "pitch": 50,
+          "bearing": 10,
+          "caption": {
+            "id": "Laguboti: kawasan bersejarah percetakan awal Toba, sekolah kejuruan tradisional, dan sawah terasering.",
+            "en": "Laguboti: historic Toba printing center, vocational heritage, and lakeside rice terraces."
+          },
+          "visualCue": {
+            "id": "Amati bangunan sekolah bersejarah beratap terakota, Sopo Toba, dan petak sawah teratur.",
+            "en": "Spot the historic terracotta-roofed school hall, Toba Sopo pavilion, and terraced paddy fields."
           }
         }
       ]

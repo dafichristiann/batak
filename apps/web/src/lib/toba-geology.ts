@@ -418,10 +418,17 @@ function createRiverRibbon(
     return new THREE.Vector3(x, 0, z);
   });
   const baseCurve2D = new THREE.CatmullRomCurve3(controlVecs);
-  const samples = 48;
+  const samples = 72;
+  const cols = 5; // tepi kiri (kerikil/tanah) -> dangkal kiri -> tengah dalam -> dangkal kanan -> tepi kanan
   const positions: number[] = [];
+  const colors: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
+
+  const bankCol = new THREE.Color('#776B56');
+  const shallowCol = new THREE.Color('#47AAB8');
+  const deepCol = new THREE.Color('#1D687B');
+  const tmpCol = new THREE.Color();
 
   for (let i = 0; i <= samples; i++) {
     const t = i / samples;
@@ -431,33 +438,57 @@ function createRiverRibbon(
     const px = -tan.z / len;
     const pz = tan.x / len;
 
-    // Lebar sungai sedikit menyempit dari hulu ke muara
-    const hw = widthWorld * (0.72 + 0.48 * t);
-    const lx = pt.x + px * hw;
-    const lz = pt.z + pz * hw;
-    const rx = pt.x - px * hw;
-    const rz = pt.z - pz * hw;
+    // Kelokan meander halus alami & pelebaran bertahap menuju muara
+    const meander = Math.sin(t * Math.PI * 3.2) * widthWorld * 0.24 * Math.sin(t * Math.PI);
+    const cx = pt.x + px * meander;
+    const cz = pt.z + pz * meander;
+    const hw = widthWorld * (0.64 + 0.68 * t);
+    const mouthDip = t > 0.86 ? ((t - 0.86) / 0.14) * 0.065 : 0;
 
-    // Muara hilir sungai melandai masuk ke permukaan air danau/laut
-    const mouthDip = t > 0.88 ? ((t - 0.88) / 0.12) * 0.07 : 0;
-    const riverY = Math.max(sampleWorldY(pt.x, pt.z), sampleWorldY(lx, lz), sampleWorldY(rx, rz)) + 0.055 - mouthDip;
-    positions.push(lx, riverY, lz);
-    positions.push(rx, riverY, rz);
-    uvs.push(0, t * 4);
-    uvs.push(1, t * 4);
+    const offsets = [-1.42, -0.78, 0, 0.78, 1.42];
+    const centerGroundY = sampleWorldY(cx, cz);
+    const leftGroundY = sampleWorldY(cx + px * hw, cz + pz * hw);
+    const rightGroundY = sampleWorldY(cx - px * hw, cz - pz * hw);
+    const waterBaseY = Math.max(centerGroundY, leftGroundY, rightGroundY) + 0.048 - mouthDip;
+
+    for (let c = 0; c < cols; c++) {
+      const ox = cx + px * hw * offsets[c];
+      const oz = cz + pz * hw * offsets[c];
+      const localTerrainY = sampleWorldY(ox, oz);
+
+      let vy: number;
+      if (c === 0 || c === 4) {
+        // Tepian batu/pasir sungai menempel ke lereng tanah agar tidak mengambang
+        vy = Math.min(waterBaseY - 0.015, localTerrainY + 0.008);
+        tmpCol.copy(bankCol);
+      } else if (c === 1 || c === 3) {
+        vy = waterBaseY;
+        tmpCol.copy(shallowCol);
+      } else {
+        vy = waterBaseY + 0.008;
+        tmpCol.copy(deepCol);
+      }
+
+      positions.push(ox, vy, oz);
+      colors.push(tmpCol.r, tmpCol.g, tmpCol.b);
+      uvs.push(c / (cols - 1), t * 6.5);
+    }
 
     if (i < samples) {
-      const a = i * 2;
-      const b = a + 1;
-      const c = a + 2;
-      const d = a + 3;
-      indices.push(a, c, b);
-      indices.push(b, c, d);
+      for (let c = 0; c < cols - 1; c++) {
+        const a = i * cols + c;
+        const b = a + 1;
+        const d = a + cols;
+        const e = d + 1;
+        indices.push(a, d, b);
+        indices.push(b, d, e);
+      }
     }
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   geo.computeVertexNormals();
@@ -729,12 +760,21 @@ export function buildTobaDioramaGroup(): {
     createMaskedOceanPlane(99.18, 99.775, 2.95, 3.295, 56, 36), // Selat Malaka Timur Laut
   );
 
-  // 4 Sungai utama wilayah Toba-Silindung-Barus mengikuti kontur permukaan tanah secara rapat
+  // 4 Sungai utama wilayah Toba-Silindung-Barus-Karo-Mandailing dengan tepian alami, gradasi kedalaman, & arus mengalir
+  const riverNormal = waterNormal ? waterNormal.clone() : null;
+  if (riverNormal) {
+    riverNormal.wrapS = THREE.RepeatWrapping;
+    riverNormal.wrapT = THREE.RepeatWrapping;
+    riverNormal.repeat.set(2, 6);
+  }
   const riverMat = new THREE.MeshPhysicalMaterial({
-    color: '#3A9CAD',
-    roughness: 0.16,
-    clearcoat: 0.5,
-    ...(waterNormal ? { normalMap: waterNormal, normalScale: new THREE.Vector2(0.22, 0.22) } : {}),
+    color: '#FFFFFF',
+    vertexColors: true,
+    roughness: 0.14,
+    metalness: 0.04,
+    clearcoat: 0.65,
+    clearcoatRoughness: 0.16,
+    ...(riverNormal ? { normalMap: riverNormal, normalScale: new THREE.Vector2(0.32, 0.32) } : {}),
   });
   group.add(
     // Sungai Asahan keluar dari teluk tenggara Porsea/Laguboti
@@ -1074,6 +1114,9 @@ export function buildTobaDioramaGroup(): {
     cloudMat.opacity = timeOfDay === 'malam' ? 0.35 : 0.72;
 
     if (!reducedMotion) {
+      if (riverNormal) {
+        riverNormal.offset.y = -((elapsedTime * 0.16) % 1);
+      }
       const pulse = 1 + Math.sin(elapsedTime * 5.2) * 0.14;
       waterfallSpray.scale.set(1.4 * pulse, 0.55 * pulse, 1.4 * pulse);
       waterfallStreamMat.opacity = 0.78 + Math.sin(elapsedTime * 7.5) * 0.08;

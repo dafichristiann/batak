@@ -27,9 +27,10 @@ export interface ExplorerControlInput {
   steer: number; // -1..+1 (positive = turn left)
   boost: boolean;
   brake?: boolean;
-  jump?: boolean; // Spasi loncat saat mengendarai Motor
+  jump?: boolean; // Spasi loncat (Motor/Pejalan) atau buka parasut saat terjun
   climb?: number; // -1..+1 (terbang naik/turun saat mode pesawat)
   aircraftMode?: boolean;
+  onFoot?: boolean; // true = jalan kaki, false = naik motor di darat
   lookDeltaYaw: number;
   lookDeltaPitch: number;
   headlightOn?: boolean;
@@ -50,6 +51,9 @@ export interface ExplorerTelemetry {
   justCrashed?: boolean;
   justRespawned?: boolean;
   justJumped?: boolean;
+  parachuteOpen?: boolean;
+  nearMotor?: boolean;
+  motorDistanceM?: number;
 }
 
 export interface TobaCharacterRig {
@@ -64,6 +68,7 @@ export interface TobaCharacterRig {
     reducedMotion: boolean,
   ) => ExplorerTelemetry;
   teleportTo: (x: number, z: number, yaw?: number) => ExplorerTelemetry;
+  summonMotor: () => void;
   resetCameraPitch: () => void;
   getTelemetry: () => ExplorerTelemetry;
 }
@@ -157,7 +162,7 @@ export function sampleExplorerSurface(
   const absBx = Math.abs(bx);
   const absBz = Math.abs(bz);
   const onDeckCorridor = absBx <= 1.52 && absBz <= 0.31;
-  const approachingBridge = currentVehicle === 'motor' || currentY > 0.28;
+  const approachingBridge = currentVehicle === 'motor' || currentVehicle === 'pejalan' || currentY > 0.28;
 
   if (onDeckCorridor && approachingBridge) {
     let bridgeY = 0.608;
@@ -317,8 +322,8 @@ export function resolveCollisions(
   }
 
   // Dorongan fisik dari pohon pinus & batu vulkanik saat melaju di daratan
-  if (vehicle === 'motor' && envColliders.length > 0) {
-    const riderMargin = 0.08;
+  if ((vehicle === 'motor' || vehicle === 'pejalan') && envColliders.length > 0) {
+    const riderMargin = vehicle === 'pejalan' ? 0.04 : 0.08;
     for (const col of envColliders) {
       const dx = rx - col.x;
       const dz = rz - col.z;
@@ -849,19 +854,22 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
   scarfTail.position.set(0.018, 0.12, 0.09);
   riderGroup.add(ulosSash, scarfTail);
 
-  // Kaki kiri-kanan mengapit kendaraan
+  // Kaki kiri-kanan berengsel pinggul (dapat duduk di motor/perahu maupun melangkah saat jalan kaki)
   const makeLeg = (sx: number) => {
+    const legPivot = new THREE.Group();
+    legPivot.position.set(sx * 0.056, 0.015, 0);
     const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.1, 4, 8), M.pants);
-    leg.rotation.x = -0.58;
-    leg.rotation.z = sx * 0.18;
-    leg.position.set(sx * 0.068, -0.035, -0.03);
-    return leg;
+    leg.position.set(0, -0.055, 0);
+    legPivot.add(leg);
+    legPivot.rotation.x = -0.58;
+    legPivot.rotation.z = sx * 0.18;
+    return legPivot;
   };
   const legLeft = makeLeg(-1);
   const legRight = makeLeg(1);
   riderGroup.add(legLeft, legRight);
 
-  // Lengan kiri-kanan memegang setang / kemudi
+  // Lengan kiri-kanan memegang setang / kemudi / mengayun saat berjalan
   const makeArm = (sx: number) => {
     const armPivot = new THREE.Group();
     armPivot.position.set(sx * 0.068, 0.125, -0.015);
@@ -889,6 +897,60 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
   riderGroup.add(headGroup);
 
   tiltPivot.add(riderGroup);
+
+  // =========================================================================
+  // 3B. PARASUT TERJUN PAYUNG (Kanopi Ulos Batak Merah-Emas-Putih + Tali Pengikat)
+  // =========================================================================
+  const parachuteGroup = new THREE.Group();
+  parachuteGroup.name = 'explorer-parachute';
+  parachuteGroup.position.set(0, 0.28, 0.04);
+
+  const chuteCanopyGeo = new THREE.SphereGeometry(0.52, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.46);
+  const chuteCanopyMesh = new THREE.Mesh(
+    chuteCanopyGeo,
+    new THREE.MeshStandardMaterial({ color: '#9E2A22', roughness: 0.58, side: THREE.DoubleSide }),
+  );
+  chuteCanopyMesh.scale.set(1.12, 0.72, 0.94);
+  chuteCanopyMesh.position.set(0, 0.68, 0);
+
+  const chuteCanopyStripe = new THREE.Mesh(
+    new THREE.SphereGeometry(0.525, 16, 8, -0.32, 0.64, 0, Math.PI * 0.46),
+    new THREE.MeshStandardMaterial({ color: '#E5B84B', roughness: 0.46, side: THREE.DoubleSide }),
+  );
+  chuteCanopyStripe.scale.set(1.12, 0.725, 0.94);
+  chuteCanopyStripe.position.set(0, 0.682, 0);
+
+  const chuteCanopyTrim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.51, 0.014, 6, 20),
+    new THREE.MeshStandardMaterial({ color: '#F4EFE6', roughness: 0.5 }),
+  );
+  chuteCanopyTrim.rotation.x = Math.PI / 2;
+  chuteCanopyTrim.scale.set(1.12, 0.94, 1);
+  chuteCanopyTrim.position.set(0, 0.74, 0);
+  parachuteGroup.add(chuteCanopyMesh, chuteCanopyStripe, chuteCanopyTrim);
+
+  const cordMat = new THREE.MeshBasicMaterial({ color: '#EDE7DC' });
+  const riserAnchor = new THREE.Vector3(0, 0.06, 0.01);
+  for (let i = 0; i < 8; i++) {
+    const ang = (i / 8) * Math.PI * 2;
+    const rimPt = new THREE.Vector3(Math.cos(ang) * 0.54, 0.74, Math.sin(ang) * 0.45);
+    const dir = rimPt.clone().sub(riserAnchor);
+    const len = dir.length();
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, len, 4), cordMat);
+    cord.position.copy(riserAnchor).addScaledVector(dir, 0.5);
+    cord.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    parachuteGroup.add(cord);
+  }
+  parachuteGroup.scale.setScalar(0.001);
+  parachuteGroup.visible = false;
+  tiltPivot.add(parachuteGroup);
+
+  // Motor terparkir di dunia saat penjelajah turun berjalan kaki
+  const parkedMotorGroup = motorGroup.clone();
+  parkedMotorGroup.name = 'explorer-parked-motor';
+  parkedMotorGroup.scale.setScalar(1);
+  parkedMotorGroup.visible = false;
+  vfxGroup.add(parkedMotorGroup);
 
   // Sorot lampu depan kendaraan aktif saat Senja & Malam menyinari jalan dan danau di depan
   const headlightTarget = new THREE.Object3D();
@@ -1219,6 +1281,17 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
   let motorJumpHeight = 0;
   let motorJumpVel = 0;
   let motorJumpSquash = 0;
+  let walkWeight = 0;
+  let walkPhase = 0;
+  let parachuteWeight = 0;
+  let canopyOpenProgress = 0;
+  let isParachuteOpen = false;
+  const parkedMotorPos = {
+    x: initSpawn.x + Math.cos(initSpawn.yaw) * 0.95,
+    z: initSpawn.z - Math.sin(initSpawn.yaw) * 0.95,
+    y: posY,
+    yaw: initSpawn.yaw,
+  };
   let oarPhase = 0;
   let exhaustSpawnAccum = 0;
   let dustSpawnAccum = 0;
@@ -1347,8 +1420,25 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
     motorJumpHeight = 0;
     motorJumpVel = 0;
     motorJumpSquash = 0;
+    walkWeight = 0;
+    walkPhase = 0;
+    parachuteWeight = 0;
+    canopyOpenProgress = 0;
+    isParachuteOpen = false;
+    parachuteGroup.visible = false;
+    parachuteGroup.scale.setScalar(0.001);
     takeoffGraceTimer = 0;
     crashTimer = 0;
+    const rightX = Math.cos(yaw);
+    const rightZ = -Math.sin(yaw);
+    const pmx = Math.max(-WORLD_LIMIT_X, Math.min(WORLD_LIMIT_X, posX + rightX * 0.95));
+    const pmz = Math.max(-WORLD_LIMIT_Z, Math.min(WORLD_LIMIT_Z, posZ + rightZ * 0.95));
+    parkedMotorPos.x = pmx;
+    parkedMotorPos.z = pmz;
+    parkedMotorPos.y = sampleExplorerSurface(pmx, pmz, 'motor', 0.4).y;
+    parkedMotorPos.yaw = yaw;
+    parkedMotorGroup.position.set(parkedMotorPos.x, parkedMotorPos.y, parkedMotorPos.z);
+    parkedMotorGroup.rotation.set(0, parkedMotorPos.yaw, 0);
     hideExplosion();
     morphProgress = currentVehicle === 'perahu' ? 1 : 0;
     planeWeight = 0;
@@ -1393,6 +1483,20 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
     vfxGroup,
     resetCameraPitch: () => {
       camPitch = -0.14;
+    },
+    summonMotor: () => {
+      const rightX = Math.cos(yaw);
+      const rightZ = -Math.sin(yaw);
+      const pmx = Math.max(-WORLD_LIMIT_X, Math.min(WORLD_LIMIT_X, posX + rightX * 0.95));
+      const pmz = Math.max(-WORLD_LIMIT_Z, Math.min(WORLD_LIMIT_Z, posZ + rightZ * 0.95));
+      const pmSurf = sampleExplorerSurface(pmx, pmz, 'motor', posY + 0.4);
+      parkedMotorPos.x = pmx;
+      parkedMotorPos.z = pmz;
+      parkedMotorPos.y = pmSurf.y;
+      parkedMotorPos.yaw = yaw;
+      parkedMotorGroup.position.set(parkedMotorPos.x, parkedMotorPos.y, parkedMotorPos.z);
+      parkedMotorGroup.rotation.set(0, parkedMotorPos.yaw, 0);
+      triggerSplash(parkedMotorPos.x, parkedMotorPos.y, parkedMotorPos.z, false);
     },
     getTelemetry: () => lastTelemetry,
     teleportTo: (x: number, z: number, newYaw?: number) => applyTransformInstant(x, z, newYaw),
@@ -1516,15 +1620,31 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
       yaw += input.lookDeltaYaw;
       camPitch = Math.max(-0.58, Math.min(0.68, camPitch + input.lookDeltaPitch));
 
-      const turnRate = flying ? 1.55 : currentVehicle === 'perahu' ? 1.85 : 2.35;
-      const steerFactor = flying ? 1 : Math.abs(speed) > 0.15 ? Math.sign(speed) : 1;
+      const isParachuting = currentVehicle === 'parasut';
+      const turnRate = flying
+        ? 1.55
+        : isParachuting
+          ? isParachuteOpen
+            ? 1.85
+            : 1.25
+          : currentVehicle === 'pejalan'
+            ? 2.65
+            : currentVehicle === 'perahu'
+              ? 1.85
+              : 2.35;
+      const steerFactor =
+        flying || isParachuting || currentVehicle === 'pejalan'
+          ? 1
+          : Math.abs(speed) > 0.15
+            ? Math.sign(speed)
+            : 1;
       yaw += input.steer * turnRate * steerFactor * safeDt;
 
       // Kontrol lampu sorot senja/malam (di pesawat diarahkan miring ke bawah menyinari danau/bukit)
-      headlightSpot.intensity = input.headlightOn ? (flying ? 4.4 : 3.2) : 0;
+      headlightSpot.intensity = input.headlightOn && currentVehicle !== 'pejalan' && !isParachuting ? (flying ? 4.4 : 3.2) : 0;
       headlightTarget.position.set(0, flying ? -1.4 : 0.02, flying ? -5.8 : -4.5);
 
-      // 2. Akselerasi, gravitasi & aerodinamika pesawat vs darat/air
+      // 2. Akselerasi, gravitasi & aerodinamika pesawat / terjun payung vs darat/air
       if (flying) {
         if (Math.abs(climbCmd) > 0.05) {
           const targetPitch = climbCmd > 0 ? 0.52 : -0.62;
@@ -1548,14 +1668,25 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
         // Energi gravitasi saat menukik (menambah laju) vs mendaki tajam (mengurangi sedikit laju)
         speed += -Math.sin(planePitch) * (planePitch < 0 ? 7.6 : 3.2) * safeDt;
         speed = Math.max(1.6, Math.min(25.0, speed));
+      } else if (isParachuting) {
+        const glideBase = isParachuteOpen ? 3.2 : 3.8;
+        const maxGlide = isParachuteOpen ? (input.boost ? 4.6 : 4.0) : 6.2;
+        const minGlide = isParachuteOpen ? 1.2 : 2.0;
+        let targetGlide = glideBase;
+        if (input.forward > 0.05) targetGlide = maxGlide;
+        else if (input.forward < -0.05 || input.brake) targetGlide = minGlide;
+        speed += (targetGlide - speed) * Math.min(1, 3.6 * safeDt);
+        planePitch = isParachuteOpen ? (input.forward > 0.1 ? -0.14 : input.forward < -0.1 ? 0.12 : 0) : -0.35;
       } else {
         planePitch *= Math.exp(-6 * safeDt);
         verticalVel = 0;
         const maxForward =
-          (currentVehicle === 'perahu' ? 4.8 : 5.4) * (input.boost ? 1.65 : 1.0);
-        const maxReverse = -1.6;
-        const accel = currentVehicle === 'perahu' ? 6.4 : 8.8;
-        const drag = input.brake ? 14.0 : currentVehicle === 'perahu' ? 2.4 : 4.2;
+          currentVehicle === 'pejalan'
+            ? 2.65 * (input.boost ? 1.55 : 1.0)
+            : (currentVehicle === 'perahu' ? 4.8 : 5.4) * (input.boost ? 1.65 : 1.0);
+        const maxReverse = currentVehicle === 'pejalan' ? -1.4 : -1.6;
+        const accel = currentVehicle === 'pejalan' ? 12.5 : currentVehicle === 'perahu' ? 6.4 : 8.8;
+        const drag = input.brake ? 14.0 : currentVehicle === 'pejalan' ? 9.5 : currentVehicle === 'perahu' ? 2.4 : 4.2;
 
         if (input.brake) {
           speed *= Math.exp(-drag * safeDt);
@@ -1576,29 +1707,50 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
       const nextX = posX + fwdX * speed * safeDt;
       const nextZ = posZ + fwdZ * speed * safeDt;
 
-      const activeVehicleProbe: VehicleKind = flying ? 'pesawat' : currentVehicle;
+      const wantOnFoot = Boolean(input.onFoot);
+      const activeVehicleProbe: VehicleKind = flying
+        ? 'pesawat'
+        : isParachuting
+          ? 'parasut'
+          : currentVehicle;
       const preSurf = sampleExplorerSurface(nextX, nextZ, activeVehicleProbe, posY);
       const resolved = resolveCollisions(nextX, nextZ, activeVehicleProbe, preSurf.isBridgeDeck, envColliders);
       posX = resolved.x;
       posZ = resolved.z;
 
       const surf = sampleExplorerSurface(posX, posZ, activeVehicleProbe, posY);
-      const keepAirborneMotor = !flying && currentVehicle === 'motor' && motorJumpHeight > 0.14;
-      const targetVehicle: VehicleKind = flying
-        ? 'pesawat'
-        : keepAirborneMotor
-          ? 'motor'
-          : surf.isWater
-            ? 'perahu'
-            : 'motor';
+      const keepAirborneGround =
+        !flying &&
+        !isParachuting &&
+        (currentVehicle === 'motor' || currentVehicle === 'pejalan') &&
+        motorJumpHeight > 0.14;
+
+      let targetVehicle: VehicleKind;
+      if (flying) {
+        targetVehicle = 'pesawat';
+      } else if (currentVehicle === 'pesawat' && posY > surf.y + 0.85) {
+        // Keluar pesawat di ketinggian: langsung terjun bebas dan siap membuka parasut!
+        targetVehicle = 'parasut';
+      } else if (currentVehicle === 'parasut' && posY > surf.y + 0.12) {
+        targetVehicle = 'parasut';
+      } else if (keepAirborneGround) {
+        targetVehicle = currentVehicle;
+      } else if (surf.isWater) {
+        targetVehicle = 'perahu';
+      } else {
+        targetVehicle = wantOnFoot ? 'pejalan' : 'motor';
+      }
+
       const justTransformed = targetVehicle !== currentVehicle;
 
       if (justTransformed) {
-        const wasFlying = currentVehicle === 'pesawat';
+        const prevVehicle = currentVehicle;
         currentVehicle = targetVehicle;
         if (targetVehicle === 'pesawat') {
           motorJumpHeight = 0;
           motorJumpVel = 0;
+          isParachuteOpen = false;
+          canopyOpenProgress = 0;
           respawnAnchor.x = posX;
           respawnAnchor.z = posZ;
           respawnAnchor.yaw = yaw;
@@ -1609,10 +1761,31 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
           splashTimer = 0;
           splashRing.visible = false;
           for (const d of droplets) d.mesh.visible = false;
+        } else if (targetVehicle === 'parasut') {
+          takeoffGraceTimer = 0;
+          motorJumpHeight = 0;
+          motorJumpVel = 0;
+          isParachuteOpen = false;
+          canopyOpenProgress = 0;
+          verticalVel = Math.min(verticalVel, -1.2);
+          speed = Math.max(2.4, Math.min(5.2, speed * 0.48));
         } else {
           takeoffGraceTimer = 0;
-          if (wasFlying) {
-            speed = Math.min(speed, 4.2);
+          isParachuteOpen = false;
+          canopyOpenProgress = 0;
+          if (prevVehicle === 'pesawat' || prevVehicle === 'parasut') {
+            speed = Math.min(speed, 3.6);
+            posY = surf.y;
+            verticalVel = 0;
+          }
+          if (prevVehicle === 'motor' && targetVehicle === 'pejalan') {
+            // Parkirkan sepeda motor tepat di tempat pengguna turun berjalan kaki
+            parkedMotorPos.x = posX;
+            parkedMotorPos.z = posZ;
+            parkedMotorPos.y = surf.y;
+            parkedMotorPos.yaw = yaw;
+            parkedMotorGroup.position.set(parkedMotorPos.x, parkedMotorPos.y, parkedMotorPos.z);
+            parkedMotorGroup.rotation.set(0, parkedMotorPos.yaw, 0);
           }
           if (targetVehicle === 'perahu') {
             motorJumpHeight = 0;
@@ -1622,8 +1795,8 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
         }
       }
 
-      // 4. Fisika vertikal: Gravitasi & Gaya Angkat Pesawat vs Loncat Motor & Permukaan Darat/Air
-      const maxFlightCeilingY = 13.8;
+      // 4. Fisika vertikal: Gravitasi & Gaya Angkat Pesawat vs Terjun Payung vs Loncat Darat/Air
+      const maxFlightCeilingY = 36.0;
       let justCrashed = false;
       let justJumped = false;
 
@@ -1642,7 +1815,7 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
           const climbLift = Math.sin(planePitch) * speed * 0.78;
           const stallDrop = Math.max(0, 1 - speed / 4.2) * 3.4;
           const baseGravitySink = 0.28;
-          const targetVert = Math.max(-9.0, Math.min(8.0, climbLift - stallDrop - baseGravitySink));
+          const targetVert = Math.max(-9.0, Math.min(8.5, climbLift - stallDrop - baseGravitySink));
           verticalVel += (targetVert - verticalVel) * Math.min(1, 5.2 * safeDt);
           posY = Math.min(maxFlightCeilingY, posY + verticalVel * safeDt);
 
@@ -1684,11 +1857,30 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
             return lastTelemetry;
           }
         }
+      } else if (currentVehicle === 'parasut') {
+        motorJumpHeight = 0;
+        motorJumpVel = 0;
+        if (!isParachuteOpen && (input.jump || posY <= surf.y + 3.4)) {
+          isParachuteOpen = true;
+          justJumped = true;
+        }
+        const targetSink = isParachuteOpen
+          ? input.forward < -0.05 || input.brake
+            ? -0.82
+            : input.boost
+              ? -2.2
+              : -1.35
+          : input.forward > 0.1
+            ? -7.6
+            : -5.4;
+        verticalVel += (targetSink - verticalVel) * Math.min(1, (isParachuteOpen ? 6.5 : 3.2) * safeDt);
+        posY = Math.max(surf.y, posY + verticalVel * safeDt);
       } else {
         posY += (surf.y - posY) * Math.min(1, 16 * safeDt);
-        if (currentVehicle === 'motor') {
+        if (currentVehicle === 'motor' || currentVehicle === 'pejalan') {
           if (input.jump && motorJumpHeight <= 0.002 && motorJumpVel <= 0) {
-            motorJumpVel = input.boost ? 4.05 : 3.35;
+            const jumpBoost = currentVehicle === 'pejalan' ? (input.boost ? 3.1 : 2.55) : input.boost ? 4.05 : 3.35;
+            motorJumpVel = jumpBoost;
             justJumped = true;
             if (!reducedMotion) {
               for (let i = 0; i < 6; i++) {
@@ -1717,7 +1909,7 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
               motorJumpHeight = 0;
               if (motorJumpVel < -1.1) {
                 motorJumpSquash = 1.0;
-                if (!reducedMotion) {
+                if (!reducedMotion && currentVehicle === 'motor') {
                   for (let i = 0; i < 6; i++) {
                     const ang = (i / 6) * Math.PI * 2 + 0.25;
                     spawnSmokePuff(
@@ -1765,7 +1957,7 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
       root.position.set(posX, posY + bobOffset + hopArc + motorJumpHeight - squashDip, posZ);
       root.rotation.set(0, yaw, 0);
 
-      // 5. Kemiringan lereng geologi (darat/air) atau pitch & banking aerodinamis pesawat
+      // 5. Kemiringan lereng geologi (darat/air), pose tegak pejalan/parasut, atau banking pesawat
       if (currentVehicle === 'pesawat') {
         const planeBank = Math.max(
           -0.58,
@@ -1773,6 +1965,13 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
         );
         const airMicroRoll = !reducedMotion ? Math.sin(elapsedTime * 1.6) * 0.02 : 0;
         tiltPivot.rotation.set(planePitch, 0, planeBank + airMicroRoll);
+      } else if (currentVehicle === 'parasut') {
+        const chuteBank = Math.max(-0.34, Math.min(0.34, input.steer * 0.28));
+        const chuteSway = isParachuteOpen && !reducedMotion ? Math.sin(elapsedTime * 1.9) * 0.035 : 0;
+        tiltPivot.rotation.set(planePitch, 0, chuteBank + chuteSway);
+      } else if (currentVehicle === 'pejalan') {
+        const walkLean = Math.min(0.14, Math.abs(speed) * 0.035) * (speed >= 0 ? -1 : 0.4);
+        tiltPivot.rotation.set(walkLean, 0, 0);
       } else {
         smoothedNormal.lerp(surf.normal, Math.min(1, 11 * safeDt)).normalize();
         const rightX = Math.cos(yaw);
@@ -1800,19 +1999,35 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
         tiltPivot.rotation.set(-pitchSlope + jumpWheelie, 0, rollSlope + turnBank + waveRoll);
       }
 
-      // 6. Animasi Transisi Morph 3 Arah (Motor <-> Perahu Solu <-> Pesawat)
+      // 6. Animasi Transisi Morph (Jalan Kaki <-> Motor <-> Perahu Solu <-> Pesawat <-> Parasut)
       const morphStep = reducedMotion ? 1 : Math.min(1, 7.5 * safeDt);
-      if (currentVehicle !== 'pesawat') {
+      if (currentVehicle === 'motor' || currentVehicle === 'perahu') {
         const boatTarget = currentVehicle === 'perahu' ? 1 : 0;
         morphProgress += (boatTarget - morphProgress) * morphStep;
         if (Math.abs(morphProgress - boatTarget) < 0.005) morphProgress = boatTarget;
+      } else {
+        morphProgress += (0 - morphProgress) * morphStep;
       }
+
       const planeTarget = currentVehicle === 'pesawat' ? 1 : 0;
       planeWeight += (planeTarget - planeWeight) * morphStep;
       if (Math.abs(planeWeight - planeTarget) < 0.005) planeWeight = planeTarget;
 
-      const motorScale = Math.max(0.001, (1 - planeWeight) * (1 - morphProgress));
-      const boatScale = Math.max(0.001, (1 - planeWeight) * morphProgress);
+      const walkTarget = currentVehicle === 'pejalan' ? 1 : 0;
+      walkWeight += (walkTarget - walkWeight) * morphStep;
+      if (Math.abs(walkWeight - walkTarget) < 0.005) walkWeight = walkTarget;
+
+      const chuteTarget = currentVehicle === 'parasut' ? 1 : 0;
+      parachuteWeight += (chuteTarget - parachuteWeight) * morphStep;
+      if (Math.abs(parachuteWeight - chuteTarget) < 0.005) parachuteWeight = chuteTarget;
+
+      const canopyTarget = currentVehicle === 'parasut' && isParachuteOpen ? 1 : 0;
+      canopyOpenProgress += (canopyTarget - canopyOpenProgress) * Math.min(1, 7.2 * safeDt);
+      if (Math.abs(canopyOpenProgress - canopyTarget) < 0.005) canopyOpenProgress = canopyTarget;
+
+      const onVehicleFactor = Math.max(0, 1 - walkWeight) * Math.max(0, 1 - parachuteWeight);
+      const motorScale = Math.max(0.001, (1 - planeWeight) * (1 - morphProgress) * onVehicleFactor);
+      const boatScale = Math.max(0.001, (1 - planeWeight) * morphProgress * onVehicleFactor);
       const planeScale = Math.max(0.001, planeWeight);
 
       motorGroup.scale.setScalar(motorScale);
@@ -1822,13 +2037,38 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
       planeGroup.scale.setScalar(planeScale);
       planeGroup.visible = planeScale > 0.015;
 
-      // Sesuaikan posisi & skala pengendara saat di Motor/Perahu vs masuk kokpit Pesawat
+      const canopyScale = Math.max(0.001, canopyOpenProgress);
+      parachuteGroup.scale.setScalar(canopyScale);
+      parachuteGroup.visible = canopyScale > 0.015;
+
+      // Motor terparkir tetap terlihat saat penjelajah berjalan kaki / terjun payung / berperahu
+      parkedMotorGroup.visible = currentVehicle !== 'motor' && currentVehicle !== 'pesawat';
+
+      // Sesuaikan posisi & animasi langkah kaki / lengan saat berjalan kaki vs duduk di kendaraan vs terjun payung
       const groundRiderScale = Math.max(0.001, 1 - planeWeight * 0.92);
       riderGroup.scale.setScalar(groundRiderScale);
       riderGroup.visible = planeWeight < 0.55;
-      riderGroup.position.y = 0.23 * (1 - morphProgress) + 0.165 * morphProgress;
-      legLeft.rotation.z = -0.18 * (1 - morphProgress) - 0.08 * morphProgress;
-      legRight.rotation.z = 0.18 * (1 - morphProgress) + 0.08 * morphProgress;
+
+      const spdMag = Math.abs(speed);
+      const strideAmp = Math.min(1, spdMag / 2.2);
+      if (walkWeight > 0.05 && spdMag > 0.08) {
+        walkPhase += (4.5 + spdMag * 4.2) * safeDt;
+      }
+      const strideBob = walkWeight * Math.abs(Math.sin(walkPhase)) * 0.015 * strideAmp;
+      const seatedY = 0.23 * (1 - morphProgress) + 0.165 * morphProgress;
+      riderGroup.position.y =
+        seatedY * (1 - walkWeight) * (1 - parachuteWeight) +
+        (0.145 + strideBob) * walkWeight +
+        0.22 * parachuteWeight;
+
+      const standFactor = Math.max(walkWeight, parachuteWeight);
+      const seatedLegX = -0.58 * (1 - standFactor);
+      const walkSwing = Math.sin(walkPhase) * 0.62 * strideAmp * walkWeight;
+      const chuteLegTuck = -0.22 * parachuteWeight * (1 - canopyOpenProgress * 0.4);
+      legLeft.rotation.x = seatedLegX + walkSwing + chuteLegTuck;
+      legRight.rotation.x = seatedLegX - walkSwing + chuteLegTuck;
+      legLeft.rotation.z = (-0.18 * (1 - morphProgress) - 0.08 * morphProgress) * (1 - standFactor) - 0.04 * standFactor;
+      legRight.rotation.z = (0.18 * (1 - morphProgress) + 0.08 * morphProgress) * (1 - standFactor) + 0.04 * standFactor;
 
       // 7. Animasi bagian bergerak (roda motor, baling & dayung perahu, baling pesawat, syal ulos)
       wheelAngle -= (speed * safeDt) / 0.085;
@@ -1850,7 +2090,6 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
       fppSpinnerCone.rotation.z = propAngle;
 
       // Kayuhan elips realistis: jangkau ke depan -> celup bilah ke air -> tarik kuat ke belakang -> angkat bilah
-      const spdMag = Math.abs(speed);
       if (spdMag > 0.12 && morphProgress > 0.45) {
         const strokeDir = speed >= -0.05 ? 1 : -1;
         oarPhase += (2.6 + spdMag * 2.05) * strokeDir * safeDt;
@@ -1872,10 +2111,14 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
 
       scarfTail.rotation.x = 0.65 + Math.min(0.65, spdMag * 0.14) + Math.sin(elapsedTime * 7.5) * 0.14;
       const boatArmPull = morphProgress > 0.5 && spdMag > 0.12 ? -Math.sin(oarPhase) * 0.16 : 0;
-      armLeft.rotation.y = input.steer * 0.22;
-      armRight.rotation.y = input.steer * 0.22;
-      armLeft.rotation.x = boatArmPull;
-      armRight.rotation.x = boatArmPull;
+      const walkArmSwing = Math.sin(walkPhase) * 0.5 * strideAmp * walkWeight;
+      const chuteArmRaise = parachuteWeight * (isParachuteOpen ? 1.05 : 0.45);
+      armLeft.rotation.y = input.steer * 0.22 * (1 - standFactor);
+      armRight.rotation.y = input.steer * 0.22 * (1 - standFactor);
+      armLeft.rotation.x =
+        boatArmPull * (1 - standFactor) - 0.98 * walkWeight - walkArmSwing + chuteArmRaise;
+      armRight.rotation.x =
+        boatArmPull * (1 - standFactor) - 0.98 * walkWeight + walkArmSwing + chuteArmRaise;
 
       // Visibilitas kepala hanya di TPP agar FPP murni melihat ke depan lewat setang / haluan / kokpit
       headGroup.visible = viewMode === 'tpp' && planeWeight < 0.55;
@@ -2184,8 +2427,18 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
 
       // 9. Penempatan Kamera FPS/FPP dan TPP
       if (viewMode === 'fpp') {
-        const cockpitY = currentVehicle === 'pesawat' ? 0.425 : 0.425 * (1 - morphProgress) + 0.365 * morphProgress;
-        const cockpitZ = currentVehicle === 'pesawat' ? -0.06 : 0.075 * (1 - morphProgress) + 0.04 * morphProgress;
+        const cockpitY =
+          currentVehicle === 'pesawat'
+            ? 0.425
+            : currentVehicle === 'pejalan' || currentVehicle === 'parasut'
+              ? 0.36
+              : 0.425 * (1 - morphProgress) + 0.365 * morphProgress;
+        const cockpitZ =
+          currentVehicle === 'pesawat'
+            ? -0.06
+            : currentVehicle === 'pejalan' || currentVehicle === 'parasut'
+              ? 0.02
+              : 0.075 * (1 - morphProgress) + 0.04 * morphProgress;
         const seatEyeLocal = new THREE.Vector3(0, cockpitY, cockpitZ);
         seatEyeLocal.applyEuler(tiltPivot.rotation);
         seatEyeLocal.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
@@ -2204,9 +2457,25 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
         camera.position.copy(eyePos);
         camera.lookAt(eyePos.clone().add(lookDir));
       } else {
-        // TPP: Kamera kejar halus di belakang kendaraan & menjaga jarak aman di atas bukit
-        const chaseDist = currentVehicle === 'pesawat' ? 2.55 : currentVehicle === 'perahu' ? 1.85 : 1.55;
-        const baseCamH = currentVehicle === 'pesawat' ? 0.88 : 0.72;
+        // TPP: Kamera kejar halus di belakang kendaraan / pejalan / parasut
+        const chaseDist =
+          currentVehicle === 'pesawat'
+            ? 2.55
+            : currentVehicle === 'parasut'
+              ? 2.25
+              : currentVehicle === 'perahu'
+                ? 1.85
+                : currentVehicle === 'pejalan'
+                  ? 1.35
+                  : 1.55;
+        const baseCamH =
+          currentVehicle === 'pesawat'
+            ? 0.88
+            : currentVehicle === 'parasut'
+              ? 0.65
+              : currentVehicle === 'pejalan'
+                ? 0.58
+                : 0.72;
         const pitchAdj = -camPitch;
         const camHeight = Math.max(0.28, baseCamH + Math.sin(Math.max(-0.2, pitchAdj)) * 1.15);
         const backDist = chaseDist * Math.max(0.6, Math.cos(Math.max(-0.2, pitchAdj)));
@@ -2247,9 +2516,10 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
       }
 
       const displayElevationMeters =
-        currentVehicle === 'pesawat'
+        currentVehicle === 'pesawat' || currentVehicle === 'parasut'
           ? Math.round(WATER_LEVEL_M + posY / ELEV_SCALE)
           : surf.elevationMeters;
+      const motorDistWorld = Math.hypot(posX - parkedMotorPos.x, posZ - parkedMotorPos.z);
 
       lastTelemetry = {
         x: posX,
@@ -2266,6 +2536,9 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
         justCrashed,
         justRespawned: false,
         justJumped,
+        parachuteOpen: currentVehicle === 'parasut' ? isParachuteOpen : false,
+        nearMotor: motorDistWorld <= 2.4,
+        motorDistanceM: Math.round(motorDistWorld * 35),
       };
       return lastTelemetry;
     },

@@ -70,6 +70,35 @@ function localAnalyze(clans: ClanDTO[], fromSlug: string, toSlug: string): Kinsh
     }
   }
   if (!found) {
+    const fromRelated = new Set<string>([
+      ...(from.relatedClans ?? []),
+      ...(from.padanClans ?? []).map((p) => p.slug ?? '').filter(Boolean),
+    ]);
+    const toRelated = new Set<string>([
+      ...(to.relatedClans ?? []),
+      ...(to.padanClans ?? []).map((p) => p.slug ?? '').filter(Boolean),
+    ]);
+    if (fromRelated.has(toSlug) || toRelated.has(fromSlug)) {
+      const padanNote =
+        (from.padanClans ?? []).find((p) => p.slug === toSlug)?.note ??
+        (to.padanClans ?? []).find((p) => p.slug === fromSlug)?.note;
+      return {
+        fromSlug,
+        toSlug,
+        fromName: from.name,
+        toName: to.name,
+        connected: true,
+        relationType: 'padan_or_alliance',
+        distance: 1,
+        commonAncestor: from.lineageGroup ?? 'Padan & Lintas Puak',
+        path: [from.name, to.name],
+        sharedPuak,
+        summary:
+          padanNote ??
+          `${from.name} dan ${to.name} memiliki tautan kekerabatan adat / padan historis (${sharedPuak.length > 0 ? sharedPuak.join(', ') : 'lintas puak'}).`,
+        advisory,
+      };
+    }
     return {
       fromSlug,
       toSlug,

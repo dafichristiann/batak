@@ -86,6 +86,38 @@ export default async function PlaceDetailPage({
         </article>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          {place.gallery && place.gallery.length > 0 && (
+            <section aria-labelledby="heading-place-gallery">
+              <h2 id="heading-place-gallery">
+                {lang === 'en'
+                  ? `Site Visual Gallery (${place.gallery.length} Photos)`
+                  : `Galeri Visual Lokasi (${place.gallery.length} Foto)`}
+              </h2>
+              <div className="archive-grid">
+                {place.gallery.map((g, idx) => (
+                  <article
+                    key={`${g.url}-${idx}`}
+                    className="card-surface archive-card--media"
+                    style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
+                  >
+                    <CulturalImage
+                      src={g.url}
+                      alt={g.alt}
+                      credit={g.credit}
+                      license={g.license}
+                      variant="card"
+                    />
+                    <div style={{ padding: '12px 14px' }}>
+                      <p style={{ margin: 0, fontSize: '0.8rem', lineHeight: 1.45, color: 'var(--color-text-primary)' }}>
+                        {g.caption}
+                      </p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+
           {houses.length > 0 && (
             <section>
               <h2>{lang === 'en' ? `Traditional Houses (${houses.length})` : `Rumah Adat (${houses.length})`}</h2>
@@ -182,11 +214,39 @@ export default async function PlaceDetailPage({
           {clans.length > 0 && (
             <section>
               <h2>{lang === 'en' ? `Origin Clans (${clans.length})` : `Marga Terkait (${clans.length})`}</h2>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(230px, 100%), 1fr))', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(260px, 100%), 1fr))', gap: '12px' }}>
                 {clans.map((c) => (
-                  <Link key={c.slug} href={withLang(`/clans/${c.slug}`, lang)} className="card-surface" style={{ padding: '12px 14px', textDecoration: 'none', color: 'inherit' }}>
-                    <strong style={{ fontSize: '0.88rem' }}>{c.name}</strong>
-                    <p style={{ margin: '4px 0 0', fontSize: '0.76rem', color: 'var(--color-text-secondary)' }}>{c.story}</p>
+                  <Link
+                    key={c.slug}
+                    href={withLang(`/clans/${c.slug}`, lang)}
+                    className={`card-surface ${c.imageUrl ? 'archive-card--media' : ''}`}
+                    style={{
+                      padding: c.imageUrl ? 0 : '12px 14px',
+                      textDecoration: 'none',
+                      color: 'inherit',
+                      overflow: 'hidden',
+                      display: 'flex',
+                      flexDirection: 'column',
+                    }}
+                  >
+                    {c.imageUrl && (
+                      <CulturalImage
+                        src={c.imageUrl}
+                        alt={c.imageAlt ?? c.name}
+                        objectPosition={c.imageObjectPosition}
+                        objectFit={c.imageObjectFit}
+                        variant="card"
+                      />
+                    )}
+                    <div style={c.imageUrl ? { padding: '12px 14px', flex: 1, display: 'flex', flexDirection: 'column' } : undefined}>
+                      {c.lineageGroup && (
+                        <span style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--color-accent-secondary)', marginBottom: '2px' }}>
+                          {c.lineageGroup}
+                        </span>
+                      )}
+                      <strong style={{ fontSize: '0.92rem' }}>{c.name}</strong>
+                      <p style={{ margin: '4px 0 0', fontSize: '0.76rem', color: 'var(--color-text-secondary)' }}>{c.story}</p>
+                    </div>
                   </Link>
                 ))}
               </div>

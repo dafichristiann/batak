@@ -77,13 +77,13 @@ export function SiteHeader({ active, lang = 'id' }: { active?: string; lang?: Ap
   const link = (href: string) => withLang(href, lang);
 
   const primaryLinks: NavLinkItem[] = [
-    { href: link('/'), label: lang === 'en' ? 'Home' : 'Beranda', key: 'home' },
     { href: link('/peta'), label: lang === 'en' ? '3D Map' : 'Peta 3D', key: 'map' },
-    { href: link('/puak'), label: lang === 'en' ? '6 Regions' : '6 Puak', key: 'puak' },
     { href: link('/arsip'), label: lang === 'en' ? 'Directory' : 'Arsip', key: 'arsip' },
   ];
 
   const archiveLinks: NavLinkItem[] = [
+    { href: link('/puak'), label: lang === 'en' ? '6 Regions' : '6 Puak', key: 'puak' },
+    { href: link('/gallery'), label: lang === 'en' ? 'Gallery' : 'Galeri', key: 'gallery' },
     { href: link('/clans'), label: lang === 'en' ? 'Clans (Marga)' : 'Marga', key: 'clans' },
     { href: link('/customs'), label: lang === 'en' ? 'Customs' : 'Adat', key: 'customs' },
     { href: link('/houses'), label: lang === 'en' ? 'Houses' : 'Rumah Adat', key: 'houses' },
@@ -207,14 +207,6 @@ export function SiteHeader({ active, lang = 'id' }: { active?: string; lang?: Ap
           </div>
 
           <Link
-            href={link('/gallery')}
-            aria-current={active === 'gallery' ? 'page' : undefined}
-            className={`site-nav-link ${active === 'gallery' ? 'site-nav-link--active' : ''}`}
-          >
-            {lang === 'en' ? 'Gallery' : 'Galeri'}
-          </Link>
-
-          <Link
             href={link('/profil')}
             aria-current={active === 'profil' ? 'page' : undefined}
             className={`site-nav-link ${active === 'profil' ? 'site-nav-link--active' : ''}`}
@@ -312,7 +304,11 @@ export function SiteHeader({ active, lang = 'id' }: { active?: string; lang?: Ap
           <div className="site-nav-mobile-group">
             <span className="site-nav-mobile-heading">{lang === 'en' ? 'Main' : 'Utama'}</span>
             <div className="site-nav-mobile-links">
-              {[...primaryLinks, { href: link('/gallery'), label: lang === 'en' ? 'Gallery' : 'Galeri', key: 'gallery' }, { href: link('/profil'), label: lang === 'en' ? 'Profile' : 'Profil', key: 'profil' }].map((l) => (
+              {[
+                { href: link('/'), label: lang === 'en' ? 'Home' : 'Beranda', key: 'home' },
+                ...primaryLinks,
+                { href: link('/profil'), label: lang === 'en' ? 'Profile' : 'Profil', key: 'profil' },
+              ].map((l) => (
                 <Link
                   key={l.key}
                   href={l.href}
