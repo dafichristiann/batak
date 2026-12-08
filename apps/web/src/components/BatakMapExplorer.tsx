@@ -13,6 +13,7 @@ import {
   Filter,
   Flag,
   HelpCircle,
+  Layers,
   Menu,
   Moon,
   Pause,
@@ -624,8 +625,35 @@ export function BatakMapExplorer({
                   onClick={() => setOpenPopover('none')}
                   className="map-menu-row"
                 >
-                  <span>{locale === 'en' ? 'Directory & Archive' : 'Direktori & Arsip'}</span>
+                  <span>{locale === 'en' ? 'Directory (Archive)' : 'Arsip'}</span>
                   <BookOpen size={16} aria-hidden="true" />
+                </Link>
+
+                <Link
+                  href={locale === 'en' ? '/puak?lang=en' : '/puak'}
+                  onClick={() => setOpenPopover('none')}
+                  className="map-menu-row"
+                >
+                  <span>{locale === 'en' ? '6 Batak Regions' : '6 Puak Batak'}</span>
+                  <Layers size={16} aria-hidden="true" />
+                </Link>
+
+                <Link
+                  href={locale === 'en' ? '/script?lang=en' : '/script'}
+                  onClick={() => setOpenPopover('none')}
+                  className="map-menu-row"
+                >
+                  <span>Surat Batak</span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>/script</span>
+                </Link>
+
+                <Link
+                  href={locale === 'en' ? '/kinship?lang=en' : '/kinship'}
+                  onClick={() => setOpenPopover('none')}
+                  className="map-menu-row"
+                >
+                  <span>{locale === 'en' ? 'Kinship Checker' : 'Cek Kekerabatan'}</span>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>/kinship</span>
                 </Link>
 
                 <Link

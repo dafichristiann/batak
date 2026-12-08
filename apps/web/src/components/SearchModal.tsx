@@ -9,15 +9,36 @@ import { useMapStore } from '../lib/store';
 import { CATEGORY_LABELS } from './CategoryIcon';
 import { withLang } from '../lib/locale';
 
+const EMPTY_BUNDLE: SeedBundle = {
+  locale: 'id',
+  sources: [],
+  puak: [],
+  places: [],
+  clans: [],
+  customs: [],
+  songs: [],
+  historyEvents: [],
+  ulos: [],
+  dishes: [],
+  tourismRoutes: [],
+  figures: [],
+  houses: [],
+  glossaryTerms: [],
+  guidedTours: [],
+  quizQuestions: [],
+  mediaGallery: [],
+};
+
 export function SearchModal({
   bundle,
   navigateOnFlyTo = false,
   lang = 'id',
 }: {
-  bundle: SeedBundle;
+  bundle?: SeedBundle;
   navigateOnFlyTo?: boolean;
   lang?: 'id' | 'en';
 }) {
+  const effectiveBundle = bundle ?? EMPTY_BUNDLE;
   const router = useRouter();
   const open = useMapStore((s) => s.searchOpen);
   const setOpen = useMapStore((s) => s.setSearchOpen);
@@ -28,11 +49,11 @@ export function SearchModal({
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const prevFocusRef = useRef<HTMLElement | null>(null);
 
-  const activeBundle = fetchedBundles[lang] ?? bundle;
+  const activeBundle = fetchedBundles[lang] ?? effectiveBundle;
 
-  // Lazy load full dataset when SearchModal opens against a projected landing bundle
+  // Lazy load full dataset when SearchModal opens against a projected landing bundle or SiteHeader
   useEffect(() => {
-    if (!open || bundle.clans.length > 0 || fetchedBundles[lang]) return;
+    if (!open || effectiveBundle.clans.length > 0 || fetchedBundles[lang]) return;
     let active = true;
     fetch(`/api/seed?scope=full&lang=${lang}`)
       .then((res) => (res.ok ? res.json() : null))
@@ -47,7 +68,7 @@ export function SearchModal({
     return () => {
       active = false;
     };
-  }, [open, bundle.clans.length, lang, fetchedBundles]);
+  }, [open, effectiveBundle.clans.length, lang, fetchedBundles]);
 
   // Global Cmd/Ctrl+K shortcut + Escape close + focus restoration
   useEffect(() => {

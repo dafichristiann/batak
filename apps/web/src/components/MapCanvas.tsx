@@ -1854,11 +1854,11 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
                   <span>
                     {explorerOnFoot
                       ? locale === 'en'
-                        ? 'Ride Moto'
-                        : 'Naik Motor'
+                        ? 'Ride'
+                        : 'Motor'
                       : locale === 'en'
                         ? 'Walk'
-                        : 'Jalan Kaki'}
+                        : 'Jalan'}
                   </span>
                 </button>
               )}
@@ -1872,7 +1872,7 @@ export default function MapCanvas({ places, guidedTours = [] }: MapCanvasProps) 
                   title="Tekan M untuk memindahkan motor ke dekat Anda"
                 >
                   <Move size={13} aria-hidden="true" />
-                  <span>{locale === 'en' ? 'Move Moto' : 'Panggil Motor'}</span>
+                  <span>{locale === 'en' ? 'Call' : 'Panggil'}</span>
                 </button>
               )}
 

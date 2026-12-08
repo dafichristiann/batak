@@ -9,6 +9,7 @@ import {
   ArrowUpRight,
   BookOpen,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Compass,
@@ -128,7 +129,26 @@ export function TanahBatakLanding({
   const dragOriginRef = useRef<{ sx: number; sy: number; moved: boolean } | null>(null);
 
   const landingRef = useRef<HTMLDivElement | null>(null);
+  const topbarRef = useRef<HTMLElement | null>(null);
   const carouselGridRef = useRef<HTMLDivElement | null>(null);
+  const [openNavMenu, setOpenNavMenu] = useState<'none' | 'catalog' | 'tools'>('none');
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenNavMenu('none');
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (topbarRef.current && !topbarRef.current.contains(e.target as Node)) {
+        setOpenNavMenu('none');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, []);
 
   const bundle = lang === 'en' ? bundleEn : bundleId;
   const counts = bundle.entityCounts;
@@ -602,25 +622,93 @@ export function TanahBatakLanding({
       {/* Global Search Modal (Ctrl+K or Topbar Search button) */}
       <SearchModal bundle={bundle} navigateOnFlyTo lang={lang} />
 
-      {/* Floating Pill Topbar (3-Pill Minimalis, NO top ruler bar) */}
-      <header className={`tb-topbar ${navHidden ? 'tb-topbar--hidden' : ''}`}>
+      {/* Floating Pill Topbar (Unified with SiteHeader, NO top ruler bar) */}
+      <header ref={topbarRef} className={`tb-topbar ${navHidden ? 'tb-topbar--hidden' : ''}`}>
         <GreetingPill lang={lang} />
 
         <nav aria-label={lang === 'en' ? 'Landing Navigation' : 'Navigasi Halaman Utama'} className="tb-pill tb-nav-pill">
-          <a href="#top" className="tb-nav-link">
+          <a href="#top" className="tb-nav-link" onClick={() => setOpenNavMenu('none')}>
             {lang === 'en' ? 'Home' : 'Beranda'}
           </a>
-          <a href="#galeri" className="tb-nav-link">
-            {lang === 'en' ? 'Gallery' : 'Galeri'}
-          </a>
-          <a href="#arsip" className="tb-nav-link">
-            {lang === 'en' ? 'Archive' : 'Arsip'}
-          </a>
-          <a href="#jelajah" className="tb-nav-link">
-            {lang === 'en' ? 'Pillars' : 'Pilar'}
-          </a>
-          <Link href={`/arsip${qs}`} className="tb-nav-link">
-            {lang === 'en' ? 'Directory' : 'Daftar Isi'}
+          <Link href={`/arsip${qs}`} className="tb-nav-link" onClick={() => setOpenNavMenu('none')}>
+            {lang === 'en' ? 'Directory' : 'Arsip'}
+          </Link>
+
+          <div className="tb-nav-dropdown-wrap">
+            <button
+              type="button"
+              aria-expanded={openNavMenu === 'catalog'}
+              aria-haspopup="menu"
+              onClick={() => setOpenNavMenu((cur) => (cur === 'catalog' ? 'none' : 'catalog'))}
+              className={`tb-nav-link tb-nav-trigger ${openNavMenu === 'catalog' ? 'is-open' : ''}`}
+            >
+              <span>{lang === 'en' ? 'Catalogs' : 'Katalog'}</span>
+              <ChevronDown size={13} aria-hidden="true" />
+            </button>
+            {openNavMenu === 'catalog' && (
+              <div role="menu" className="tb-nav-popover tb-nav-popover--grid">
+                {[
+                  { href: `/puak${qs}`, label: lang === 'en' ? '6 Regions' : '6 Puak' },
+                  { href: `/gallery${qs}`, label: lang === 'en' ? 'Gallery' : 'Galeri' },
+                  { href: `/clans${qs}`, label: lang === 'en' ? 'Clans (Marga)' : 'Marga' },
+                  { href: `/customs${qs}`, label: lang === 'en' ? 'Customs' : 'Adat' },
+                  { href: `/houses${qs}`, label: lang === 'en' ? 'Houses' : 'Rumah Adat' },
+                  { href: `/ulos${qs}`, label: lang === 'en' ? 'Ulos Textiles' : 'Ulos & Tenun' },
+                  { href: `/dishes${qs}`, label: lang === 'en' ? 'Cuisine' : 'Kuliner' },
+                  { href: `/songs${qs}`, label: lang === 'en' ? 'Songs' : 'Lagu' },
+                  { href: `/history${qs}`, label: lang === 'en' ? 'History' : 'Sejarah' },
+                  { href: `/figures${qs}`, label: lang === 'en' ? 'Figures' : 'Tokoh' },
+                  { href: `/tourism${qs}`, label: lang === 'en' ? 'Tourism' : 'Wisata' },
+                  { href: `/glossary${qs}`, label: lang === 'en' ? 'Glossary' : 'Glosarium' },
+                ].map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    role="menuitem"
+                    onClick={() => setOpenNavMenu('none')}
+                    className="tb-nav-menu-item"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="tb-nav-dropdown-wrap">
+            <button
+              type="button"
+              aria-expanded={openNavMenu === 'tools'}
+              aria-haspopup="menu"
+              onClick={() => setOpenNavMenu((cur) => (cur === 'tools' ? 'none' : 'tools'))}
+              className={`tb-nav-link tb-nav-trigger ${openNavMenu === 'tools' ? 'is-open' : ''}`}
+            >
+              <span>{lang === 'en' ? 'Tools' : 'Alat'}</span>
+              <ChevronDown size={13} aria-hidden="true" />
+            </button>
+            {openNavMenu === 'tools' && (
+              <div role="menu" className="tb-nav-popover">
+                {[
+                  { href: `/script${qs}`, label: 'Surat Batak' },
+                  { href: `/kinship${qs}`, label: lang === 'en' ? 'Kinship' : 'Kekerabatan' },
+                  { href: `/quiz${qs}`, label: lang === 'en' ? 'Quiz' : 'Kuis' },
+                ].map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    role="menuitem"
+                    onClick={() => setOpenNavMenu('none')}
+                    className="tb-nav-menu-item"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <Link href={`/profil${qs}`} className="tb-nav-link" onClick={() => setOpenNavMenu('none')}>
+            {lang === 'en' ? 'Profile' : 'Profil'}
           </Link>
         </nav>
 
@@ -661,9 +749,6 @@ export function TanahBatakLanding({
           >
             {darkMode ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
           </button>
-          <Link href={`/script${qs}`} className="tb-util-link">
-            <span>{lang === 'en' ? 'Script' : 'Aksara'}</span>
-          </Link>
           <Link href={`/peta${qs}`} className="tb-nav-cta">
             {lang === 'en' ? '3D Map' : 'Peta 3D'}
           </Link>

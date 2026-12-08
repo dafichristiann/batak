@@ -1887,7 +1887,7 @@ html {
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  padding: 0 156px;
+  padding: 0 132px;
   transition: padding-right 180ms ease;
 }
 
@@ -1905,7 +1905,7 @@ html {
   pointer-events: auto;
   padding: 5px 8px;
   border-radius: 999px;
-  max-width: min(920px, 100%);
+  max-width: min(1140px, 100%);
   background: var(--color-surface-floating) !important;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -1974,7 +1974,14 @@ html {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 4px;
+}
+
+@media (min-width: 1024px) {
+  .explorer-hud-row {
+    flex-wrap: nowrap;
+  }
 }
 
 .explorer-vehicle-badge {

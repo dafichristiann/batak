@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ChevronDown, Globe, Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { type AppLocale, withLang } from '@/lib/locale';
+import { useMapStore } from '@/lib/store';
+import { SearchModal } from './SearchModal';
 
 interface NavLinkItem {
   href: string;
@@ -18,6 +20,7 @@ export function SiteHeader({ active, lang = 'id' }: { active?: string; lang?: Ap
   const [openMenu, setOpenMenu] = useState<'none' | 'archive' | 'tools' | 'mobile'>('none');
   const [darkMode, setDarkMode] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
+  const setSearchOpen = useMapStore((s) => s.setSearchOpen);
 
   useEffect(() => {
     try {
@@ -106,8 +109,10 @@ export function SiteHeader({ active, lang = 'id' }: { active?: string; lang?: Ap
   const activeTool = toolLinks.find((l) => l.key === active);
 
   return (
-    <header ref={headerRef} className="site-header">
-      <div className="site-header-inner">
+    <>
+      <SearchModal navigateOnFlyTo lang={lang} />
+      <header ref={headerRef} className="site-header">
+        <div className="site-header-inner">
         <Link href={link('/')} className="site-header-brand">
           <span className="map-brand-dot" aria-hidden="true" />
           <span>Tanah Batak</span>
@@ -216,14 +221,18 @@ export function SiteHeader({ active, lang = 'id' }: { active?: string; lang?: Ap
 
           <span className="site-nav-sep" aria-hidden="true" />
 
-          <Link
-            href={link('/arsip#cari-arsip')}
+          <button
+            type="button"
+            onClick={() => {
+              setOpenMenu('none');
+              setSearchOpen(true);
+            }}
             className="site-nav-link site-nav-icon-btn"
-            aria-label={lang === 'en' ? 'Search archive directory' : 'Cari di daftar isi arsip'}
-            title={lang === 'en' ? 'Search archive' : 'Cari arsip'}
+            aria-label={lang === 'en' ? 'Open global search (Ctrl+K)' : 'Buka pencarian global (Ctrl+K)'}
+            title="Ctrl+K"
           >
             <Search size={14} aria-hidden="true" />
-          </Link>
+          </button>
 
           <button
             type="button"
@@ -254,14 +263,18 @@ export function SiteHeader({ active, lang = 'id' }: { active?: string; lang?: Ap
         </nav>
 
         <div className="site-nav-mobile-actions">
-          <Link
-            href={link('/arsip#cari-arsip')}
+          <button
+            type="button"
+            onClick={() => {
+              setOpenMenu('none');
+              setSearchOpen(true);
+            }}
             className="site-nav-mobile-btn"
-            aria-label={lang === 'en' ? 'Search archive directory' : 'Cari di daftar isi arsip'}
-            title={lang === 'en' ? 'Search archive' : 'Cari arsip'}
+            aria-label={lang === 'en' ? 'Open global search (Ctrl+K)' : 'Buka pencarian global (Ctrl+K)'}
+            title="Ctrl+K"
           >
             <Search size={14} aria-hidden="true" />
-          </Link>
+          </button>
           <button
             type="button"
             onClick={toggleLanguage}
@@ -352,6 +365,7 @@ export function SiteHeader({ active, lang = 'id' }: { active?: string; lang?: Ap
           </div>
         </div>
       )}
-    </header>
+      </header>
+    </>
   );
 }

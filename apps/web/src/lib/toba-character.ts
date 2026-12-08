@@ -854,13 +854,15 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
   scarfTail.position.set(0.018, 0.12, 0.09);
   riderGroup.add(ulosSash, scarfTail);
 
-  // Kaki kiri-kanan berengsel pinggul (dapat duduk di motor/perahu maupun melangkah saat jalan kaki)
+  // Kaki kiri-kanan berengsel pinggul + sepatu bot (duduk di motor/perahu maupun melangkah natural saat jalan kaki)
   const makeLeg = (sx: number) => {
     const legPivot = new THREE.Group();
-    legPivot.position.set(sx * 0.056, 0.015, 0);
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.1, 4, 8), M.pants);
+    legPivot.position.set(sx * 0.048, 0.015, 0);
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.095, 4, 8), M.pants);
     leg.position.set(0, -0.055, 0);
-    legPivot.add(leg);
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.026, 0.056), M.visor);
+    boot.position.set(0, -0.11, -0.012);
+    legPivot.add(leg, boot);
     legPivot.rotation.x = -0.58;
     legPivot.rotation.z = sx * 0.18;
     return legPivot;
@@ -869,17 +871,17 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
   const legRight = makeLeg(1);
   riderGroup.add(legLeft, legRight);
 
-  // Lengan kiri-kanan memegang setang / kemudi / mengayun saat berjalan
+  // Lengan kiri-kanan berengsel bahu (menggantung lurus vertikal di sisi tubuh saat jalan kaki, meraih setang saat berkendara)
   const makeArm = (sx: number) => {
     const armPivot = new THREE.Group();
-    armPivot.position.set(sx * 0.068, 0.125, -0.015);
-    const armMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.017, 0.11, 4, 8), M.jacket);
-    armMesh.rotation.x = 1.05;
-    armMesh.rotation.z = -sx * 0.22;
-    armMesh.position.set(sx * 0.018, -0.028, -0.072);
+    armPivot.position.set(sx * 0.072, 0.132, 0);
+    const armMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.017, 0.105, 4, 8), M.jacket);
+    armMesh.position.set(0, -0.056, 0);
     const glove = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), M.crimson);
-    glove.position.set(sx * 0.035, -0.052, -0.14);
+    glove.position.set(0, -0.118, 0);
     armPivot.add(armMesh, glove);
+    armPivot.rotation.x = 1.05;
+    armPivot.rotation.z = -sx * 0.16;
     return armPivot;
   };
   const armLeft = makeArm(-1);
@@ -1970,7 +1972,7 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
         const chuteSway = isParachuteOpen && !reducedMotion ? Math.sin(elapsedTime * 1.9) * 0.035 : 0;
         tiltPivot.rotation.set(planePitch, 0, chuteBank + chuteSway);
       } else if (currentVehicle === 'pejalan') {
-        const walkLean = Math.min(0.14, Math.abs(speed) * 0.035) * (speed >= 0 ? -1 : 0.4);
+        const walkLean = Math.min(0.08, Math.abs(speed) * 0.024) * (speed >= 0 ? -1 : 0.35);
         tiltPivot.rotation.set(walkLean, 0, 0);
       } else {
         smoothedNormal.lerp(surf.normal, Math.min(1, 11 * safeDt)).normalize();
@@ -2052,23 +2054,27 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
       const spdMag = Math.abs(speed);
       const strideAmp = Math.min(1, spdMag / 2.2);
       if (walkWeight > 0.05 && spdMag > 0.08) {
-        walkPhase += (4.5 + spdMag * 4.2) * safeDt;
+        walkPhase += (5.2 + spdMag * 3.8) * safeDt;
       }
-      const strideBob = walkWeight * Math.abs(Math.sin(walkPhase)) * 0.015 * strideAmp;
+      const strideBob = walkWeight * Math.abs(Math.sin(walkPhase)) * 0.018 * strideAmp;
       const seatedY = 0.23 * (1 - morphProgress) + 0.165 * morphProgress;
       riderGroup.position.y =
         seatedY * (1 - walkWeight) * (1 - parachuteWeight) +
-        (0.145 + strideBob) * walkWeight +
+        (0.114 + strideBob) * walkWeight +
         0.22 * parachuteWeight;
+      riderGroup.position.z = 0.085 * (1 - walkWeight) * (1 - parachuteWeight);
+      riderGroup.rotation.y = Math.sin(walkPhase) * 0.065 * strideAmp * walkWeight;
+      headGroup.rotation.y = -riderGroup.rotation.y * 0.7;
 
       const standFactor = Math.max(walkWeight, parachuteWeight);
       const seatedLegX = -0.58 * (1 - standFactor);
-      const walkSwing = Math.sin(walkPhase) * 0.62 * strideAmp * walkWeight;
+      const walkDir = speed >= -0.05 ? 1 : -1;
+      const walkSwing = Math.sin(walkPhase) * 0.56 * strideAmp * walkWeight * walkDir;
       const chuteLegTuck = -0.22 * parachuteWeight * (1 - canopyOpenProgress * 0.4);
       legLeft.rotation.x = seatedLegX + walkSwing + chuteLegTuck;
       legRight.rotation.x = seatedLegX - walkSwing + chuteLegTuck;
-      legLeft.rotation.z = (-0.18 * (1 - morphProgress) - 0.08 * morphProgress) * (1 - standFactor) - 0.04 * standFactor;
-      legRight.rotation.z = (0.18 * (1 - morphProgress) + 0.08 * morphProgress) * (1 - standFactor) + 0.04 * standFactor;
+      legLeft.rotation.z = (-0.18 * (1 - morphProgress) - 0.08 * morphProgress) * (1 - standFactor) - 0.035 * standFactor;
+      legRight.rotation.z = (0.18 * (1 - morphProgress) + 0.08 * morphProgress) * (1 - standFactor) + 0.035 * standFactor;
 
       // 7. Animasi bagian bergerak (roda motor, baling & dayung perahu, baling pesawat, syal ulos)
       wheelAngle -= (speed * safeDt) / 0.085;
@@ -2111,14 +2117,19 @@ export function buildTobaCharacterRig(envColliders: ReadonlyArray<TerrainCollide
 
       scarfTail.rotation.x = 0.65 + Math.min(0.65, spdMag * 0.14) + Math.sin(elapsedTime * 7.5) * 0.14;
       const boatArmPull = morphProgress > 0.5 && spdMag > 0.12 ? -Math.sin(oarPhase) * 0.16 : 0;
-      const walkArmSwing = Math.sin(walkPhase) * 0.5 * strideAmp * walkWeight;
-      const chuteArmRaise = parachuteWeight * (isParachuteOpen ? 1.05 : 0.45);
+      const seatedArmX = 1.05 + boatArmPull;
+      const walkArmSwing = Math.sin(walkPhase) * 0.48 * strideAmp * walkWeight * walkDir;
+      const chuteArmX = isParachuteOpen ? 2.55 : 0.95;
       armLeft.rotation.y = input.steer * 0.22 * (1 - standFactor);
       armRight.rotation.y = input.steer * 0.22 * (1 - standFactor);
       armLeft.rotation.x =
-        boatArmPull * (1 - standFactor) - 0.98 * walkWeight - walkArmSwing + chuteArmRaise;
+        seatedArmX * (1 - standFactor) - walkArmSwing + chuteArmX * parachuteWeight;
       armRight.rotation.x =
-        boatArmPull * (1 - standFactor) - 0.98 * walkWeight + walkArmSwing + chuteArmRaise;
+        seatedArmX * (1 - standFactor) + walkArmSwing + chuteArmX * parachuteWeight;
+      armLeft.rotation.z =
+        0.16 * (1 - standFactor) - 0.08 * walkWeight - (isParachuteOpen ? 0.22 : 0.45) * parachuteWeight;
+      armRight.rotation.z =
+        -0.16 * (1 - standFactor) + 0.08 * walkWeight + (isParachuteOpen ? 0.22 : 0.45) * parachuteWeight;
 
       // Visibilitas kepala hanya di TPP agar FPP murni melihat ke depan lewat setang / haluan / kokpit
       headGroup.visible = viewMode === 'tpp' && planeWeight < 0.55;
